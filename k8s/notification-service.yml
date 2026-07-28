@@ -32,7 +32,7 @@ spec:
             ]
       containers:
         - name: notification-service-container
-          image: gourav1310/founderhq_notification_service:89c4d5da1ad1c334bc328391c4caea372aed28ac
+          image: gourav1310/founderhq_notification_service:7b90cb15d955d55303b2b163a59c8bbd403bbb11
           ports:
             - containerPort: 8002
           env:
