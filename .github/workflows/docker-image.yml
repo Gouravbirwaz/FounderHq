@@ -93,6 +93,16 @@ jobs:
             ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:${{ github.sha }}
             ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:latest
 
+      - name: Build and Push Agentic Service Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./agentic-service
+          file: ./agentic-service/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_agentic_service:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_agentic_service:latest
+
       - name: Update image tags in manifests
         run: |
           sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_backend:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_backend:${{ github.sha }}|" k8s/backend.yml
