@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend-container
-          image: gourav1310/founderhq_frontend:7b90cb15d955d55303b2b163a59c8bbd403bbb11
+          image: gourav1310/founderhq_frontend:18a6f04147c04ae08806d8e649b4dc74edde29aa
           ports:
             - containerPort: 3000
 
