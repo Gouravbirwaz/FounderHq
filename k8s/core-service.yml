@@ -32,7 +32,7 @@ spec:
             ]
       containers:
         - name: core-service-container
-          image: gourav1310/founderhq_core_service:18a6f04147c04ae08806d8e649b4dc74edde29aa
+          image: gourav1310/founderhq_core_service:7e1bc59a1a7495be1d53c613c1ea0decafa05eb9
           ports:
             - containerPort: 8001
           env:
