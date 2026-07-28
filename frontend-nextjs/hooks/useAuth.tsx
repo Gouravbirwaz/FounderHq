@@ -15,6 +15,7 @@ interface User {
     is_accredited_investor?: boolean;
     avatar_url?: string;
     is_pro?: boolean;
+    plan?: "free" | "pro" | string;
     call_credits?: number;
 }
 
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 is_accredited_investor: data.is_accredited_investor,
                 avatar_url: data.avatar_url,
                 is_pro: data.is_pro,
+                plan: data.plan,
                 call_credits: data.call_credits
             };
             setUser(mappedUser);
