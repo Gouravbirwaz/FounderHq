@@ -3,99 +3,16 @@ name: Docker Image CI
 on:
   push:
     branches: ["main"]
-  workflow_dispatch:
 
 jobs:
-  filter:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      services: ${{ steps.manual.outputs.services || steps.filter.outputs.changes }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Detect Changed Paths
-        uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            backend: 'backend-python/**'
-            frontend: 'frontend-nextjs/**'
-            huddle: 'huddle-feature/**'
-            core: 'core-service/**'
-            notification: 'notification-service/**'
-            fundraise: 'fundraise-ws/**'
-            recommendation: 'recommendation-service/**'
-            agentic: 'agentic-service/**'
-
-      - name: Handle Manual Trigger
-        id: manual
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          echo 'services=["backend","frontend","huddle","core","notification","fundraise","recommendation","agentic"]' >> $GITHUB_OUTPUT
-
   build:
-    needs: filter
-    if: ${{ needs.filter.outputs.services != '[]' && needs.filter.outputs.services != '' }}
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
-    strategy:
-      matrix:
-        service: ${{ fromJson(needs.filter.outputs.services) }}
-      fail-fast: false
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set service config
-        id: info
-        run: |
-          case "${{ matrix.service }}" in
-            backend)
-              echo "context=./backend-python" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_backend" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/backend.yml" >> $GITHUB_OUTPUT
-              ;;
-            frontend)
-              echo "context=./frontend-nextjs" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_frontend" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/frontend.yml" >> $GITHUB_OUTPUT
-              ;;
-            huddle)
-              echo "context=./huddle-feature" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_huddle_backend" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/huddle-backend.yml" >> $GITHUB_OUTPUT
-              ;;
-            core)
-              echo "context=./core-service" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_core_service" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/core-service.yml" >> $GITHUB_OUTPUT
-              ;;
-            notification)
-              echo "context=./notification-service" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_notification_service" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/notification-service.yml" >> $GITHUB_OUTPUT
-              ;;
-            fundraise)
-              echo "context=./fundraise-ws" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_fundraise_ws" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/fundraise-ws.yml" >> $GITHUB_OUTPUT
-              ;;
-            recommendation)
-              echo "context=./recommendation-service" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_recommendation" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/recommendation-service.yml" >> $GITHUB_OUTPUT
-              ;;
-            agentic)
-              echo "context=./agentic-service" >> $GITHUB_OUTPUT
-              echo "image_name=founderhq_agentic_service" >> $GITHUB_OUTPUT
-              echo "k8s_file=k8s/agentic-service.yml" >> $GITHUB_OUTPUT
-              ;;
-          esac
+      - uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -106,21 +23,90 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Build and Push Image
+      - name: Build and Push Backend Image
         uses: docker/build-push-action@v5
         with:
-          context: ${{ steps.info.outputs.context }}
-          file: ${{ steps.info.outputs.context }}/Dockerfile
+          context: ./backend-python
+          file: ./backend-python/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/${{ steps.info.outputs.image_name }}:${{ github.sha }}
-            ${{ secrets.DOCKER_USERNAME }}/${{ steps.info.outputs.image_name }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_backend:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_backend:latest
 
-      - name: Update manifest and commit
+      - name: Build and Push Frontend Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend-nextjs
+          file: ./frontend-nextjs/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_frontend:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_frontend:latest
+
+      - name: Build and Push Huddle Backend Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./huddle-feature
+          file: ./huddle-feature/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_huddle_backend:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_huddle_backend:latest
+
+      - name: Build and Push Core Service Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./core-service
+          file: ./core-service/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_core_service:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_core_service:latest
+
+      - name: Build and Push Notification Service Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./notification-service
+          file: ./notification-service/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_notification_service:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_notification_service:latest
+
+      - name: Build and Push Fundraise WS Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./fundraise-ws
+          file: ./fundraise-ws/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_fundraise_ws:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_fundraise_ws:latest
+
+      - name: Build and Push Recommendation Service Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./recommendation-service
+          file: ./recommendation-service/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:latest
+
+      - name: Update image tags in manifests
         run: |
-          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/${{ steps.info.outputs.image_name }}:.*|image: ${{ secrets.DOCKER_USERNAME }}/${{ steps.info.outputs.image_name }}:${{ github.sha }}|" ${{ steps.info.outputs.k8s_file }}
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ${{ steps.info.outputs.k8s_file }}
-          git commit -m "chore: update ${{ matrix.service }} image tag to ${{ github.sha }} [skip ci]" || echo "No changes to commit"
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_backend:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_backend:${{ github.sha }}|" k8s/backend.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_frontend:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_frontend:${{ github.sha }}|" k8s/frontend.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_huddle_backend:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_huddle_backend:${{ github.sha }}|" k8s/huddle-backend.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_core_service:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_core_service:${{ github.sha }}|" k8s/core-service.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_notification_service:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_notification_service:${{ github.sha }}|" k8s/notification-service.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_fundraise_ws:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_fundraise_ws:${{ github.sha }}|" k8s/fundraise-ws.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:${{ github.sha }}|" k8s/recommendation-service.yml
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add k8s/
+          git commit -m "chore: update image tags to ${{ github.sha }}" || echo "No changes to commit"
           git push
