@@ -102,6 +102,7 @@ jobs:
           sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_notification_service:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_notification_service:${{ github.sha }}|" k8s/notification-service.yml
           sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_fundraise_ws:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_fundraise_ws:${{ github.sha }}|" k8s/fundraise-ws.yml
           sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_recommendation:${{ github.sha }}|" k8s/recommendation-service.yml
+          sed -i "s|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_agentic_service:.*|image: ${{ secrets.DOCKER_USERNAME }}/founderhq_agentic_service:${{ github.sha }}|" k8s/agentic-service.yml
 
       - name: Commit and push changes
         run: |
