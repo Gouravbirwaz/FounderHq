@@ -22,11 +22,20 @@ spec:
               name: postgres
           env:
             - name: POSTGRES_USER
-              value: "postgres"
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
-              value: "postgres"
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: POSTGRES_PASSWORD
             - name: POSTGRES_DB
-              value: "founderhq"
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: POSTGRES_DB
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data

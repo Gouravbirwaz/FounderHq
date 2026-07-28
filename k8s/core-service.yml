@@ -37,7 +37,10 @@ spec:
             - containerPort: 8001
           env:
             - name: DATABASE_URL
-              value: "postgresql://postgres:postgres@postgres:5432/founderhq"
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: DATABASE_URL
             - name: RABBITMQ_URL
               value: "amqp://guest:guest@rabbitmq:5672/"
             - name: JWT_SECRET
