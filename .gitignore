@@ -1,0 +1,48 @@
+# Common Ignoring
+node_modules/
+.next/
+**/.next/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+dist/
+build/
+coverage/
+.vscode/
+.idea/
+
+
+
+# Next.js Specific (Frontend)
+frontend-nextjs/.next/
+frontend-nextjs/out/
+frontend-nextjs/node_modules/
+frontend-nextjs/*.tsbuildinfo
+frontend-nextjs/next-env.d.ts
+admin-panel/.next/
+admin-panel/node_modules/
+
+# Python Specific (Backend)
+backend-python/env/
+backend-python/venv/
+backend-python/.venv/
+backend-python/__pycache__/
+backend-python/*.py[cod]
+backend-python/*$py.class
+backend-python/server_log.txt
+backend-python/uploads/
+
+# Huddle Service (Microservice)
+huddle-feature/server/node_modules/
+huddle-feature/server/.env
+
+# Local Backups
+backup/
+backend-python/uploads/
+backend-python/.env

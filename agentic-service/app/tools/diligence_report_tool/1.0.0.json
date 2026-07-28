@@ -1,0 +1,57 @@
+{
+  "name": "diligence_report_tool",
+  "description": "Generate deterministic AI diligence evaluation metrics based on a startup's onboarding metrics (company name, mrr, runway, burn_rate, team_size, valuation, sector). Use this to calculate financial health, market potential, founder credibility, quality scores, risk indexes, and to auto-generate a narrative summary.",
+  "parameters": {
+    "type": "OBJECT",
+    "properties": {
+      "app_details": {
+        "type": "OBJECT",
+        "description": "The startup onboarding metrics.",
+        "properties": {
+          "company_name": {
+            "type": "STRING",
+            "description": "Name of the startup."
+          },
+          "mrr": {
+            "type": "NUMBER",
+            "description": "Monthly Recurring Revenue in Indian Rupees (₹)."
+          },
+          "runway": {
+            "type": "NUMBER",
+            "description": "Remaining operational runway in months."
+          },
+          "burn_rate": {
+            "type": "NUMBER",
+            "description": "Monthly burn rate in Indian Rupees (₹)."
+          },
+          "team_size": {
+            "type": "INTEGER",
+            "description": "Number of active full-time members."
+          },
+          "safe_valuation_cap": {
+            "type": "NUMBER",
+            "description": "Implied post-money valuation or valuation cap."
+          },
+          "funding_goal_hard_cap": {
+            "type": "NUMBER",
+            "description": "Funding goal in Rupees."
+          },
+          "sector": {
+            "type": "STRING",
+            "description": "Industry sector (e.g. saas, climate, deeptech, fintech, healthtech, ecommerce)."
+          },
+          "website_url": {
+            "type": "STRING",
+            "description": "Corporate website URL."
+          }
+        },
+        "required": [
+          "company_name"
+        ]
+      }
+    },
+    "required": [
+      "app_details"
+    ]
+  }
+}

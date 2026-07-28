@@ -1,0 +1,50 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load env variables first
+for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
+    env_path = parent / ".env"
+    if env_path.exists():
+        load_dotenv(dotenv_path=env_path)
+        break
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+from app.database import init_db
+from app.api import griller, health, ai_endpoints, admin, cold_email
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    print("[Agentic Service] MongoDB initialized")
+    yield
+    print("[Agentic Service] Shutting down")
+
+app = FastAPI(
+    title="FounderHQ Agentic Service",
+    description="Dedicated microservice for all AI/agentic features",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Register routers
+app.include_router(health.router)
+app.include_router(griller.router)
+app.include_router(ai_endpoints.router)
+app.include_router(admin.router)
+app.include_router(cold_email.router)
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("SERVICE_PORT", "8004"))
+    uvicorn.run("main:app", host="0.0.0.0", port=port)

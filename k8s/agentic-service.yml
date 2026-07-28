@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentic-service-deployment
+  namespace: founderhq-ns
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: founderhq-agentic-service
+  template:
+    metadata:
+      labels:
+        app: founderhq-agentic-service
+    spec:
+      initContainers:
+        - name: wait-for-mongodb
+          image: busybox:latest
+          command:
+            [
+              "sh",
+              "-c",
+              "until nc -z mongodb 27017; do echo waiting for mongodb; sleep 2; done;",
+            ]
+        - name: wait-for-rabbitmq
+          image: busybox:latest
+          command:
+            [
+              "sh",
+              "-c",
+              "until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done;",
+            ]
+      containers:
+        - name: agentic-service-container
+          image: gourav1310/founderhq_agentic_service:latest
+          ports:
+            - containerPort: 8004
+          env:
+            - name: MONGO_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: MONGO_INITDB_ROOT_USERNAME
+            - name: MONGO_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: MONGO_INITDB_ROOT_PASSWORD
+            - name: MONGO_URL
+              value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/founderhq?authSource=admin"
+            - name: DB_NAME
+              value: "founderhq"
+            - name: RABBITMQ_URL
+              value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: JWT_SECRET
+              value: "founderhq-super-secret-key-2024"
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: GEMINI_API_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8004
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8004
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentic-service
+  namespace: founderhq-ns
+spec:
+  type: ClusterIP
+  selector:
+    app: founderhq-agentic-service
+  ports:
+    - port: 8004
+      targetPort: 8004
+      name: http

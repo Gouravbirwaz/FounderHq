@@ -1,0 +1,99 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: founderhq-ingress
+  namespace: founderhq-ns
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/enable-websocket: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+     - http:
+        paths:
+          - path: /recommendation
+            pathType: Prefix
+            backend:
+              service:
+                name: recommendation-service
+                port:
+                  number: 8003
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-panel-service
+                port:
+                  number: 3001
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 3000
+
+          - path: /server/api/v1/auth/register
+            pathType: Prefix
+            backend:
+              service:
+                name: core-service
+                port:
+                  number: 8001
+          - path: /server/api/v1/auth/login
+            pathType: Prefix
+            backend:
+              service:
+                name: core-service
+                port:
+                  number: 8001
+          - path: /server/api/v1/auth/verify-otp
+            pathType: Prefix
+            backend:
+              service:
+                name: core-service
+                port:
+                  number: 8001
+          - path: /fundraise-ws
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraise-ws
+                port:
+                  number: 5002
+          - path: /server/api/v1/griller
+            pathType: Prefix
+            backend:
+              service:
+                name: agentic-service
+                port:
+                  number: 8004
+          - path: /server
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-service
+                port:
+                  number: 8000
+          - path: /rooms
+            pathType: Prefix
+            backend:
+              service:
+                name: huddle-backend-service
+                port:
+                  number: 5001
+          - path: /socket.io
+            pathType: Prefix
+            backend:
+              service:
+                name: huddle-backend-service
+                port:
+                  number: 5001
+          - path: /messages
+            pathType: Prefix
+            backend:
+              service:
+                name: huddle-backend-service
+                port:
+                  number: 5001

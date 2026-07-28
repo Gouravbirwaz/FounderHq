@@ -1,0 +1,5 @@
+{
+  "template": "Analyze the following lead prospect information and generate a highly custom, professional \"AI Lead Intelligence\" paragraph (3-4 sentences).{intent_instruction}\n\nFocus on:\n1. Why this prospect is high value.\n2. What their specific business model, team size, and funding stage implies about their needs.\n3. Suggest a tailored pitch angle or specific products/services they would be interested in (referencing their active needs: {needs}).\n\nProspect Data:\n- Name: {name}\n- Type: {entity_type}\n- Industry: {industry}\n- Location: {location}\n- Size: {size} employees\n- Funding Stage: {funding_stage}\n- Funding Detail: {funding_detail}\n- Description: {description}\n- Active Needs: {needs}\n\nRespond with a plain text paragraph. Do not return JSON. Do not include markdown headers or bold text.",
+  "system_instruction": null,
+  "description": "Generates intelligence summary for a prospect based on interest or user queries."
+}

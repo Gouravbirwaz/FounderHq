@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  mongodb:
+    image: mongo:7.0.3-jammy
+    container_name: founderhq-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: notification_db
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: founderhq-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  agentic-service:
+    build:
+      context: ./agentic-service
+      dockerfile: Dockerfile
+    container_name: founderhq-agentic-service
+    ports:
+      - "8004:8004"
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/founderhq
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      JWT_SECRET: founderhq-super-secret-key-2024
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  mongo_data:

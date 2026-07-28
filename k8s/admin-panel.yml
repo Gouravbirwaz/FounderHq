@@ -1,0 +1,36 @@
+# Admin Panel Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-panel-deployment
+  namespace: founderhq-ns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: founderhq-admin-panel
+  template:
+    metadata:
+      labels:
+        app: founderhq-admin-panel
+    spec:
+      containers:
+        - name: admin-panel-container
+          image: gourav1310/founderhq_admin_panel:latest
+          ports:
+            - containerPort: 3001
+
+---
+# Admin Panel Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-panel-service
+  namespace: founderhq-ns
+spec:
+  type: ClusterIP
+  selector:
+    app: founderhq-admin-panel
+  ports:
+    - port: 3001
+      targetPort: 3001

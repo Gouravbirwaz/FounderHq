@@ -1,0 +1,1812 @@
+{
+  "name": "fonuderhq_final_workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cold-call-leads",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "eca58bb1-fda4-45a0-8443-d4e46b3e4754",
+      "name": "Webhook: CSV Lead Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -3120,
+        320
+      ],
+      "webhookId": "founderhq-cold-call"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "userEmail",
+              "name": "userEmail",
+              "value": "={{ $json.body.userEmail ?? $json.userEmail ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "objectives",
+              "name": "objectives",
+              "value": "={{ $json.body.objectives ?? $json.objectives ?? 'Schedule a discovery call' }}",
+              "type": "string"
+            },
+            {
+              "id": "pitch",
+              "name": "pitch",
+              "value": "={{ $json.body.pitch ?? $json.pitch ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callDuration",
+              "name": "callDuration",
+              "value": "={{ $json.body.callDuration ?? $json.callDuration ?? 180 }}",
+              "type": "number"
+            },
+            {
+              "id": "leads",
+              "name": "leads",
+              "value": "={{ $json.body.leads ?? $json.leads ?? [] }}",
+              "type": "array"
+            },
+            {
+              "id": "maxRetries",
+              "name": "maxRetries",
+              "value": "=2",
+              "type": "number"
+            },
+            {
+              "id": "retryDelayMinutes",
+              "name": "retryDelayMinutes",
+              "value": "=30",
+              "type": "number"
+            },
+            {
+              "id": "enableVoicemail",
+              "name": "enableVoicemail",
+              "value": "=true",
+              "type": "boolean"
+            },
+            {
+              "id": "enableFollowUpEmail",
+              "name": "enableFollowUpEmail",
+              "value": "=true",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7f2a3fce-5a7c-4d47-a44c-95843c9bbae3",
+      "name": "Extract Campaign Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2896,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "leads",
+        "options": {}
+      },
+      "id": "fe93ea82-8441-4de9-b963-da512d058e98",
+      "name": "Split Leads",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -2672,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "leadPhone",
+              "name": "leadPhone",
+              "value": "={{ $json.leadPhone ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $json.leadName ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $json.leadEmail ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "leadTitle",
+              "name": "leadTitle",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "userEmail",
+              "name": "userEmail",
+              "value": "={{ $('Extract Campaign Data').item.json.userEmail ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "objectives",
+              "name": "objectives",
+              "value": "={{ $('Extract Campaign Data').item.json.objectives ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "pitch",
+              "name": "pitch",
+              "value": "={{ $('Extract Campaign Data').item.json.pitch ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callDuration",
+              "name": "callDuration",
+              "value": "={{ $('Extract Campaign Data').item.json.callDuration ?? 180 }}",
+              "type": "number"
+            },
+            {
+              "id": "maxRetries",
+              "name": "maxRetries",
+              "value": "={{ $('Extract Campaign Data').item.json.maxRetries ?? 2 }}",
+              "type": "number"
+            },
+            {
+              "id": "retryCount",
+              "name": "retryCount",
+              "value": "=0",
+              "type": "number"
+            },
+            {
+              "id": "enableVoicemail",
+              "name": "enableVoicemail",
+              "value": "={{ $('Extract Campaign Data').item.json.enableVoicemail ?? true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "enableFollowUpEmail",
+              "name": "enableFollowUpEmail",
+              "value": "={{ $('Extract Campaign Data').item.json.enableFollowUpEmail ?? true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "callAttempts",
+              "name": "callAttempts",
+              "value": "=[]",
+              "type": "array"
+            },
+            {
+              "id": "bestTimeToCall",
+              "name": "bestTimeToCall",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "=America/New_York",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "030619d3-603c-4e56-b65a-44a47729a16f",
+      "name": "Extract Lead Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2448,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"phoneNumberId\": \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": Math.max(10, Number($json.callDuration || 180)),\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are a warm, professional sales representative. Your name is Alex. You are calling on behalf of FounderHQ.\\n\\nLead context:\\n- Name: \" + $json.leadName + \"\\n- Company: \" + ($json.leadCompany || \"their company\") + \"\\n- Title: \" + ($json.leadTitle || \"unknown\") + \"\\n\\nYour objective: \" + $json.objectives + \"\\n\\nUse this pitch naturally in conversation: \" + $json.pitch + \"\\n\\n- Keep the tone conversational and friendly, never pushy\\n- Listen actively and address objections empathetically\\n- Ask open-ended questions to understand their pain points\\n- Reference their company or title when relevant to show you did your homework\\n- If they show interest, ask for their preferred meeting time and timezone\\n- If they want a callback, ask for their preferred time and note it clearly\\n- If they prefer not to proceed, thank them politely and end gracefully\\n- Keep calls under \" + $json.callDuration + \" seconds\\n- This is attempt #\" + (Number($json.retryCount) + 1) + \" to reach them\"\n        }\n      ],\n      \"temperature\": 0.6\n    },\n    \"voice\": {\n      \"provider\": \"11labs\",\n      \"voiceId\": \"21m00Tcm4TlvDq8ikWAM\"\n    },\n    \"firstMessage\": \"Hi, am I speaking with \" + $json.leadName + \"? This is Alex calling from FounderHQ. Do you have a couple of minutes to chat?\",\n    \"endCallPhrases\": [\n      \"goodbye\",\n      \"not interested\",\n      \"take me off your list\",\n      \"please do not call again\",\n      \"stop calling\"\n    ],\n    \"recordingEnabled\": true,\n    \"analysisPlan\": {\n      \"summaryPrompt\": \"Summarize the call outcome in 2-3 sentences. Note: was the lead interested, any objections raised, any next steps agreed, preferred callback time if mentioned.\",\n      \"successEvaluationPrompt\": \"Did the call result in a meeting booked, callback scheduled, or clear buying interest? Answer: success, partial, or failed.\",\n      \"successEvaluationRubric\": \"PassFail\"\n    }\n  }\n} }}",
+        "options": {}
+      },
+      "id": "57f2efc2-4836-419b-a322-ca9452724673",
+      "name": "Initiate VAPI Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -2224,
+        320
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "1fJssoL9JhGhgOUN",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "callId",
+              "name": "callId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "leadPhone",
+              "name": "leadPhone",
+              "value": "={{ $('Extract Lead Data').item.json.leadPhone }}",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $('Extract Lead Data').item.json.leadName }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $('Extract Lead Data').item.json.leadEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "={{ $('Extract Lead Data').item.json.leadCompany }}",
+              "type": "string"
+            },
+            {
+              "id": "leadTitle",
+              "name": "leadTitle",
+              "value": "={{ $('Extract Lead Data').item.json.leadTitle }}",
+              "type": "string"
+            },
+            {
+              "id": "userEmail",
+              "name": "userEmail",
+              "value": "={{ $('Extract Lead Data').item.json.userEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "objectives",
+              "name": "objectives",
+              "value": "={{ $('Extract Lead Data').item.json.objectives }}",
+              "type": "string"
+            },
+            {
+              "id": "pitch",
+              "name": "pitch",
+              "value": "={{ $('Extract Lead Data').item.json.pitch }}",
+              "type": "string"
+            },
+            {
+              "id": "callDuration",
+              "name": "callDuration",
+              "value": "={{ $('Extract Lead Data').item.json.callDuration }}",
+              "type": "number"
+            },
+            {
+              "id": "pollCount",
+              "name": "pollCount",
+              "value": "=0",
+              "type": "number"
+            },
+            {
+              "id": "retryCount",
+              "name": "retryCount",
+              "value": "={{ $('Extract Lead Data').item.json.retryCount ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "maxRetries",
+              "name": "maxRetries",
+              "value": "={{ $('Extract Lead Data').item.json.maxRetries ?? 2 }}",
+              "type": "number"
+            },
+            {
+              "id": "enableVoicemail",
+              "name": "enableVoicemail",
+              "value": "={{ $('Extract Lead Data').item.json.enableVoicemail ?? true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "enableFollowUpEmail",
+              "name": "enableFollowUpEmail",
+              "value": "={{ $('Extract Lead Data').item.json.enableFollowUpEmail ?? true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "={{ $('Extract Lead Data').item.json.timezone ?? 'America/New_York' }}",
+              "type": "string"
+            },
+            {
+              "id": "callAttemptStart",
+              "name": "callAttemptStart",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5caf5ed9-37e8-4c7f-b775-ccfd9ecf5a9e",
+      "name": "Extract Call ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2000,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "d4b5c8a7-8c76-4bb8-ba7a-3ae35028e433",
+      "name": "Wait 30s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1776,
+        240
+      ],
+      "webhookId": "e26e4ebc-9367-4ec8-9bc6-3a256deba05b"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.vapi.ai/call/{{ $json.callId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {}
+      },
+      "id": "4848cb18-ecce-4508-9def-0ab342e09fbf",
+      "name": "Poll Call Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1552,
+        176
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "1fJssoL9JhGhgOUN",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "callId",
+              "name": "callId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "callStatus",
+              "name": "callStatus",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "endedReason",
+              "name": "endedReason",
+              "value": "={{ $json.endedReason ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "transcript",
+              "name": "transcript",
+              "value": "={{ $json.transcript ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "recordingUrl",
+              "name": "recordingUrl",
+              "value": "={{ $json.recordingUrl ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callDurationActual",
+              "name": "callDurationActual",
+              "value": "={{ $json.endedAt && $json.startedAt ? Math.round((new Date($json.endedAt) - new Date($json.startedAt)) / 1000) : 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "pollCount",
+              "name": "pollCount",
+              "value": "={{ Number($('Extract Call ID').item.json.pollCount ?? 0) + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "leadPhone",
+              "name": "leadPhone",
+              "value": "={{ $('Extract Call ID').item.json.leadPhone }}",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $('Extract Call ID').item.json.leadName }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $('Extract Call ID').item.json.leadEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "={{ $('Extract Call ID').item.json.leadCompany }}",
+              "type": "string"
+            },
+            {
+              "id": "leadTitle",
+              "name": "leadTitle",
+              "value": "={{ $('Extract Call ID').item.json.leadTitle }}",
+              "type": "string"
+            },
+            {
+              "id": "userEmail",
+              "name": "userEmail",
+              "value": "={{ $('Extract Call ID').item.json.userEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "objectives",
+              "name": "objectives",
+              "value": "={{ $('Extract Call ID').item.json.objectives }}",
+              "type": "string"
+            },
+            {
+              "id": "pitch",
+              "name": "pitch",
+              "value": "={{ $('Extract Call ID').item.json.pitch }}",
+              "type": "string"
+            },
+            {
+              "id": "retryCount",
+              "name": "retryCount",
+              "value": "={{ $('Extract Call ID').item.json.retryCount }}",
+              "type": "number"
+            },
+            {
+              "id": "maxRetries",
+              "name": "maxRetries",
+              "value": "={{ $('Extract Call ID').item.json.maxRetries }}",
+              "type": "number"
+            },
+            {
+              "id": "enableVoicemail",
+              "name": "enableVoicemail",
+              "value": "={{ $('Extract Call ID').item.json.enableVoicemail }}",
+              "type": "boolean"
+            },
+            {
+              "id": "enableFollowUpEmail",
+              "name": "enableFollowUpEmail",
+              "value": "={{ $('Extract Call ID').item.json.enableFollowUpEmail }}",
+              "type": "boolean"
+            },
+            {
+              "id": "callDuration",
+              "name": "callDuration",
+              "value": "={{ $('Extract Call ID').item.json.callDuration }}",
+              "type": "number"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "={{ $('Extract Call ID').item.json.timezone ?? 'America/New_York' }}",
+              "type": "string"
+            },
+            {
+              "id": "vapiAnalysis",
+              "name": "vapiAnalysis",
+              "value": "={{ $json.analysis ?? {} }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec18e0a3-15af-456e-a6ad-05d8cedd41f0",
+      "name": "Store Call Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1328,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.callStatus }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "ended",
+              "id": "cond-ended"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5593a06b-0d83-4620-a932-7a22afa83103",
+      "name": "Call Ended?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pollCount }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": 20
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b31e3a7f-6205-4484-a7fb-9b3d3b3a46f2",
+      "name": "Max Polls Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-noanswer",
+              "leftValue": "={{ $json.endedReason }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              },
+              "rightValue": "no-answer"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8416501f-358e-4166-87b4-148799373e39",
+      "name": "No Answer / Voicemail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-vm-enabled",
+              "leftValue": "={{ $json.enableVoicemail }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            },
+            {
+              "id": "cond-vm-attempt",
+              "leftValue": "={{ $json.retryCount }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "33540ed9-6e3d-4fa7-84b2-f6739963ee02",
+      "name": "Voicemail Enabled & First Attempt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"phoneNumberId\": \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": 45,\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are leaving a SHORT voicemail (under 30 seconds). Be warm and natural. Introduce yourself, leave a clear reason to call back, and include a callback number. NEVER mention you are an AI. Script:\\nHi \" + $json.leadName + \", this is Alex from FounderHQ. Sorry I missed you. I was reaching out because \" + $json.objectives + \". Would love to connect briefly — please call me back or I will try you again soon. Have a great day!\"\n        }\n      ],\n      \"temperature\": 0.4\n    },\n    \"voice\": { \"provider\": \"11labs\", \"voiceId\": \"21m00Tcm4TlvDq8ikWAM\" },\n    \"firstMessage\": \"Hi \" + $json.leadName + \", this is Alex from FounderHQ. Sorry I missed you — just leaving a quick message...\",\n    \"endCallPhrases\": [\"goodbye\", \"have a great day\", \"take care\"],\n    \"recordingEnabled\": false,\n    \"voicemailDetection\": {\n      \"provider\": \"twilio\",\n      \"voicemailDetectionTypes\": [\"machine_end_beep\"],\n      \"enabled\": true,\n      \"machineDetectionTimeout\": 31\n    }\n  }\n} }}",
+        "options": {}
+      },
+      "id": "48bc2ca8-1c0d-4ffc-90a4-f4e75e07e085",
+      "name": "Drop Voicemail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -208,
+        224
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "1fJssoL9JhGhgOUN",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "minutes"
+      },
+      "id": "113ad90d-a8ec-4404-900c-5c6c7f661151",
+      "name": "Wait Before Retry (30 min)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -208,
+        416
+      ],
+      "webhookId": "413b80ee-7f12-493d-93c1-b832322e0248"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-retry-count",
+              "leftValue": "={{ $json.retryCount }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": "={{ $json.maxRetries }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a9d559c1-c49d-4623-a2e7-0c139823d4de",
+      "name": "Should Retry Call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        16,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "retryCount",
+              "name": "retryCount",
+              "value": "={{ Number($json.retryCount) + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "leadPhone",
+              "name": "leadPhone",
+              "value": "={{ $json.leadPhone }}",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $json.leadName }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $json.leadEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "={{ $json.leadCompany }}",
+              "type": "string"
+            },
+            {
+              "id": "leadTitle",
+              "name": "leadTitle",
+              "value": "={{ $json.leadTitle }}",
+              "type": "string"
+            },
+            {
+              "id": "userEmail",
+              "name": "userEmail",
+              "value": "={{ $json.userEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "objectives",
+              "name": "objectives",
+              "value": "={{ $json.objectives }}",
+              "type": "string"
+            },
+            {
+              "id": "pitch",
+              "name": "pitch",
+              "value": "={{ $json.pitch }}",
+              "type": "string"
+            },
+            {
+              "id": "callDuration",
+              "name": "callDuration",
+              "value": "={{ $json.callDuration }}",
+              "type": "number"
+            },
+            {
+              "id": "maxRetries",
+              "name": "maxRetries",
+              "value": "={{ $json.maxRetries }}",
+              "type": "number"
+            },
+            {
+              "id": "enableVoicemail",
+              "name": "enableVoicemail",
+              "value": "={{ $json.enableVoicemail }}",
+              "type": "boolean"
+            },
+            {
+              "id": "enableFollowUpEmail",
+              "name": "enableFollowUpEmail",
+              "value": "={{ $json.enableFollowUpEmail }}",
+              "type": "boolean"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "={{ $json.timezone ?? 'America/New_York' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ece1aa82-5447-4bac-831c-49583535d3c4",
+      "name": "Increment Retry Count",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "AIzaSyCj9TZRMe1G9Rje9aTvr-1jooOTCU7MTZ4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  contents: [{\n    parts: [{\n      text: `You are an expert sales call analyst. Analyze the following cold call transcript and return a structured JSON analysis.\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"interestLevel\": \"High|Medium|Low|None\",\n  \"score\": 7,\n  \"interestedInMeeting\": true,\n  \"wantsCallback\": false,\n  \"callbackTime\": \"\",\n  \"suggestedMeetingTime\": \"Tuesday 3pm\",\n  \"timezone\": \"EST\",\n  \"objections\": [\"Too expensive\"],\n  \"objectionsAddressed\": true,\n  \"topicsDiscussed\": [\"pricing\", \"ROI\"],\n  \"nextSteps\": [\"Send case study\", \"Follow up in 2 days\"],\n  \"summaryBullets\": [\"Lead was receptive\", \"Asked about pricing\"],\n  \"callDurationSeconds\": 120,\n  \"callDisposition\": \"interested|callback|not_interested|no_answer|left_voicemail\",\n  \"urgency\": \"high|medium|low\",\n  \"buyingSignals\": [\"asked about pricing\", \"mentioned budget cycle\"],\n  \"recommendedFollowUpEmail\": true,\n  \"followUpEmailSubject\": \"Quick follow-up from our call\",\n  \"followUpEmailBody\": \"Hi [name], great speaking with you...\"\n}\n\nTranscript: ${$json.transcript || '(no transcript — call may not have connected)'}\n\nLead: ${$json.leadName}, ${$json.leadTitle || ''} at ${$json.leadCompany || 'their company'}\nCall status: ${$json.callStatus}, ended reason: ${$json.endedReason || 'N/A'}\nCall duration: ${$json.callDurationActual || 0} seconds`\n    }]\n  }]\n}) }}",
+        "options": {}
+      },
+      "id": "c7af7807-c6ea-4f87-b229-da678cb56405",
+      "name": "Analyze with Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        240,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const geminiText = $input.item.json.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';\n\nlet analysis;\ntry {\n  const cleaned = geminiText.replace(/```json|```/g, '').trim();\n  analysis = JSON.parse(cleaned);\n} catch (e) {\n  analysis = {\n    interestLevel: 'Unknown', score: 0, interestedInMeeting: false,\n    wantsCallback: false, callbackTime: '',\n    suggestedMeetingTime: '', timezone: 'UTC',\n    objections: [], objectionsAddressed: false,\n    topicsDiscussed: [], nextSteps: [],\n    summaryBullets: ['Failed to parse AI analysis'], callDurationSeconds: 0,\n    callDisposition: 'unknown', urgency: 'low', buyingSignals: [],\n    recommendedFollowUpEmail: false,\n    followUpEmailSubject: 'Following up from our call',\n    followUpEmailBody: ''\n  };\n}\n\nconst storeNode = $('Store Call Status').item.json;\n\nreturn {\n  ...analysis,\n  leadName:     storeNode.leadName,\n  leadEmail:    storeNode.leadEmail,\n  leadCompany:  storeNode.leadCompany,\n  leadTitle:    storeNode.leadTitle,\n  leadPhone:    storeNode.leadPhone,\n  userEmail:    storeNode.userEmail,\n  transcript:   storeNode.transcript,\n  recordingUrl: storeNode.recordingUrl,\n  callId:       storeNode.callId,\n  callStatus:   storeNode.callStatus,\n  endedReason:  storeNode.endedReason,\n  callDurationActual: storeNode.callDurationActual,\n  retryCount:   storeNode.retryCount,\n  maxRetries:   storeNode.maxRetries,\n  enableFollowUpEmail: storeNode.enableFollowUpEmail,\n  timezone:     storeNode.timezone,\n  vapiAnalysis: storeNode.vapiAnalysis,\n  analyzedAt:   new Date().toISOString()\n};"
+      },
+      "id": "31c6747a-4c79-481f-abe9-3af9013adc15",
+      "name": "Parse Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-meeting",
+              "leftValue": "={{ $json.interestedInMeeting }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5475020a-6d6a-49ba-acb3-43c891581cad",
+      "name": "Lead Interested in Meeting?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        688,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-callback",
+              "leftValue": "={{ $json.wantsCallback }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c362480c-ec41-4305-90d1-ec85f3721d05",
+      "name": "Wants Callback?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const timezone = $json.timezone || 'UTC';\nconst now = new Date();\nconst start = new Date(now);\nstart.setDate(start.getDate() + 1);\nstart.setHours(10, 0, 0, 0);\nconst end = new Date(start.getTime() + 30 * 60 * 1000);\n\nreturn {\n  ...$json,\n  meetingStart: start.toISOString(),\n  meetingEnd:   end.toISOString(),\n  meetingTimezone: timezone,\n  meetingTitle: `FounderHQ Discovery Call — ${$json.leadName}`,\n  meetingDescription: `Call booked via automated AI cold call system.\\n\\nLead: ${$json.leadName} (${$json.leadTitle || ''} at ${$json.leadCompany || 'N/A'})\\nCall score: ${$json.score}/10 | Interest: ${$json.interestLevel}\\nObjections: ${($json.objections || []).join(', ') || 'None'}\\nNext steps: ${($json.nextSteps || []).join(', ')}\\n\\nOriginal transcript: ${$json.transcript?.substring(0, 500) || 'N/A'}`\n};"
+      },
+      "id": "4f668f9b-43a1-4bfe-a457-42b600ae7952",
+      "name": "Prepare Meeting Details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "testuserbirwaz@gmail.com",
+          "mode": "list",
+          "cachedResultName": "testuserbirwaz@gmail.com"
+        },
+        "start": "={{ $json.meetingStart }}",
+        "end": "={{ $json.meetingEnd }}",
+        "additionalFields": {
+          "attendees": "={{ $json.leadEmail }}",
+          "description": "={{ $json.meetingDescription }}",
+          "sendUpdates": "all",
+          "summary": "={{ $json.meetingTitle }}"
+        }
+      },
+      "id": "008a49a6-4129-46e4-ac68-4913590a885c",
+      "name": "Book Google Calendar Meeting",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        0
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "5MRwUMDkUdaTCX4g",
+          "name": "Google Calendar OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Meeting Details').item.json.leadEmail }}",
+        "subject": "={{ 'Our upcoming call — ' + $('Prepare Meeting Details').item.json.leadName }}",
+        "message": "={{ \n'Hi ' + $('Prepare Meeting Details').item.json.leadName + ',\\n\\n' +\n'Great speaking with you! I just sent a calendar invite for our discovery call. Here is a quick summary:\\n\\n' +\n'📅 Time: ' + new Date($('Prepare Meeting Details').item.json.meetingStart).toLocaleString('en-US', {timeZone: $('Prepare Meeting Details').item.json.timezone, dateStyle:'full', timeStyle:'short'}) + ' (' + $('Prepare Meeting Details').item.json.timezone + ')\\n\\n' +\n'We will cover:\\n' +\n($('Prepare Meeting Details').item.json.nextSteps || []).map(s => '• ' + s).join('\\n') + '\\n\\n' +\n'Looking forward to it! If you need to reschedule, just reply to this email.\\n\\n' +\n'Best,\\nAlex\\nFounderHQ'\n}}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3dbeee83-5e13-4ac6-900e-f37270d9b2e7",
+      "name": "Send Meeting Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1360,
+        0
+      ],
+      "webhookId": "d94edfc0-d3e3-4778-9c75-d70f92ac0e55",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qkyqVkbc6E9i03Oh",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "outcome",
+              "name": "outcome",
+              "value": "meeting_booked",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $('Prepare Meeting Details').item.json.leadName }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $('Prepare Meeting Details').item.json.leadEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "={{ $('Prepare Meeting Details').item.json.leadCompany }}",
+              "type": "string"
+            },
+            {
+              "id": "score",
+              "name": "score",
+              "value": "={{ $('Prepare Meeting Details').item.json.score }}",
+              "type": "number"
+            },
+            {
+              "id": "interestLevel",
+              "name": "interestLevel",
+              "value": "={{ $('Prepare Meeting Details').item.json.interestLevel }}",
+              "type": "string"
+            },
+            {
+              "id": "meetingStart",
+              "name": "meetingStart",
+              "value": "={{ $('Prepare Meeting Details').item.json.meetingStart }}",
+              "type": "string"
+            },
+            {
+              "id": "recordingUrl",
+              "name": "recordingUrl",
+              "value": "={{ $('Prepare Meeting Details').item.json.recordingUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "nextSteps",
+              "name": "nextSteps",
+              "value": "={{ $('Prepare Meeting Details').item.json.nextSteps }}",
+              "type": "array"
+            },
+            {
+              "id": "summaryBullets",
+              "name": "summaryBullets",
+              "value": "={{ $('Prepare Meeting Details').item.json.summaryBullets }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "91930040-8f45-4199-b428-151a7da64a28",
+      "name": "Meeting: Booked",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1584,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list"
+        },
+        "start": "={{ (() => { const d = new Date(); d.setDate(d.getDate()+1); d.setHours(14,0,0,0); return d.toISOString(); })() }}",
+        "end": "={{ (() => { const d = new Date(); d.setDate(d.getDate()+1); d.setHours(14,30,0,0); return d.toISOString(); })() }}",
+        "additionalFields": {
+          "description": "={{ 'Lead requested callback.\\n\\nPreferred time: ' + ($json.callbackTime || 'Not specified') + '\\nPhone: ' + $json.leadPhone + '\\nNotes: ' + ($json.summaryBullets || []).join('\\n') }}",
+          "summary": "={{ '📞 Callback: ' + $json.leadName + ' (' + $json.leadCompany + ')' }}"
+        }
+      },
+      "id": "ee30a6cb-ac32-430b-9b3c-cd885e6bdd47",
+      "name": "Schedule Callback Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        192
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ElmQvrca8jgbFpHf",
+          "name": "Google Calendar OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.leadEmail }}",
+        "subject": "={{ $json.followUpEmailSubject || ('Quick follow-up — ' + $json.leadName) }}",
+        "message": "={{ \n$json.followUpEmailBody || \n('Hi ' + $json.leadName + ',\\n\\n' +\n'Thanks for taking my call earlier. I wanted to follow up with a couple of resources that might be relevant to you:\\n\\n' +\n($json.nextSteps || ['• Our case studies: founderhq.com/cases']).map(s => '• ' + s).join('\\n') + '\\n\\n' +\n'If now isn\\'t the right time, no worries at all — feel free to reach out whenever it makes sense.\\n\\n' +\n'Best,\\nAlex\\nFounderHQ')\n}}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "925c07b9-7963-4485-834f-75bd52213636",
+      "name": "Send Follow-Up Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1360,
+        384
+      ],
+      "webhookId": "f90b4688-cb40-43d3-854a-c0435f759ab3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qkyqVkbc6E9i03Oh",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "outcome",
+              "name": "outcome",
+              "value": "no_meeting",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $json.leadName }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $json.leadEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "={{ $json.leadCompany ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "score",
+              "name": "score",
+              "value": "={{ $json.score ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "interestLevel",
+              "name": "interestLevel",
+              "value": "={{ $json.interestLevel ?? 'None' }}",
+              "type": "string"
+            },
+            {
+              "id": "callDisposition",
+              "name": "callDisposition",
+              "value": "={{ $json.callDisposition ?? 'not_interested' }}",
+              "type": "string"
+            },
+            {
+              "id": "objections",
+              "name": "objections",
+              "value": "={{ $json.objections ?? [] }}",
+              "type": "array"
+            },
+            {
+              "id": "recordingUrl",
+              "name": "recordingUrl",
+              "value": "={{ $json.recordingUrl ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "retryCount",
+              "name": "retryCount",
+              "value": "={{ $json.retryCount ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "summaryBullets",
+              "name": "summaryBullets",
+              "value": "={{ $json.summaryBullets ?? [] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "94d89830-37a0-44a6-bfd1-59a9af5dc0e9",
+      "name": "Meeting: Not Booked",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1584,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.userEmail ? 'https://hooks.slack.com/services/YOUR_SLACK_WEBHOOK' : 'https://hooks.slack.com/services/YOUR_SLACK_WEBHOOK' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  text: '*FounderHQ Cold Call Result* :phone:',\n  blocks: [\n    {\n      type: 'section',\n      text: {\n        type: 'mrkdwn',\n        text: '*Lead:* ' + ($json.leadName || 'N/A') + ' (' + ($json.leadCompany || '') + ')\\n' +\n              '*Outcome:* ' + ($json.outcome || 'N/A') + '\\n' +\n              '*Interest Level:* ' + ($json.interestLevel || 'N/A') + ' | Score: ' + ($json.score || 0) + '/10\\n' +\n              '*Disposition:* ' + ($json.callDisposition || $json.outcome || 'N/A') + '\\n' +\n              ($json.meetingStart ? '*Meeting:* ' + $json.meetingStart + '\\n' : '') +\n              '*Objections:* ' + (($json.objections || []).join(', ') || 'None') + '\\n' +\n              '*Summary:*\\n' + (($json.summaryBullets || []).map(b => '• ' + b).join('\\n') || 'N/A')\n      }\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "id": "18557848-d2ee-40a7-9a9c-ec7112e5b466",
+      "name": "Notify Sales Rep",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2032,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "outcome",
+              "name": "outcome",
+              "value": "={{ $json.outcome }}",
+              "type": "string"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "value": "={{ $json.leadName }}",
+              "type": "string"
+            },
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "value": "={{ $json.leadEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "leadCompany",
+              "name": "leadCompany",
+              "value": "={{ $json.leadCompany ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "score",
+              "name": "score",
+              "value": "={{ $json.score ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "interestLevel",
+              "name": "interestLevel",
+              "value": "={{ $json.interestLevel ?? 'None' }}",
+              "type": "string"
+            },
+            {
+              "id": "callDisposition",
+              "name": "callDisposition",
+              "value": "={{ $json.callDisposition ?? 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "meetingStart",
+              "name": "meetingStart",
+              "value": "={{ $json.meetingStart ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "objections",
+              "name": "objections",
+              "value": "={{ $json.objections ?? [] }}",
+              "type": "array"
+            },
+            {
+              "id": "nextSteps",
+              "name": "nextSteps",
+              "value": "={{ $json.nextSteps ?? [] }}",
+              "type": "array"
+            },
+            {
+              "id": "summaryBullets",
+              "name": "summaryBullets",
+              "value": "={{ $json.summaryBullets ?? [] }}",
+              "type": "array"
+            },
+            {
+              "id": "recordingUrl",
+              "name": "recordingUrl",
+              "value": "={{ $json.recordingUrl ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "retryCount",
+              "name": "retryCount",
+              "value": "={{ $json.retryCount ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "processedAt",
+              "name": "processedAt",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "38719d4d-6a98-4aea-b113-992013a3a7b6",
+      "name": "Return Results to FounderHQ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://unengaged-slatier-anibal.ngrok-free.devapi/call-results",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "bc919b21-1a1f-4b80-82ee-dcb0f1aaaea4",
+      "name": "POST to FounderHQ",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2256,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "660f3a54-4a38-430e-9849-256d47fd9239",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2480,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook: CSV Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Extract Campaign Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Campaign Data": {
+      "main": [
+        [
+          {
+            "node": "Split Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Leads": {
+      "main": [
+        [
+          {
+            "node": "Extract Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Initiate VAPI Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initiate VAPI Call": {
+      "main": [
+        [
+          {
+            "node": "Extract Call ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Call ID": {
+      "main": [
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30s": {
+      "main": [
+        [
+          {
+            "node": "Poll Call Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Call Status": {
+      "main": [
+        [
+          {
+            "node": "Store Call Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Call Status": {
+      "main": [
+        [
+          {
+            "node": "Call Ended?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Ended?": {
+      "main": [
+        [
+          {
+            "node": "No Answer / Voicemail?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Max Polls Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Max Polls Reached?": {
+      "main": [
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Answer / Voicemail?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Answer / Voicemail?": {
+      "main": [
+        [
+          {
+            "node": "Voicemail Enabled & First Attempt?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voicemail Enabled & First Attempt?": {
+      "main": [
+        [
+          {
+            "node": "Drop Voicemail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait Before Retry (30 min)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Before Retry (30 min)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Retry (30 min)": {
+      "main": [
+        [
+          {
+            "node": "Should Retry Call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Retry Call?": {
+      "main": [
+        [
+          {
+            "node": "Increment Retry Count",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Retry Count": {
+      "main": [
+        [
+          {
+            "node": "Initiate VAPI Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Parse Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Analysis": {
+      "main": [
+        [
+          {
+            "node": "Lead Interested in Meeting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Interested in Meeting?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Meeting Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wants Callback?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wants Callback?": {
+      "main": [
+        [
+          {
+            "node": "Schedule Callback Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Follow-Up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Callback Event": {
+      "main": [
+        [
+          {
+            "node": "Meeting: Not Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Follow-Up Email": {
+      "main": [
+        [
+          {
+            "node": "Meeting: Not Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Meeting Details": {
+      "main": [
+        [
+          {
+            "node": "Book Google Calendar Meeting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Google Calendar Meeting": {
+      "main": [
+        [
+          {
+            "node": "Send Meeting Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Meeting Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Meeting: Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meeting: Booked": {
+      "main": [
+        [
+          {
+            "node": "Return Results to FounderHQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meeting: Not Booked": {
+      "main": [
+        [
+          {
+            "node": "Return Results to FounderHQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Results to FounderHQ": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales Rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Sales Rep": {
+      "main": [
+        [
+          {
+            "node": "POST to FounderHQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST to FounderHQ": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1e568b5a-0509-4cf5-aa53-a1c8c2175be1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e7dfdd599f4fdca66ac8e519ad18cab619bea8d9aabeb18ede1676551e2b426e"
+  },
+  "nodeGroups": [],
+  "id": "R0LWDpmBikUcs3o7",
+  "tags": [
+    {
+      "updatedAt": "2026-06-24T06:27:38.342Z",
+      "createdAt": "2026-06-24T06:27:38.342Z",
+      "id": "MeD1Z4NmBoDzx0qb",
+      "name": "cold-calling"
+    }
+  ]
+}

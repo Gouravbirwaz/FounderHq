@@ -1,0 +1,16 @@
+{
+  "name": "sentiment_analysis_tool",
+  "description": "Analyze the sentiment of a text, returning a polarity score (between -1.0 and 1.0) and a label (positive/neutral/negative). Use this to evaluate user response tones.",
+  "parameters": {
+    "type": "OBJECT",
+    "properties": {
+      "text": {
+        "type": "STRING",
+        "description": "The exact text content to analyze."
+      }
+    },
+    "required": [
+      "text"
+    ]
+  }
+}

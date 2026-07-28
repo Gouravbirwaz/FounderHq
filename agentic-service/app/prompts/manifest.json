@@ -1,0 +1,10 @@
+{
+  "news_advisory": "1.0.0",
+  "lead_intelligence": "1.0.0",
+  "griller_opening_question": "1.0.0",
+  "griller_judge_response": "1.0.0",
+  "griller_next_question": "1.0.0",
+  "griller_judge_verdict": "1.0.0",
+  "griller_final_report": "1.0.0",
+  "cold_email_prompt": "1.0.0"
+}

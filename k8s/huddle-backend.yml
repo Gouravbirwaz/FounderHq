@@ -1,0 +1,88 @@
+# Huddle Backend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: huddle-backend-deployment
+  namespace: founderhq-ns
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: founderhq-huddle-backend
+  template:
+    metadata:
+      labels:
+        app: founderhq-huddle-backend
+    spec:
+      initContainers:
+        - name: wait-for-mongodb
+          image: busybox:latest
+          command:
+            [
+              "sh",
+              "-c",
+              "until nc -z mongodb 27017; do echo waiting for mongodb; sleep 2; done;",
+            ]
+      containers:
+        - name: huddle-backend-container
+          image: gourav1310/founderhq_huddle_backend:c25a1df311c50e40aef3b2a46d5ea8c77ef308b7
+          env:
+            - name: MONGO_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: MONGO_INITDB_ROOT_USERNAME
+
+            - name: MONGO_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: MONGO_INITDB_ROOT_PASSWORD
+
+            - name: FINHUB_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: FINHUB_API_KEY
+
+            - name: ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: ADMIN_EMAIL
+
+            - name: APP_CODE
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: APP_CODE
+
+            - name: MONGO_URI
+              value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/huddle_db?authSource=admin"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            
+          ports:
+            - containerPort: 5001
+          volumeMounts:
+            - name: huddle-backend-logs
+              mountPath: /logs
+      volumes:
+        - name: huddle-backend-logs
+          persistentVolumeClaim:
+            claimName: huddle-backend-pvc
+
+---
+# Huddle Backend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: huddle-backend-service
+  namespace: founderhq-ns
+spec:
+  type: ClusterIP
+  selector:
+    app: founderhq-huddle-backend
+  ports:
+    - port: 5001
+      targetPort: 5001
