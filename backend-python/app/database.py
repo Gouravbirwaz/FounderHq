@@ -74,16 +74,17 @@ async def init_db():
     from app.models.subscription import Subscription
     from app.models.transaction import Transaction
     
-    # Initialize SQLAlchemy (PostgreSQL) Tables
-    Base.metadata.create_all(bind=engine)
-    
-    # Ensure pgvector extension is enabled
+    # Ensure pgvector extension is enabled FIRST before creating tables with Vector columns
     from sqlalchemy import text
     try:
         with engine.begin() as conn:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            print("Verified/created 'vector' extension in PostgreSQL.")
     except Exception as ext_err:
         print(f"Note: Could not create vector extension (may already exist): {ext_err}")
+
+    # Initialize SQLAlchemy (PostgreSQL) Tables
+    Base.metadata.create_all(bind=engine)
 
     # Ensure interests and looking_for columns exist in users table
     try:
