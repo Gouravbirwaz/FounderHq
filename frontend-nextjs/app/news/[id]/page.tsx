@@ -16,7 +16,6 @@ import {
     Share2,
     Check,
     ShieldAlert,
-    Target,
     Lock,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -24,10 +23,26 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-// One accent (gold) is reserved for a single signature use — the top rule on
-// the advisory panel and the active tab underline — rather than being smeared
-// across every badge. Sentiment reads as a small dot + label, not a filled pill.
+// FounderHQ system: near-black base, single amber-gold accent, zero radius,
+// Georgia serif for headings, DM Mono uppercase for labels.
+//
+// IMPORTANT: every var() below carries an explicit fallback. Without one, an
+// unresolved CSS custom property makes the whole declaration invalid — text
+// and borders silently fall back to black-on-black. That was the actual bug:
+// the meta row, dates, dividers, and empty-state copy weren't "unstyled",
+// they were invisible.
 const ACCENT = "#F5C563";
+const ACCENT_DIM = "#B8892A";
+
+const TOKENS = {
+    bg: "var(--bg-primary, #0B0908)",
+    bgPanel: "var(--bg-secondary, #14110D)",
+    textPrimary: "var(--text-primary, #F2EEE6)",
+    textSecondary: "var(--text-secondary, #B4AEA2)",
+    textTertiary: "var(--text-tertiary, #726B5E)",
+    borderSubtle: "var(--border-subtle, #221E18)",
+    borderDefault: "var(--border-default, #35302A)",
+};
 
 const SENTIMENT: Record<string, { color: string; Icon: typeof TrendingUp }> = {
     up: { color: "#5BAF85", Icon: TrendingUp },
@@ -36,7 +51,7 @@ const SENTIMENT: Record<string, { color: string; Icon: typeof TrendingUp }> = {
 };
 
 const SOURCE_COLORS: Record<string, string> = {
-    INC42: "#F5C563",
+    INC42: ACCENT,
     YOURSTORY: "#5BAF85",
     TECHCRUNCH: "#22D3EE",
     CNBC: "#F43F5E",
@@ -125,7 +140,6 @@ export default function NewsDetailPage() {
         }
     };
 
-    // Helper to parse complex AI note strings cleanly (unchanged logic)
     const parsedAiNote = useMemo<ParsedAiNote>(() => {
         if (!article?.ai_note) {
             return { strategicContext: "", recommendations: [], risks: [] };
@@ -215,25 +229,39 @@ export default function NewsDetailPage() {
     const sourceUpper = (article?.source || "MARKET").toUpperCase();
     const sourceColor = SOURCE_COLORS[sourceUpper] || ACCENT;
 
+    const tabs = [
+        { key: "context" as const, label: "Context" },
+        { key: "recs" as const, label: `Recommendations (${parsedAiNote.recommendations.length})` },
+        { key: "risks" as const, label: `Risks (${parsedAiNote.risks.length})` },
+    ];
+
     return (
         <DashboardLayout>
-            <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+            <div
+                className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 font-sans"
+                style={{ backgroundColor: TOKENS.bg, color: TOKENS.textPrimary }}
+            >
                 {/* Top Action Header */}
-                <div className="flex items-center justify-between gap-4 mb-8">
+                <div
+                    className="flex items-center justify-between gap-4 mb-8 pb-4"
+                    style={{ borderBottom: `1px solid ${TOKENS.borderSubtle}` }}
+                >
                     <button
                         onClick={() => router.push("/news")}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider transition-colors cursor-pointer"
+                        style={{ color: TOKENS.textSecondary }}
                     >
-                        <ArrowLeft size={14} />
+                        <ArrowLeft size={13} />
                         News Feed
                     </button>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-5">
                         <button
                             onClick={handleShare}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider transition-colors cursor-pointer"
+                            style={{ color: copied ? "#5BAF85" : TOKENS.textSecondary }}
                         >
-                            {copied ? <Check size={13} className="text-emerald-500" /> : <Share2 size={13} />}
+                            {copied ? <Check size={12} /> : <Share2 size={12} />}
                             {copied ? "Copied" : "Share"}
                         </button>
                         {article?.url && (
@@ -241,10 +269,11 @@ export default function NewsDetailPage() {
                                 href={article.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] border-b border-[var(--border-default)] hover:border-[var(--text-primary)] pb-0.5 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider pb-0.5 transition-colors cursor-pointer"
+                                style={{ color: TOKENS.textPrimary, borderBottom: `1px solid ${TOKENS.borderDefault}` }}
                             >
-                                Read source
-                                <ExternalLink size={12} />
+                                Read Source
+                                <ExternalLink size={11} />
                             </a>
                         )}
                     </div>
@@ -252,19 +281,20 @@ export default function NewsDetailPage() {
 
                 {loading ? (
                     <div className="flex flex-col items-center justify-center min-h-[320px] gap-3">
-                        <RefreshCw size={20} className="animate-spin text-[var(--text-tertiary)]" />
-                        <p className="text-[11px] font-mono tracking-widest text-[var(--text-tertiary)] uppercase">
+                        <RefreshCw size={20} className="animate-spin" style={{ color: TOKENS.textTertiary }} />
+                        <p className="text-[11px] font-mono tracking-widest uppercase" style={{ color: TOKENS.textTertiary }}>
                             Loading
                         </p>
                     </div>
                 ) : error || !article ? (
                     <div className="flex flex-col items-center justify-center min-h-[320px] gap-3 text-center">
                         <AlertTriangle size={28} className="text-rose-500" strokeWidth={1.5} />
-                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Article not found</h3>
-                        <p className="text-xs text-[var(--text-secondary)] max-w-sm">{error || "The requested article could not be loaded."}</p>
+                        <h3 className="text-sm font-semibold" style={{ color: TOKENS.textPrimary }}>Article not found</h3>
+                        <p className="text-xs max-w-sm" style={{ color: TOKENS.textSecondary }}>{error || "The requested article could not be loaded."}</p>
                         <button
                             onClick={() => router.push("/news")}
-                            className="mt-2 text-xs font-semibold text-[var(--text-primary)] border-b border-[var(--text-primary)] pb-0.5"
+                            className="mt-2 text-[11px] font-mono uppercase tracking-wider pb-0.5"
+                            style={{ color: TOKENS.textPrimary, borderBottom: `1px solid ${TOKENS.textPrimary}` }}
                         >
                             Return to News Feed
                         </button>
@@ -275,35 +305,51 @@ export default function NewsDetailPage() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.2 }}
                     >
-                        {/* Meta row — set in mono, like a datestamp/wire tag rather than badge soup */}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)] mb-4">
-                            <span className="inline-flex items-center gap-1.5" style={{ color: sourceColor }}>
-                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sourceColor }} />
+                        {/* Meta row — mono wire-tag styling, on its own bordered strip so it can never disappear into the body copy */}
+                        <div
+                            className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-5 pb-4"
+                            style={{ borderBottom: `1px solid ${TOKENS.borderSubtle}` }}
+                        >
+                            <span
+                                className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider"
+                                style={{ color: sourceColor }}
+                            >
+                                <span className="w-1.5 h-1.5" style={{ backgroundColor: sourceColor }} />
                                 {article.source}
                             </span>
-                            <span className="inline-flex items-center gap-1.5" style={{ color: sentimentColor }}>
+                            <span
+                                className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider"
+                                style={{ color: sentimentColor }}
+                            >
                                 <SentimentIcon size={12} />
                                 {article.sentiment_label || "Neutral"}
                                 {scorePct > 0 ? ` · ${scorePct}%` : ""}
                             </span>
                             {article.published_at && (
-                                <span className="inline-flex items-center gap-1.5">
+                                <span
+                                    className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider"
+                                    style={{ color: TOKENS.textTertiary }}
+                                >
                                     <Clock size={12} />
                                     {formatDate(article.published_at)}
                                 </span>
                             )}
                         </div>
 
-                        {/* Headline — serif for editorial weight, distinct from the UI chrome */}
+                        {/* Headline — Georgia serif for editorial weight */}
                         <h1
-                            className="font-serif text-[1.75rem] sm:text-[2.25rem] leading-[1.15] tracking-tight text-[var(--text-primary)] mb-6"
+                            className="font-serif text-[1.75rem] sm:text-[2.25rem] leading-[1.15] tracking-tight mb-6"
+                            style={{ color: TOKENS.textPrimary }}
                         >
                             {article.title}
                         </h1>
 
-                        {/* Hero Image */}
+                        {/* Hero Image — zero radius, per system */}
                         {article.image_url && (
-                            <div className="rounded-lg overflow-hidden border border-[var(--border-subtle)] max-h-[340px] mb-8">
+                            <div
+                                className="overflow-hidden max-h-[340px] mb-8"
+                                style={{ border: `1px solid ${TOKENS.borderSubtle}` }}
+                            >
                                 <img
                                     src={article.image_url}
                                     alt={article.title}
@@ -315,8 +361,11 @@ export default function NewsDetailPage() {
                             </div>
                         )}
 
-                        {/* Summary — plain editorial text, no card chrome needed at this point */}
-                        <div className="text-[15px] leading-relaxed text-[var(--text-secondary)] space-y-4 mb-10 pb-10 border-b border-[var(--border-subtle)]">
+                        {/* Summary */}
+                        <div
+                            className="text-[15px] leading-relaxed space-y-4 mb-10 pb-10"
+                            style={{ color: TOKENS.textSecondary, borderBottom: `1px solid ${TOKENS.borderSubtle}` }}
+                        >
                             {article.summary ? (
                                 article.summary.split("\n\n").map((para, i) => (
                                     <p key={i} className="m-0">
@@ -324,43 +373,48 @@ export default function NewsDetailPage() {
                                     </p>
                                 ))
                             ) : (
-                                <p className="italic text-[var(--text-tertiary)] m-0">
+                                <p className="italic m-0" style={{ color: TOKENS.textTertiary }}>
                                     No description details provided by the feed source.
                                 </p>
                             )}
                         </div>
 
-                        {/* AI STRATEGIC ADVISORY — the one place the accent shows up, as a top rule */}
-                        <div className="border-t-2 pt-5" style={{ borderColor: ACCENT }}>
-                            <div className="flex items-start justify-between gap-4 mb-6">
+                        {/* AI STRATEGIC ADVISORY — now a real panel: bordered card with its own surface color, not floating text */}
+                        <div style={{ border: `1px solid ${TOKENS.borderSubtle}`, borderTop: `2px solid ${ACCENT}` }}>
+                            <div
+                                className="flex items-start justify-between gap-4 px-6 py-5"
+                                style={{ backgroundColor: TOKENS.bgPanel, borderBottom: `1px solid ${TOKENS.borderSubtle}` }}
+                            >
                                 <div className="flex items-center gap-2">
                                     <Sparkles size={15} style={{ color: ACCENT }} />
-                                    <h2 className="text-[13px] font-semibold text-[var(--text-primary)] m-0">
+                                    <h2 className="text-[13px] font-mono uppercase tracking-wider font-semibold m-0" style={{ color: TOKENS.textPrimary }}>
                                         Strategic Advisory
                                     </h2>
                                 </div>
                                 {!isPro && (
-                                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
+                                    <span
+                                        className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5"
+                                        style={{ color: ACCENT_DIM, border: `1px solid ${ACCENT_DIM}` }}
+                                    >
                                         Pro
                                     </span>
                                 )}
                             </div>
 
                             {!isPro ? (
-                                /* Non-Pro notice — flat, no gradient, no icon bubble */
-                                <div className="border border-[var(--border-subtle)] rounded-lg p-6 text-center">
-                                    <Lock size={18} className="mx-auto mb-3 text-[var(--text-tertiary)]" strokeWidth={1.5} />
-                                    <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1.5">
+                                <div className="p-8 text-center">
+                                    <Lock size={18} className="mx-auto mb-3" style={{ color: TOKENS.textTertiary }} strokeWidth={1.5} />
+                                    <h3 className="text-sm font-semibold mb-1.5" style={{ color: TOKENS.textPrimary }}>
                                         This story includes a subscriber-only briefing
                                     </h3>
-                                    <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto mb-5 leading-relaxed">
+                                    <p className="text-xs max-w-sm mx-auto mb-5 leading-relaxed" style={{ color: TOKENS.textSecondary }}>
                                         Strategic context, founder recommendations, and risk analysis for this
                                         story, based on your company profile.
                                     </p>
                                     <button
                                         onClick={handleSubscribe}
                                         disabled={subscribing}
-                                        className="inline-flex items-center gap-2 px-5 py-2 rounded-md text-xs font-semibold text-black transition-colors cursor-pointer disabled:opacity-50"
+                                        className="inline-flex items-center gap-2 px-5 py-2 text-[11px] font-mono uppercase tracking-wider font-semibold text-black transition-opacity cursor-pointer disabled:opacity-50"
                                         style={{ backgroundColor: ACCENT }}
                                     >
                                         {subscribing ? <RefreshCw size={13} className="animate-spin" /> : null}
@@ -368,66 +422,57 @@ export default function NewsDetailPage() {
                                     </button>
                                 </div>
                             ) : (
-                                <div>
-                                    {/* Underline tabs, not filled pills */}
-                                    <div className="flex items-center gap-6 border-b border-[var(--border-subtle)] mb-5">
-                                        {([
-                                            { key: "context", label: "Context" },
-                                            { key: "recs", label: `Recommendations (${parsedAiNote.recommendations.length})` },
-                                            { key: "risks", label: `Risks (${parsedAiNote.risks.length})` },
-                                        ] as const).map(tab => (
-                                            <button
-                                                key={tab.key}
-                                                onClick={() => setActiveTab(tab.key)}
-                                                className="relative pb-3 text-xs font-medium transition-colors cursor-pointer"
-                                                style={{
-                                                    color: activeTab === tab.key ? "var(--text-primary)" : "var(--text-tertiary)",
-                                                }}
-                                            >
-                                                {tab.label}
-                                                {activeTab === tab.key && (
-                                                    <span
-                                                        className="absolute left-0 right-0 -bottom-px h-[2px]"
-                                                        style={{ backgroundColor: ACCENT }}
-                                                    />
-                                                )}
-                                            </button>
-                                        ))}
+                                <div className="px-6 py-6">
+                                    {/* Underline tabs — active tab gets a filled label + gold rule so it reads at a glance */}
+                                    <div className="flex items-center gap-6 mb-6" style={{ borderBottom: `1px solid ${TOKENS.borderSubtle}` }}>
+                                        {tabs.map(tab => {
+                                            const active = activeTab === tab.key;
+                                            return (
+                                                <button
+                                                    key={tab.key}
+                                                    onClick={() => setActiveTab(tab.key)}
+                                                    className="relative pb-3 text-[11px] font-mono uppercase tracking-wider font-semibold transition-colors cursor-pointer"
+                                                    style={{ color: active ? TOKENS.textPrimary : TOKENS.textTertiary }}
+                                                >
+                                                    {tab.label}
+                                                    {active && (
+                                                        <span
+                                                            className="absolute left-0 right-0 -bottom-px h-[2px]"
+                                                            style={{ backgroundColor: ACCENT }}
+                                                        />
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
 
                                     {activeTab === "context" && (
-                                        <motion.div
-                                            key="context"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            transition={{ duration: 0.15 }}
-                                        >
-                                            <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)] m-0">
+                                        <motion.div key="context" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
+                                            <p className="text-[13.5px] leading-relaxed m-0" style={{ color: TOKENS.textSecondary }}>
                                                 {parsedAiNote.strategicContext || "No context analysis available."}
                                             </p>
                                         </motion.div>
                                     )}
 
                                     {activeTab === "recs" && (
-                                        <motion.div
-                                            key="recs"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            transition={{ duration: 0.15 }}
-                                        >
+                                        <motion.div key="recs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
                                             {parsedAiNote.recommendations.length > 0 ? (
-                                                <ol className="divide-y divide-[var(--border-subtle)]">
+                                                <ol className="space-y-4">
                                                     {parsedAiNote.recommendations.map((rec, i) => (
-                                                        <li key={i} className="py-4 first:pt-0 last:pb-0 flex gap-3">
-                                                            <span className="font-mono text-[11px] text-[var(--text-tertiary)] pt-0.5 shrink-0 w-4">
+                                                        <li
+                                                            key={i}
+                                                            className="flex gap-3 pb-4"
+                                                            style={{ borderBottom: i < parsedAiNote.recommendations.length - 1 ? `1px solid ${TOKENS.borderSubtle}` : "none" }}
+                                                        >
+                                                            <span className="font-mono text-[11px] pt-0.5 shrink-0 w-5" style={{ color: ACCENT_DIM }}>
                                                                 {String(i + 1).padStart(2, "0")}
                                                             </span>
                                                             <div>
-                                                                <h4 className="text-[13px] font-semibold text-[var(--text-primary)] m-0 mb-1">
+                                                                <h4 className="text-[13px] font-semibold m-0 mb-1" style={{ color: TOKENS.textPrimary }}>
                                                                     {rec.title}
                                                                 </h4>
                                                                 {rec.body && (
-                                                                    <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] m-0">
+                                                                    <p className="text-[13px] leading-relaxed m-0" style={{ color: TOKENS.textSecondary }}>
                                                                         {rec.body}
                                                                     </p>
                                                                 )}
@@ -436,7 +481,7 @@ export default function NewsDetailPage() {
                                                     ))}
                                                 </ol>
                                             ) : (
-                                                <p className="text-xs italic text-[var(--text-tertiary)] m-0">
+                                                <p className="text-xs italic m-0" style={{ color: TOKENS.textTertiary }}>
                                                     No specific recommendations generated for this story.
                                                 </p>
                                             )}
@@ -444,23 +489,22 @@ export default function NewsDetailPage() {
                                     )}
 
                                     {activeTab === "risks" && (
-                                        <motion.div
-                                            key="risks"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            transition={{ duration: 0.15 }}
-                                        >
+                                        <motion.div key="risks" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
                                             {parsedAiNote.risks.length > 0 ? (
-                                                <ul className="divide-y divide-[var(--border-subtle)]">
+                                                <ul className="space-y-4">
                                                     {parsedAiNote.risks.map((risk, i) => (
-                                                        <li key={i} className="py-4 first:pt-0 last:pb-0 flex gap-3">
+                                                        <li
+                                                            key={i}
+                                                            className="flex gap-3 pb-4"
+                                                            style={{ borderBottom: i < parsedAiNote.risks.length - 1 ? `1px solid ${TOKENS.borderSubtle}` : "none" }}
+                                                        >
                                                             <ShieldAlert size={14} className="text-rose-500 shrink-0 mt-0.5" />
                                                             <div>
-                                                                <h4 className="text-[13px] font-semibold text-[var(--text-primary)] m-0 mb-1">
+                                                                <h4 className="text-[13px] font-semibold m-0 mb-1" style={{ color: TOKENS.textPrimary }}>
                                                                     {risk.title}
                                                                 </h4>
                                                                 {risk.body && (
-                                                                    <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] m-0">
+                                                                    <p className="text-[13px] leading-relaxed m-0" style={{ color: TOKENS.textSecondary }}>
                                                                         {risk.body}
                                                                     </p>
                                                                 )}
@@ -469,7 +513,7 @@ export default function NewsDetailPage() {
                                                     ))}
                                                 </ul>
                                             ) : (
-                                                <p className="text-xs italic text-[var(--text-tertiary)] m-0">
+                                                <p className="text-xs italic m-0" style={{ color: TOKENS.textTertiary }}>
                                                     No specific risk factors flagged.
                                                 </p>
                                             )}
@@ -479,20 +523,21 @@ export default function NewsDetailPage() {
                             )}
                         </div>
 
-                        {/* Bottom link — quiet, no button chrome duplicating the top action */}
+                        {/* Bottom link */}
                         {article.url && (
-                            <div className="mt-10 pt-6 border-t border-[var(--border-subtle)] flex items-center justify-between gap-4">
-                                <p className="text-xs text-[var(--text-secondary)] m-0">
+                            <div className="mt-10 pt-6 flex items-center justify-between gap-4" style={{ borderTop: `1px solid ${TOKENS.borderSubtle}` }}>
+                                <p className="text-xs m-0" style={{ color: TOKENS.textSecondary }}>
                                     Full story on {article.source}
                                 </p>
                                 <a
                                     href={article.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] border-b border-[var(--border-default)] hover:border-[var(--text-primary)] pb-0.5 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider pb-0.5 transition-colors cursor-pointer"
+                                    style={{ color: TOKENS.textPrimary, borderBottom: `1px solid ${TOKENS.borderDefault}` }}
                                 >
                                     Open {article.source}
-                                    <ExternalLink size={12} />
+                                    <ExternalLink size={11} />
                                 </a>
                             </div>
                         )}
