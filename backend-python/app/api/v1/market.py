@@ -145,7 +145,7 @@ async def get_news_detail(article_id: str, current_user: User = Depends(get_curr
     agentic_url = os.getenv("AGENTIC_SERVICE_URL", "http://localhost:8004")
     ai_note = ""
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=25.0) as client:
             resp = await client.post(
                 f"{agentic_url}/api/v1/ai/news-advisory",
                 json={

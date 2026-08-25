@@ -44,6 +44,7 @@ async def news_advisory(req: NewsAdvisoryRequest):
     ai_note = await call_gemini_text(
         prompt, 
         api_key=api_key,
+        max_output_tokens=1500,
         prompt_name="news_advisory",
         prompt_version=PromptService.get_active_version("news_advisory")
     )

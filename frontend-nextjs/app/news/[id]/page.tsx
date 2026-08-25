@@ -1,27 +1,47 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { ArrowLeft, Clock, Shield, Sparkles, ExternalLink, RefreshCw, AlertTriangle } from "lucide-react";
+import {
+    ArrowLeft,
+    Clock,
+    Sparkles,
+    ExternalLink,
+    RefreshCw,
+    AlertTriangle,
+    TrendingUp,
+    TrendingDown,
+    Minus,
+    Share2,
+    Check,
+    ShieldAlert,
+    Target,
+    Lock,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 
-const T = {
-    // Vintage Newspaper Palette
-    paper:          "#FAF7F0", // Warm newsprint cream
-    ink:            "#121212", // Deep charcoal print ink
-    inkMuted:       "#444444", // Editorial body text
-    inkDim:         "#666666", // Bylines and dates
-    gold:           "#B08A2E", // Vintage brass accent for highlight blocks
-    goldBg:         "#FAF1D9", // Warm amber tint
-    border:         "#222222", // Strong print separator
-    borderLight:    "rgba(0, 0, 0, 0.12)", // Column rules
-    up:             "#2E7D32", // Traditional dark green for positive indicators
-    down:           "#C62828", // Traditional dark red for negative indicators
-    mono:           "'DM Mono', monospace",
-    serif:          "Georgia, 'Times New Roman', serif",
+// ─── Design Tokens ────────────────────────────────────────────────────────────
+// One accent (gold) is reserved for a single signature use — the top rule on
+// the advisory panel and the active tab underline — rather than being smeared
+// across every badge. Sentiment reads as a small dot + label, not a filled pill.
+const ACCENT = "#F5C563";
+
+const SENTIMENT: Record<string, { color: string; Icon: typeof TrendingUp }> = {
+    up: { color: "#5BAF85", Icon: TrendingUp },
+    down: { color: "#F43F5E", Icon: TrendingDown },
+    flat: { color: "#8A8F9E", Icon: Minus },
+};
+
+const SOURCE_COLORS: Record<string, string> = {
+    INC42: "#F5C563",
+    YOURSTORY: "#5BAF85",
+    TECHCRUNCH: "#22D3EE",
+    CNBC: "#F43F5E",
+    REUTERS: "#FB923C",
+    BLOOMBERG: "#A855F7",
 };
 
 interface ArticleDetail {
@@ -37,6 +57,17 @@ interface ArticleDetail {
     ai_note: string;
 }
 
+interface ParsedItem {
+    title: string;
+    body: string;
+}
+
+interface ParsedAiNote {
+    strategicContext: string;
+    recommendations: ParsedItem[];
+    risks: ParsedItem[];
+}
+
 export default function NewsDetailPage() {
     const params = useParams();
     const router = useRouter();
@@ -44,18 +75,12 @@ export default function NewsDetailPage() {
     const { user, refreshUser } = useAuth();
     const isPro = user?.is_pro === true;
 
-    const handleSubscribe = async () => {
-        try {
-            await apiFetch("/auth/subscribe", { method: "POST" });
-            await refreshUser();
-        } catch (err) {
-            console.error("Subscription failed:", err);
-        }
-    };
-
     const [article, setArticle] = useState<ArticleDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [copied, setCopied] = useState(false);
+    const [subscribing, setSubscribing] = useState(false);
+    const [activeTab, setActiveTab] = useState<"context" | "recs" | "risks">("context");
 
     useEffect(() => {
         if (!id) return;
@@ -66,374 +91,411 @@ export default function NewsDetailPage() {
             .finally(() => setLoading(false));
     }, [id]);
 
-    const formatDate = (dateStr?: string) => {
-        if (!dateStr) return "";
-        return new Date(dateStr).toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-        }).toUpperCase();
+    const handleSubscribe = async () => {
+        setSubscribing(true);
+        try {
+            await apiFetch("/auth/subscribe", { method: "POST" });
+            await refreshUser();
+        } catch (err) {
+            console.error("Subscription failed:", err);
+        } finally {
+            setSubscribing(false);
+        }
     };
 
-    // Helper to format drop cap
-    const renderDropCapText = (text: string) => {
-        if (!text) return null;
-        const firstLetter = text.charAt(0);
-        const restOfText = text.slice(1);
-        return (
-            <span>
-                <span style={{
-                    float: "left",
-                    fontSize: "3.8em",
-                    lineHeight: "0.85em",
-                    fontWeight: 900,
-                    paddingRight: "8px",
-                    marginTop: "2px",
-                    fontFamily: T.serif,
-                    color: T.ink,
-                }}>
-                    {firstLetter}
-                </span>
-                {restOfText}
-            </span>
-        );
+    const handleShare = () => {
+        if (typeof window !== "undefined") {
+            navigator.clipboard.writeText(window.location.href);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
     };
+
+    const formatDate = (dateStr?: string) => {
+        if (!dateStr) return "";
+        try {
+            return new Date(dateStr).toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+            });
+        } catch {
+            return dateStr;
+        }
+    };
+
+    // Helper to parse complex AI note strings cleanly (unchanged logic)
+    const parsedAiNote = useMemo<ParsedAiNote>(() => {
+        if (!article?.ai_note) {
+            return { strategicContext: "", recommendations: [], risks: [] };
+        }
+
+        const text = article.ai_note.replace(/""/g, '"').trim();
+
+        let strategicContext = "";
+        const recommendations: ParsedItem[] = [];
+        const risks: ParsedItem[] = [];
+
+        const contextMatch = text.match(/(?:Strategic Context|STRATEGIC CONTEXT)[\s":*]*([\s\S]*?)(?=(?:Key Recommendations|KEY RECOMMENDATIONS|Risk & Market Outlook|RISK & MARKET OUTLOOK|$))/i);
+        const recsMatch = text.match(/(?:Key Recommendations|KEY RECOMMENDATIONS)[\s":*]*([\s\S]*?)(?=(?:Risk & Market Outlook|RISK & MARKET OUTLOOK|$))/i);
+        const risksMatch = text.match(/(?:Risk & Market Outlook|RISK & MARKET OUTLOOK)[\s":*]*([\s\S]*?)$/i);
+
+        if (contextMatch && contextMatch[1]) {
+            strategicContext = contextMatch[1].replace(/^["\s:*]+|["\s:*]+$/g, "").trim();
+        }
+
+        const parseItems = (block: string): ParsedItem[] => {
+            if (!block) return [];
+            const items: ParsedItem[] = [];
+            const lines = block.split(/\n+/).filter(l => l.trim().length > 0);
+
+            let curTitle = "";
+            let curBody = "";
+
+            for (const line of lines) {
+                const trimmed = line.trim();
+                const titleMatch = trimmed.match(/^(?:[\d•\-*]+\.?\s*)?(?:"([^"]+)"|\*\*([^*]+)\*\*|([A-Z][A-Za-z0-9\s&,–—\-]{3,50}:))(?:\s*[-–—:]\s*|\s+)?([\s\S]*)$/);
+
+                if (titleMatch) {
+                    if (curTitle) {
+                        items.push({ title: curTitle, body: curBody.trim() });
+                    }
+                    curTitle = (titleMatch[1] || titleMatch[2] || titleMatch[3] || "").replace(/:$/, "").trim();
+                    curBody = titleMatch[4] || "";
+                } else {
+                    if (curTitle) {
+                        curBody += (curBody ? " " : "") + trimmed;
+                    } else {
+                        const parts = trimmed.split(/[-–—:]\s+/);
+                        if (parts.length > 1) {
+                            items.push({
+                                title: parts[0].replace(/^[\d•\-*"\s]+|["\s]+$/g, ""),
+                                body: parts.slice(1).join(" ").replace(/^["\s]+|["\s]+$/g, ""),
+                            });
+                        } else {
+                            items.push({
+                                title: "Strategic Point",
+                                body: trimmed.replace(/^[\d•\-*"\s]+|["\s]+$/g, ""),
+                            });
+                        }
+                    }
+                }
+            }
+            if (curTitle) {
+                items.push({ title: curTitle, body: curBody.trim() });
+            }
+            return items;
+        };
+
+        if (recsMatch && recsMatch[1]) {
+            recommendations.push(...parseItems(recsMatch[1]));
+        }
+        if (risksMatch && risksMatch[1]) {
+            risks.push(...parseItems(risksMatch[1]));
+        }
+
+        if (!strategicContext && recommendations.length === 0 && risks.length === 0) {
+            strategicContext = text;
+        }
+
+        return { strategicContext, recommendations, risks };
+    }, [article?.ai_note]);
+
+    const sentiment = (article?.sentiment_label || "neutral").toLowerCase();
+    const isPositive = sentiment === "positive" || sentiment === "bullish";
+    const isNegative = sentiment === "negative" || sentiment === "bearish";
+    const sKey = isPositive ? "up" : isNegative ? "down" : "flat";
+    const SentimentIcon = SENTIMENT[sKey].Icon;
+    const sentimentColor = SENTIMENT[sKey].color;
 
     const scoreAbs = Math.abs(article?.sentiment_score ?? 0);
     const scorePct = Math.min(100, Math.round(scoreAbs * 100));
 
+    const sourceUpper = (article?.source || "MARKET").toUpperCase();
+    const sourceColor = SOURCE_COLORS[sourceUpper] || ACCENT;
+
     return (
         <DashboardLayout>
-            <div style={{ maxWidth: 940, margin: "0 auto", padding: "24px 16px 64px" }}>
-                
-                {/* Back Link */}
-                <button
-                    onClick={() => router.push("/news")}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "var(--text-secondary, #8A8F9E)",
-                        fontFamily: T.mono,
-                        fontSize: 10,
-                        fontWeight: 700,
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                        padding: 0,
-                        marginBottom: 24,
-                        transition: "color 0.15s",
-                    }}
-                    onMouseEnter={e => (e.currentTarget.style.color = "#F5C563")}
-                    onMouseLeave={e => (e.currentTarget.style.color = "var(--text-secondary, #8A8F9E)")}
-                >
-                    <ArrowLeft size={12} />
-                    Back to Feed
-                </button>
+            <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+                {/* Top Action Header */}
+                <div className="flex items-center justify-between gap-4 mb-8">
+                    <button
+                        onClick={() => router.push("/news")}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    >
+                        <ArrowLeft size={14} />
+                        News Feed
+                    </button>
+
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={handleShare}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        >
+                            {copied ? <Check size={13} className="text-emerald-500" /> : <Share2 size={13} />}
+                            {copied ? "Copied" : "Share"}
+                        </button>
+                        {article?.url && (
+                            <a
+                                href={article.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] border-b border-[var(--border-default)] hover:border-[var(--text-primary)] pb-0.5 transition-colors cursor-pointer"
+                            >
+                                Read source
+                                <ExternalLink size={12} />
+                            </a>
+                        )}
+                    </div>
+                </div>
 
                 {loading ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: 400, gap: 16 }}>
-                        <RefreshCw size={28} className="animate-spin" style={{ color: "#F5C563" }} />
-                        <span style={{ fontFamily: T.mono, fontSize: 10, color: "var(--text-secondary, #8A8F9E)", letterSpacing: "0.12em", textTransform: "uppercase" }}>
-                            Typesetting Press Edition...
-                        </span>
+                    <div className="flex flex-col items-center justify-center min-h-[320px] gap-3">
+                        <RefreshCw size={20} className="animate-spin text-[var(--text-tertiary)]" />
+                        <p className="text-[11px] font-mono tracking-widest text-[var(--text-tertiary)] uppercase">
+                            Loading
+                        </p>
                     </div>
                 ) : error || !article ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: 400, gap: 12 }}>
-                        <AlertTriangle size={32} style={{ color: "#C4675A" }} />
-                        <p style={{ fontFamily: T.mono, fontSize: 12, color: "var(--text-primary, #F0EDE6)", margin: 0 }}>TYPESETTING ERROR</p>
-                        <p style={{ fontFamily: T.mono, fontSize: 10, color: "var(--text-secondary, #8A8F9E)", margin: 0 }}>{error || "Press release not found."}</p>
+                    <div className="flex flex-col items-center justify-center min-h-[320px] gap-3 text-center">
+                        <AlertTriangle size={28} className="text-rose-500" strokeWidth={1.5} />
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Article not found</h3>
+                        <p className="text-xs text-[var(--text-secondary)] max-w-sm">{error || "The requested article could not be loaded."}</p>
+                        <button
+                            onClick={() => router.push("/news")}
+                            className="mt-2 text-xs font-semibold text-[var(--text-primary)] border-b border-[var(--text-primary)] pb-0.5"
+                        >
+                            Return to News Feed
+                        </button>
                     </div>
                 ) : (
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.4 }}
-                        style={{
-                            background: T.paper,
-                            color: T.ink,
-                            padding: "40px 48px",
-                            border: `3px double ${T.border}`,
-                            boxShadow: "0 24px 64px rgba(0,0,0,0.4)",
-                            fontFamily: T.serif,
-                            position: "relative",
-                        }}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2 }}
                     >
-                        {/* Newspaper Banner Masthead */}
-                        <div style={{ textAlign: "center", borderBottom: `4px double ${T.border}`, paddingBottom: 12, marginBottom: 20 }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", color: T.inkDim, textTransform: "uppercase", paddingBottom: 8 }}>
-                                <span>VOL. IX · NO. 182</span>
-                                <span>FOUNDERHQ DAILY PRESS</span>
-                                <span>EST. 2026</span>
-                            </div>
-                            
-                            <h1 style={{
-                                fontFamily: T.serif,
-                                fontSize: "clamp(32px, 5.5vw, 56px)",
-                                fontWeight: 900,
-                                textTransform: "uppercase",
-                                letterSpacing: "-0.02em",
-                                color: T.ink,
-                                margin: "12px 0 8px",
-                                lineHeight: 0.9,
-                                borderTop: `1px solid ${T.border}`,
-                                borderBottom: `1px solid ${T.border}`,
-                                padding: "16px 0",
-                            }}>
-                                The Founder Chronicle
-                            </h1>
-
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.inkDim, paddingTop: 8 }}>
-                                <span>{formatDate(article.published_at)}</span>
-                                <span style={{ letterSpacing: "0.05em" }}>SPECIAL INTEL EDITION</span>
-                                <span>PRICE: 0.00 BTC</span>
-                            </div>
+                        {/* Meta row — set in mono, like a datestamp/wire tag rather than badge soup */}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)] mb-4">
+                            <span className="inline-flex items-center gap-1.5" style={{ color: sourceColor }}>
+                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sourceColor }} />
+                                {article.source}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5" style={{ color: sentimentColor }}>
+                                <SentimentIcon size={12} />
+                                {article.sentiment_label || "Neutral"}
+                                {scorePct > 0 ? ` · ${scorePct}%` : ""}
+                            </span>
+                            {article.published_at && (
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Clock size={12} />
+                                    {formatDate(article.published_at)}
+                                </span>
+                            )}
                         </div>
 
-                        {/* Front Page Headline */}
-                        <h2 style={{
-                            fontFamily: T.serif,
-                            fontSize: "clamp(24px, 3.5vw, 36px)",
-                            fontWeight: 800,
-                            lineHeight: 1.15,
-                            letterSpacing: "-0.01em",
-                            color: T.ink,
-                            margin: "0 0 16px",
-                            textAlign: "left",
-                        }}>
+                        {/* Headline — serif for editorial weight, distinct from the UI chrome */}
+                        <h1
+                            className="font-serif text-[1.75rem] sm:text-[2.25rem] leading-[1.15] tracking-tight text-[var(--text-primary)] mb-6"
+                        >
                             {article.title}
-                        </h2>
+                        </h1>
 
-                        {/* Sub-headline/Deck */}
-                        <p style={{
-                            fontFamily: T.serif,
-                            fontSize: 16,
-                            fontStyle: "italic",
-                            color: T.inkMuted,
-                            margin: "0 0 24px",
-                            lineHeight: 1.4,
-                            borderBottom: `1px solid ${T.borderLight}`,
-                            paddingBottom: 16,
-                        }}>
-                            Ecosystem intelligence reports verify new structural shifts at {article.source}. Analysts project immediate operations impact for all stakeholders.
-                        </p>
+                        {/* Hero Image */}
+                        {article.image_url && (
+                            <div className="rounded-lg overflow-hidden border border-[var(--border-subtle)] max-h-[340px] mb-8">
+                                <img
+                                    src={article.image_url}
+                                    alt={article.title}
+                                    className="w-full h-full object-cover max-h-[340px] block"
+                                    onError={(e) => {
+                                        (e.currentTarget.parentElement as HTMLElement).style.display = "none";
+                                    }}
+                                />
+                            </div>
+                        )}
 
-                        {/* Bylines and Meta */}
-                        <div style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            borderBottom: `2px solid ${T.border}`,
-                            paddingBottom: 10,
-                            marginBottom: 24,
-                            fontFamily: T.mono,
-                            fontSize: 9,
-                            fontWeight: 700,
-                            letterSpacing: "0.1em",
-                            color: T.inkDim,
-                        }}>
-                            <span>BY FOUNDERHQ EDITORIAL BOARD</span>
-                            <span>SOURCE: {article.source.toUpperCase()}</span>
+                        {/* Summary — plain editorial text, no card chrome needed at this point */}
+                        <div className="text-[15px] leading-relaxed text-[var(--text-secondary)] space-y-4 mb-10 pb-10 border-b border-[var(--border-subtle)]">
+                            {article.summary ? (
+                                article.summary.split("\n\n").map((para, i) => (
+                                    <p key={i} className="m-0">
+                                        {para}
+                                    </p>
+                                ))
+                            ) : (
+                                <p className="italic text-[var(--text-tertiary)] m-0">
+                                    No description details provided by the feed source.
+                                </p>
+                            )}
                         </div>
 
-                        {/* Main Body (Split into Columns) */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 32, alignItems: "start" }}>
-                            
-                            {/* Column 1: News Text */}
-                            <div>
-                                {article.image_url && (
-                                    <div style={{
-                                        marginBottom: 20,
-                                        border: `1px solid ${T.border}`,
-                                        padding: 4,
-                                        background: T.paper,
-                                    }}>
-                                        <img
-                                            src={article.image_url}
-                                            alt=""
-                                            style={{ width: "100%", height: 240, objectFit: "cover", display: "block", filter: "grayscale(100%) contrast(110%)" }}
-                                        />
-                                        <div style={{
-                                            fontFamily: T.serif,
-                                            fontSize: 10,
-                                            fontStyle: "italic",
-                                            color: T.inkDim,
-                                            marginTop: 6,
-                                            textAlign: "left",
-                                            lineHeight: 1.3,
-                                        }}>
-                                            Fig 1.1: Visual record associated with {article.source} press announcement. Captured via scanner feeds.
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div style={{
-                                    columnCount: 2,
-                                    columnGap: 24,
-                                    columnRule: `1px solid ${T.borderLight}`,
-                                    textAlign: "justify",
-                                    fontSize: 13.5,
-                                    lineHeight: 1.7,
-                                    color: T.inkMuted,
-                                }}>
-                                    {renderDropCapText(article.summary || "No description details provided by the feed source.")}
-                                    
-                                    <div style={{ display: "inline-block", width: "100%", marginTop: 16 }}>
-                                        <a
-                                            href={article.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            style={{
-                                                display: "inline-flex",
-                                                alignItems: "center",
-                                                gap: 4,
-                                                color: T.gold,
-                                                fontFamily: T.mono,
-                                                fontSize: 10,
-                                                fontWeight: 700,
-                                                textDecoration: "none",
-                                                borderBottom: `1px solid ${T.gold}`,
-                                            }}
-                                        >
-                                            CONTINUED ON PAGE {article.source.toUpperCase()}
-                                            <ExternalLink size={10} />
-                                        </a>
-                                    </div>
+                        {/* AI STRATEGIC ADVISORY — the one place the accent shows up, as a top rule */}
+                        <div className="border-t-2 pt-5" style={{ borderColor: ACCENT }}>
+                            <div className="flex items-start justify-between gap-4 mb-6">
+                                <div className="flex items-center gap-2">
+                                    <Sparkles size={15} style={{ color: ACCENT }} />
+                                    <h2 className="text-[13px] font-semibold text-[var(--text-primary)] m-0">
+                                        Strategic Advisory
+                                    </h2>
                                 </div>
+                                {!isPro && (
+                                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
+                                        Pro
+                                    </span>
+                                )}
                             </div>
 
-                            {/* Column 2: Editorial Opinion & AI Advisory (Traditional Columnist Style Box) */}
-                            <div style={{
-                                borderLeft: `2px solid ${T.border}`,
-                                paddingLeft: 24,
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: 20,
-                            }}>
-                                
-                                {/* ADVISORY COLUMNIST HEADER */}
-                                <div style={{ borderBottom: `1px solid ${T.border}`, paddingBottom: 6 }}>
-                                    <h3 style={{
-                                        fontFamily: T.serif,
-                                        fontSize: 15,
-                                        fontWeight: 900,
-                                        textTransform: "uppercase",
-                                        letterSpacing: "0.02em",
-                                        color: T.ink,
-                                        margin: 0,
-                                    }}>
-                                        AI advisory
+                            {!isPro ? (
+                                /* Non-Pro notice — flat, no gradient, no icon bubble */
+                                <div className="border border-[var(--border-subtle)] rounded-lg p-6 text-center">
+                                    <Lock size={18} className="mx-auto mb-3 text-[var(--text-tertiary)]" strokeWidth={1.5} />
+                                    <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1.5">
+                                        This story includes a subscriber-only briefing
                                     </h3>
-                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.inkDim, letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                                        Strategic Impact Report
-                                    </span>
+                                    <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto mb-5 leading-relaxed">
+                                        Strategic context, founder recommendations, and risk analysis for this
+                                        story, based on your company profile.
+                                    </p>
+                                    <button
+                                        onClick={handleSubscribe}
+                                        disabled={subscribing}
+                                        className="inline-flex items-center gap-2 px-5 py-2 rounded-md text-xs font-semibold text-black transition-colors cursor-pointer disabled:opacity-50"
+                                        style={{ backgroundColor: ACCENT }}
+                                    >
+                                        {subscribing ? <RefreshCw size={13} className="animate-spin" /> : null}
+                                        {subscribing ? "Subscribing…" : "Upgrade to Pro"}
+                                    </button>
                                 </div>
-
-                                <div style={{
-                                    background: T.goldBg,
-                                    border: `1px solid ${T.border}`,
-                                    padding: 20,
-                                    position: "relative",
-                                }}>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
-                                        <Sparkles size={14} style={{ color: T.gold }} />
-                                        <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 900, letterSpacing: "0.12em", color: T.gold, textTransform: "uppercase" }}>
-                                            INTELLIGENCE CORNER
-                                        </span>
-                                    </div>
-                                    {!isPro ? (
-                                        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                                            <p style={{
-                                                fontFamily: T.serif,
-                                                fontSize: 13,
-                                                lineHeight: 1.5,
-                                                color: T.inkMuted,
-                                                margin: 0,
-                                            }}>
-                                                Get customized strategic guidance and risk warnings tailored to your profile.
-                                            </p>
+                            ) : (
+                                <div>
+                                    {/* Underline tabs, not filled pills */}
+                                    <div className="flex items-center gap-6 border-b border-[var(--border-subtle)] mb-5">
+                                        {([
+                                            { key: "context", label: "Context" },
+                                            { key: "recs", label: `Recommendations (${parsedAiNote.recommendations.length})` },
+                                            { key: "risks", label: `Risks (${parsedAiNote.risks.length})` },
+                                        ] as const).map(tab => (
                                             <button
-                                                onClick={handleSubscribe}
+                                                key={tab.key}
+                                                onClick={() => setActiveTab(tab.key)}
+                                                className="relative pb-3 text-xs font-medium transition-colors cursor-pointer"
                                                 style={{
-                                                    background: T.ink,
-                                                    color: T.paper,
-                                                    border: "none",
-                                                    fontFamily: T.mono,
-                                                    fontSize: 9,
-                                                    fontWeight: 900,
-                                                    padding: "10px 14px",
-                                                    cursor: "pointer",
-                                                    textTransform: "uppercase",
-                                                    letterSpacing: "0.08em",
-                                                    transition: "opacity 0.2s",
-                                                    width: "100%",
-                                                    textAlign: "center",
+                                                    color: activeTab === tab.key ? "var(--text-primary)" : "var(--text-tertiary)",
                                                 }}
-                                                onMouseEnter={e => e.currentTarget.style.opacity = "0.85"}
-                                                onMouseLeave={e => e.currentTarget.style.opacity = "1"}
                                             >
-                                                Subscribe to Pro
+                                                {tab.label}
+                                                {activeTab === tab.key && (
+                                                    <span
+                                                        className="absolute left-0 right-0 -bottom-px h-[2px]"
+                                                        style={{ backgroundColor: ACCENT }}
+                                                    />
+                                                )}
                                             </button>
-                                        </div>
-                                    ) : (
-                                        <p style={{
-                                            fontFamily: T.serif,
-                                            fontSize: 13,
-                                            lineHeight: 1.65,
-                                            color: T.ink,
-                                            margin: 0,
-                                            fontStyle: "italic",
-                                        }}>
-                                            "{article.ai_note}"
-                                        </p>
+                                        ))}
+                                    </div>
+
+                                    {activeTab === "context" && (
+                                        <motion.div
+                                            key="context"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            transition={{ duration: 0.15 }}
+                                        >
+                                            <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)] m-0">
+                                                {parsedAiNote.strategicContext || "No context analysis available."}
+                                            </p>
+                                        </motion.div>
+                                    )}
+
+                                    {activeTab === "recs" && (
+                                        <motion.div
+                                            key="recs"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            transition={{ duration: 0.15 }}
+                                        >
+                                            {parsedAiNote.recommendations.length > 0 ? (
+                                                <ol className="divide-y divide-[var(--border-subtle)]">
+                                                    {parsedAiNote.recommendations.map((rec, i) => (
+                                                        <li key={i} className="py-4 first:pt-0 last:pb-0 flex gap-3">
+                                                            <span className="font-mono text-[11px] text-[var(--text-tertiary)] pt-0.5 shrink-0 w-4">
+                                                                {String(i + 1).padStart(2, "0")}
+                                                            </span>
+                                                            <div>
+                                                                <h4 className="text-[13px] font-semibold text-[var(--text-primary)] m-0 mb-1">
+                                                                    {rec.title}
+                                                                </h4>
+                                                                {rec.body && (
+                                                                    <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] m-0">
+                                                                        {rec.body}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ol>
+                                            ) : (
+                                                <p className="text-xs italic text-[var(--text-tertiary)] m-0">
+                                                    No specific recommendations generated for this story.
+                                                </p>
+                                            )}
+                                        </motion.div>
+                                    )}
+
+                                    {activeTab === "risks" && (
+                                        <motion.div
+                                            key="risks"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            transition={{ duration: 0.15 }}
+                                        >
+                                            {parsedAiNote.risks.length > 0 ? (
+                                                <ul className="divide-y divide-[var(--border-subtle)]">
+                                                    {parsedAiNote.risks.map((risk, i) => (
+                                                        <li key={i} className="py-4 first:pt-0 last:pb-0 flex gap-3">
+                                                            <ShieldAlert size={14} className="text-rose-500 shrink-0 mt-0.5" />
+                                                            <div>
+                                                                <h4 className="text-[13px] font-semibold text-[var(--text-primary)] m-0 mb-1">
+                                                                    {risk.title}
+                                                                </h4>
+                                                                {risk.body && (
+                                                                    <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] m-0">
+                                                                        {risk.body}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                <p className="text-xs italic text-[var(--text-tertiary)] m-0">
+                                                    No specific risk factors flagged.
+                                                </p>
+                                            )}
+                                        </motion.div>
                                     )}
                                 </div>
+                            )}
+                        </div>
 
-                                {/* Sentiment assessment block */}
-                                <div style={{ border: `1px dashed ${T.border}`, padding: 16 }}>
-                                    <span style={{ display: "block", fontFamily: T.mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.1em", color: T.inkDim, textTransform: "uppercase", marginBottom: 6 }}>
-                                        SENTIMENT SCAN
-                                    </span>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                                        <span style={{
-                                            fontFamily: T.mono,
-                                            fontSize: 11,
-                                            fontWeight: 900,
-                                            color: article.sentiment_label === "positive" ? T.up : article.sentiment_label === "negative" ? T.down : T.inkMuted,
-                                            textTransform: "uppercase",
-                                        }}>
-                                            {article.sentiment_label || "NEUTRAL"}
-                                        </span>
-                                        <span style={{ fontSize: 10, color: T.inkDim }}>({scorePct}%)</span>
-                                    </div>
-                                    <div style={{ height: 2, background: "rgba(0,0,0,0.1)", width: "100%" }}>
-                                        <div style={{ height: "100%", width: `${scorePct}%`, background: T.ink }} />
-                                    </div>
-                                </div>
-
+                        {/* Bottom link — quiet, no button chrome duplicating the top action */}
+                        {article.url && (
+                            <div className="mt-10 pt-6 border-t border-[var(--border-subtle)] flex items-center justify-between gap-4">
+                                <p className="text-xs text-[var(--text-secondary)] m-0">
+                                    Full story on {article.source}
+                                </p>
+                                <a
+                                    href={article.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] border-b border-[var(--border-default)] hover:border-[var(--text-primary)] pb-0.5 transition-colors cursor-pointer"
+                                >
+                                    Open {article.source}
+                                    <ExternalLink size={12} />
+                                </a>
                             </div>
-                        </div>
-
-                        {/* Footer Rules */}
-                        <div style={{
-                            borderTop: `1px solid ${T.border}`,
-                            marginTop: 32,
-                            paddingTop: 16,
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            fontFamily: T.mono,
-                            fontSize: 8,
-                            color: T.inkDim,
-                            letterSpacing: "0.05em",
-                        }}>
-                            <span>CLASSIFIED NEWS SCAN · ALL SIGNALS VERIFIED</span>
-                            <span>PAGE 1 OF 1</span>
-                        </div>
-
+                        )}
                     </motion.div>
                 )}
             </div>

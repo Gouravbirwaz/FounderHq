@@ -56,8 +56,6 @@ async def call_gemini_api(
     Audits the call with latency and response tracing.
     """
     key = api_key or get_api_key()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={key}"
-    
     headers = {
         "Content-Type": "application/json"
     }
@@ -77,7 +75,8 @@ async def call_gemini_api(
         },
         "generationConfig": {
             "responseMimeType": "application/json",
-            "temperature": 0.7
+            "temperature": 0.7,
+            "maxOutputTokens": 2048
         }
     }
     
@@ -85,54 +84,65 @@ async def call_gemini_api(
     response_text = ""
     error_msg = None
     
+    models_to_try = [GEMINI_MODEL, "gemini-2.0-flash-lite", "gemini-flash-latest"]
+    
     async with httpx.AsyncClient() as client:
-        try:
-            response = await client.post(url, json=payload, headers=headers, timeout=45.0)
-            latency_ms = (time.time() - start_time) * 1000
-            
-            if response.status_code != 200:
-                error_msg = f"Gemini API returned status {response.status_code}: {response.text}"
-                raise HTTPException(status_code=response.status_code, detail=error_msg)
-                
-            result = response.json()
+        last_exception = None
+        for model in models_to_try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
             try:
-                response_text = result["candidates"][0]["content"]["parts"][0]["text"].strip()
-                parsed_json = json.loads(response_text)
+                response = await client.post(url, json=payload, headers=headers, timeout=45.0)
+                latency_ms = (time.time() - start_time) * 1000
                 
-                # Async logging
-                await log_agent_execution(
-                    event_type="prompt_execution",
-                    name=prompt_name or "griller_structured_call",
-                    version=prompt_version or "N/A",
-                    inputs={"prompt_length": len(prompt), "system_instruction_length": len(system_instruction)},
-                    output=parsed_json,
-                    latency_ms=latency_ms
-                )
-                return parsed_json
+                if response.status_code != 200:
+                    print(f"[Gemini] Model {model} returned status {response.status_code}: {response.text}")
+                    last_exception = HTTPException(status_code=response.status_code, detail=f"Gemini API ({model}) returned status {response.status_code}: {response.text}")
+                    continue
+                    
+                result = response.json()
+                try:
+                    parts = result["candidates"][0]["content"]["parts"]
+                    response_text = "".join([p.get("text", "") for p in parts if "text" in p]).strip()
+                    parsed_json = json.loads(response_text)
+                    
+                    # Async logging
+                    await log_agent_execution(
+                        event_type="prompt_execution",
+                        name=prompt_name or "griller_structured_call",
+                        version=prompt_version or "N/A",
+                        inputs={"prompt_length": len(prompt), "system_instruction_length": len(system_instruction)},
+                        output=parsed_json,
+                        latency_ms=latency_ms
+                    )
+                    return parsed_json
+                except Exception as e:
+                    error_msg = f"Failed to parse structured JSON from Gemini ({model}). Response text: {response_text}. Error: {str(e)}"
+                    last_exception = HTTPException(status_code=500, detail=error_msg)
+                    break
             except Exception as e:
-                error_msg = f"Failed to parse structured JSON from Gemini. Response text: {response_text}. Error: {str(e)}"
-                raise HTTPException(status_code=500, detail=error_msg)
+                last_exception = e
+                continue
                 
-        except Exception as e:
-            latency_ms = (time.time() - start_time) * 1000
-            error_msg = error_msg or str(e)
-            
-            await log_agent_execution(
-                event_type="prompt_execution",
-                name=prompt_name or "griller_structured_call",
-                version=prompt_version or "N/A",
-                inputs={"prompt_length": len(prompt)},
-                output=None,
-                latency_ms=latency_ms,
-                error=error_msg
-            )
-            raise
+        latency_ms = (time.time() - start_time) * 1000
+        error_msg = error_msg or str(last_exception)
+        await log_agent_execution(
+            event_type="prompt_execution",
+            name=prompt_name or "griller_structured_call",
+            version=prompt_version or "N/A",
+            inputs={"prompt_length": len(prompt)},
+            output=None,
+            latency_ms=latency_ms,
+            error=error_msg
+        )
+        if isinstance(last_exception, HTTPException):
+            raise last_exception
+        raise HTTPException(status_code=500, detail=error_msg)
 
 async def call_gemini_text(
     prompt: str, 
     api_key: str = None, 
     temperature: float = 0.7, 
-    max_output_tokens: int = 250,
+    max_output_tokens: int = 4096,
     prompt_name: Optional[str] = None,
     prompt_version: Optional[str] = None,
     enable_tools: bool = False
@@ -142,8 +152,6 @@ async def call_gemini_text(
     Supports a dynamic agent execution loop for Function Calling/Tool calling if enable_tools=True.
     """
     key = api_key or get_api_key()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={key}"
-    
     headers = {
         "Content-Type": "application/json"
     }
@@ -182,21 +190,35 @@ async def call_gemini_text(
         ]
 
     start_time = time.time()
+    models_to_try = [GEMINI_MODEL, "gemini-2.0-flash-lite", "gemini-flash-latest"]
     
     async with httpx.AsyncClient() as client:
         # Loop to support sequential tool call routing (up to 5 steps)
         for step in range(5):
             try:
-                response = await client.post(url, json=payload, headers=headers, timeout=45.0)
-                
-                if response.status_code != 200:
-                    print(f"[Gemini] API returned status {response.status_code}: {response.text}")
+                response = None
+                for model in models_to_try:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+                    try:
+                        response = await client.post(url, json=payload, headers=headers, timeout=45.0)
+                        if response.status_code == 200:
+                            break
+                        print(f"[Gemini] Model {model} returned status {response.status_code}: {response.text}")
+                    except Exception as e:
+                        print(f"[Gemini] Connection error with model {model}: {e}")
+                        continue
+
+                if not response or response.status_code != 200:
+                    print("[Gemini] All models failed to generate content.")
                     break
                     
                 result = response.json()
                 
                 # Check if model completed the output or wants to call a tool
-                candidate = result["candidates"][0]
+                candidates = result.get("candidates", [])
+                if not candidates:
+                    break
+                candidate = candidates[0]
                 content = candidate.get("content", {})
                 parts = content.get("parts", [])
                 
@@ -206,11 +228,11 @@ async def call_gemini_text(
                 # Append this model turn to the contents list for context continuity
                 contents.append(content)
                 
-                first_part = parts[0]
+                func_call_part = next((p for p in parts if "functionCall" in p), None)
                 
                 # If it's a function call, execute it and post back
-                if "functionCall" in first_part:
-                    func_call = first_part["functionCall"]
+                if func_call_part:
+                    func_call = func_call_part["functionCall"]
                     tool_name = func_call["name"]
                     tool_args = func_call.get("args", {})
                     
@@ -257,8 +279,8 @@ async def call_gemini_text(
                     payload["contents"] = contents
                     continue
                 
-                # If it's a regular text response, return it
-                text_content = first_part.get("text", "").strip()
+                # If it's a regular text response, collect all text parts and return it
+                text_content = "".join([p.get("text", "") for p in parts if "text" in p]).strip()
                 latency_ms = (time.time() - start_time) * 1000
                 
                 await log_agent_execution(
@@ -271,7 +293,7 @@ async def call_gemini_text(
                 )
                 
                 return text_content
-                
+                    
             except Exception as e:
                 import traceback
                 print("[Gemini] Connection or parsing error in agent loop:")
