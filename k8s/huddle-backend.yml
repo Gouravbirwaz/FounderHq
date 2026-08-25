@@ -25,7 +25,7 @@ spec:
             ]
       containers:
         - name: huddle-backend-container
-          image: gourav1310/founderhq_huddle_backend:439549d2a6ad82ca40e91949da76515b35b5786e
+          image: gourav1310/founderhq_huddle_backend:2d12b545384cfde4cafd3c3121ca432820b4e142
           env:
             - name: MONGO_USER
               valueFrom:
