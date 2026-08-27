@@ -8,6 +8,9 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
+    env:
+      DOCKERHUB_NAMESPACE: gourav1310
+
     permissions:
       contents: write
 
@@ -66,8 +69,8 @@ jobs:
           file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:${{ github.sha }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:latest
+            ${{ env.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:${{ github.sha }}
+            ${{ env.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:latest
 
   update-manifest-tags:
     needs: build-and-push
@@ -97,5 +100,5 @@ jobs:
       - name: Commit updated image tags
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "chore: update Kubernetes image tags to ${{ github.sha }}"
+          commit_message: "chore: update Kubernetes image tags to ${{ github.sha }} [skip ci]"
           file_pattern: k8s/*.yml
