@@ -324,7 +324,7 @@ def filter_and_paginate_results(results: list, payload: BaseModel) -> list:
     return filtered[start_idx:end_idx]
 
 # ── API Endpoints ──────────────────────────────────────────────────────────────
-@app.get("/recommendation/health")
+@app.get("/health")
 def health():
     return {
         "status": "healthy",
@@ -332,7 +332,7 @@ def health():
         "cuda_available": torch.cuda.is_available()
     }
 
-@app.post("/recommendation/search-leads")
+@app.post("/search-leads")
 def search_leads(payload: SearchQuery):
     """Semantic NLP search to find matching leads by keywords or description, with Redis caching, filtering, and pagination."""
     try:
@@ -399,7 +399,7 @@ def search_leads(payload: SearchQuery):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/recommendation/search-users")
+@app.post("/search-users")
 def search_users(payload: SearchQuery):
     """Semantic NLP search to find matching users by keywords or bio/interests, with Redis caching, filtering, and pagination."""
     try:
@@ -454,7 +454,7 @@ def search_users(payload: SearchQuery):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/recommendation/match-user-leads")
+@app.post("/match-user-leads")
 def match_user_leads(payload: MatchRequest):
     """Matches users to relevant leads based on user profile interest embeddings, with Redis caching, filtering, and pagination."""
     try:
@@ -531,7 +531,7 @@ def match_user_leads(payload: MatchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/recommendation/match-lead-users")
+@app.post("/match-lead-users")
 def match_lead_users(payload: MatchRequest):
     """Matches a lead to relevant users based on lead details embedding, with Redis caching, filtering, and pagination."""
     try:
@@ -602,7 +602,7 @@ def match_lead_users(payload: MatchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/recommendation/match-users")
+@app.post("/match-users")
 def match_users(payload: MatchRequest):
     """Matches a user to other users based on profile embedding semantic similarity and role matching logic, with Redis caching, filtering, and pagination."""
     try:
@@ -731,7 +731,7 @@ class MatchNewsRequest(BaseModel):
     news: list[NewsItemInput]
     threshold: float = 0.35
 
-@app.post("/recommendation/match-news")
+@app.post("/match-news")
 def match_news(payload: MatchNewsRequest):
     """Semantic matching of news articles to a user profile using SentenceTransformer embeddings."""
     try:

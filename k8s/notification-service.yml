@@ -50,6 +50,36 @@ spec:
               value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/notification_db?authSource=admin"
             - name: RABBITMQ_URL
               value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: SMTP_USER
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: SMTP_PASS
+            - name: SMTP_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: SMTP_PORT
+            - name: ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: ADMIN_EMAIL
+            - name: APP_CODE
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: APP_CODE
           resources:
             requests:
               cpu: "100m"

@@ -321,8 +321,8 @@ async function sendEmail({ recipient, subject, templateBody, payload, senderConf
   console.log(`🔒 EMAIL STORAGE IS DISABLED FOR SECURITY`);
 
   // Setup SMTP NodeMailer if credentials exist
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpUser = process.env.SMTP_USER || process.env.ADMIN_EMAIL;
+  const smtpPass = process.env.SMTP_PASS || process.env.APP_CODE;
   
   if (senderConfig && senderConfig.user && senderConfig.pass) {
     const smtpPort = parseInt(senderConfig.port || '465');
