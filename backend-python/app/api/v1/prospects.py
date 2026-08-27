@@ -319,12 +319,12 @@ async def discover_prospects(
             async with httpx.AsyncClient(timeout=5.0) as client:
                 if q:
                     response = await client.post(
-                        f"{RECOMMENDATION_SERVICE_URL}/recommendation/search-leads",
+                        f"{RECOMMENDATION_SERVICE_URL}/search-leads",
                         json={"query": q, "limit": 100}
                     )
                 else:
                     response = await client.post(
-                        f"{RECOMMENDATION_SERVICE_URL}/recommendation/match-user-leads",
+                        f"{RECOMMENDATION_SERVICE_URL}/match-user-leads",
                         json={"id": str(user.id), "page": 1, "page_size": 100}
                     )
                 if response.status_code == 200:

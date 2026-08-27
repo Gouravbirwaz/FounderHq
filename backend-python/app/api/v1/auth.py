@@ -559,7 +559,7 @@ async def get_matches(current_user: User = Depends(get_current_user)):
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             response = await client.post(
-                f"{RECOMMENDATION_SERVICE_URL}/recommendation/match-users",
+                f"{RECOMMENDATION_SERVICE_URL}/match-users",
                 json={"id": str(current_user.id), "limit": 10}
             )
             if response.status_code == 200:

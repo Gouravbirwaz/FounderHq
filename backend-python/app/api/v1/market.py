@@ -44,7 +44,7 @@ async def news(limit: int = 20, current_user: User = Depends(get_current_user)):
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.post(
-                "http://localhost:8003/recommendation/match-news",
+                "http://localhost:8003/match-news",
                 json={
                     "user_id": str(current_user.id),
                     "news": news_items,

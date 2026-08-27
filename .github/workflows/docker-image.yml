@@ -9,15 +9,43 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
+      contents: write
 
     strategy:
       fail-fast: false
       matrix:
         include:
+          - name: backend
+            context: ./backend-python
+            image: founderhq_backend
+          - name: frontend
+            context: ./frontend-nextjs
+            image: founderhq_frontend
+          - name: admin-panel
+            context: ./admin-panel
+            image: founderhq_admin_panel
+          - name: huddle
+            context: ./huddle-feature
+            image: founderhq_huddle_service
+          - name: fundraise-ws
+            context: ./fundraise-ws
+            image: founderhq_fundraise_ws
           - name: recommendation
             context: ./recommendation-service
-            file: ./recommendation-service/Dockerfile
+            image: founderhq_recommendation
+          - name: agentic
+            context: ./agentic-service
+            image: founderhq_agentic_service
+          - name: core
+            context: ./core-service
+            image: founderhq_core_service
+          - name: notification
+            context: ./notification-service
+            image: founderhq_notification_service
+          - name: n8n
+            context: .
+            file: n8n/Dockerfile
+            image: founderhq_n8n
 
     steps:
       - uses: actions/checkout@v4
@@ -28,20 +56,23 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push ${{ matrix.name }}
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
           push: true
-          tags: gourav1310/founderhq_${{ matrix.name }}:${{ github.sha }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:latest
 
-  update-image-tags:
+  update-manifest-tags:
     needs: build-and-push
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
 
@@ -49,18 +80,22 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Update Kubernetes image tags
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ github.sha }}
         run: |
-          sed -i -E "s|(gourav1310/founderhq_[^:]+:)[^[:space:]]+|\1${GITHUB_SHA}|g" k8s/*.yml
+          sed -i -E "s|(image: gourav1310/founderhq_[^:]+:).*|\1${IMAGE_TAG}|" \
+            k8s/admin-panel.yml \
+            k8s/agentic-service.yml \
+            k8s/backend.yml \
+            k8s/core-service.yml \
+            k8s/frontend.yml \
+            k8s/fundraise-ws.yml \
+            k8s/notification-service.yml \
+            k8s/recommendation-service.yml
 
       - name: Commit updated image tags
-        run: |
-          if git diff --quiet -- k8s; then
-            echo "Image tags are already up to date."
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add k8s
-          git commit -m "chore: update image tags to ${GITHUB_SHA} [skip ci]"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "chore: update Kubernetes image tags to ${{ github.sha }}"
+          file_pattern: k8s/*.yml
