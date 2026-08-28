@@ -221,6 +221,20 @@ export default function LoginPage() {
                 setSessionId(data.session_id);
                 setOtpRequired(true);
                 toast("success", "Code sent", "Check your email for a verification code.");
+            } else if (data.access_token) {
+                login(data.access_token, {
+                    user_id: data.user_id,
+                    name: data.name || email,
+                    role: data.role,
+                });
+                toast("success", "Signed in", `Welcome back.`);
+                const selectedPlan = localStorage.getItem("selected_plan");
+                if (selectedPlan && selectedPlan !== "free") {
+                    localStorage.removeItem("selected_plan");
+                    router.push(`/billing?plan=${selectedPlan}`);
+                } else {
+                    router.push(data.role === "admin" ? "/admin" : "/dashboard");
+                }
             }
         } catch (err: any) {
             toast("error", "Sign-in failed", err.message || "Check your email and password.");

@@ -6,7 +6,7 @@ from app.auth import get_current_user, TokenUser
 from app.services.prompt_service import PromptService
 from app.gemini_client import call_gemini_api
 
-router = APIRouter(prefix="/api/v1/cold-email", tags=["Cold Email"])
+router = APIRouter(prefix="/cold-email", tags=["Cold Email"])
 
 class GenerateTemplateRequest(BaseModel):
     company_info: Dict[str, Any]

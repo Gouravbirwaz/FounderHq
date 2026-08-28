@@ -12,7 +12,7 @@ from app.auth import get_current_user, TokenUser
 from app.models.griller import GrillerSession
 from app.gemini_client import call_gemini_api, get_api_key
 
-router = APIRouter(prefix="/api/v1/griller", tags=["griller"])
+router = APIRouter(prefix="/griller", tags=["griller"])
 
 class StartRequest(BaseModel):
     startup_name: str

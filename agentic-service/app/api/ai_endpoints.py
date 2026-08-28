@@ -5,7 +5,7 @@ from app.gemini_client import call_gemini_text, get_api_key
 from app.workers.sentiment import analyze_text
 from app.workers.diligence import generate_ai_diligence_report
 
-router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
+router = APIRouter(prefix="/ai", tags=["ai"])
 
 # --- News Advisory ---
 class NewsAdvisoryRequest(BaseModel):

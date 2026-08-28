@@ -6,7 +6,7 @@ from app.services.prompt_service import PromptService
 from app.services.tool_service import ToolService
 from app.models.audit import AgentAuditLog
 
-router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
+router = APIRouter(prefix="/admin", tags=["admin"])
 
 class PromptRegisterRequest(BaseModel):
     version: str

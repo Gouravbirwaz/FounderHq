@@ -9,7 +9,7 @@ import torch
 import redis
 import hashlib
 from typing import Optional
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, APIRouter
 from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
 from sqlalchemy import create_engine, text
@@ -324,7 +324,9 @@ def filter_and_paginate_results(results: list, payload: BaseModel) -> list:
     return filtered[start_idx:end_idx]
 
 # ── API Endpoints ──────────────────────────────────────────────────────────────
-@app.get("/health")
+router = APIRouter()
+
+@router.get("/health")
 def health():
     return {
         "status": "healthy",
@@ -332,7 +334,7 @@ def health():
         "cuda_available": torch.cuda.is_available()
     }
 
-@app.post("/search-leads")
+@router.post("/search-leads")
 def search_leads(payload: SearchQuery):
     """Semantic NLP search to find matching leads by keywords or description, with Redis caching, filtering, and pagination."""
     try:
@@ -399,7 +401,7 @@ def search_leads(payload: SearchQuery):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/search-users")
+@router.post("/search-users")
 def search_users(payload: SearchQuery):
     """Semantic NLP search to find matching users by keywords or bio/interests, with Redis caching, filtering, and pagination."""
     try:
@@ -454,7 +456,7 @@ def search_users(payload: SearchQuery):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/match-user-leads")
+@router.post("/match-user-leads")
 def match_user_leads(payload: MatchRequest):
     """Matches users to relevant leads based on user profile interest embeddings, with Redis caching, filtering, and pagination."""
     try:
@@ -531,7 +533,7 @@ def match_user_leads(payload: MatchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/match-lead-users")
+@router.post("/match-lead-users")
 def match_lead_users(payload: MatchRequest):
     """Matches a lead to relevant users based on lead details embedding, with Redis caching, filtering, and pagination."""
     try:
@@ -602,7 +604,7 @@ def match_lead_users(payload: MatchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/match-users")
+@router.post("/match-users")
 def match_users(payload: MatchRequest):
     """Matches a user to other users based on profile embedding semantic similarity and role matching logic, with Redis caching, filtering, and pagination."""
     try:
@@ -731,7 +733,7 @@ class MatchNewsRequest(BaseModel):
     news: list[NewsItemInput]
     threshold: float = 0.35
 
-@app.post("/match-news")
+@router.post("/match-news")
 def match_news(payload: MatchNewsRequest):
     """Semantic matching of news articles to a user profile using SentenceTransformer embeddings."""
     try:
@@ -801,3 +803,7 @@ def match_news(payload: MatchNewsRequest):
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+
+# Register routers (Registered under both prefixes for seamless dev, staging, and ingress routing)
+for prefix in ["/recommendation", "/server/recommendation", ""]:
+    app.include_router(router, prefix=prefix)

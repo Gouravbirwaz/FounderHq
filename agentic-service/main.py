@@ -37,12 +37,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register routers
+# Register routers (Registered under both prefixes for seamless dev, staging, and ingress routing)
 app.include_router(health.router)
-app.include_router(griller.router)
-app.include_router(ai_endpoints.router)
-app.include_router(admin.router)
-app.include_router(cold_email.router)
+app.include_router(health.router, prefix="/server")
+for prefix in ["/server/api/v1", "/api/v1"]:
+    app.include_router(griller.router, prefix=prefix)
+    app.include_router(ai_endpoints.router, prefix=prefix)
+    app.include_router(admin.router, prefix=prefix)
+    app.include_router(cold_email.router, prefix=prefix)
 
 if __name__ == "__main__":
     import uvicorn
