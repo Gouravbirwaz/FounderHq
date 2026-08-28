@@ -26,7 +26,7 @@ jobs:
             image: founderhq_admin_panel
           - name: huddle
             context: ./huddle-feature
-            image: founderhq_huddle_service
+            image: founderhq_huddle_backend
           - name: fundraise-ws
             context: ./fundraise-ws
             image: founderhq_fundraise_ws
@@ -90,6 +90,7 @@ jobs:
             k8s/core-service.yml \
             k8s/frontend.yml \
             k8s/fundraise-ws.yml \
+            k8s/huddle-backend.yml \
             k8s/notification-service.yml \
             k8s/recommendation-service.yml
 
