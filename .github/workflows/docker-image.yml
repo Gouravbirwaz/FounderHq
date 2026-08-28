@@ -8,9 +8,6 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
-    env:
-      DOCKERHUB_NAMESPACE: gourav1310
-
     permissions:
       contents: write
 
@@ -69,8 +66,7 @@ jobs:
           file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
           push: true
           tags: |
-            ${{ env.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:${{ github.sha }}
-            ${{ env.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:latest
+            gourav1310/${{ matrix.image }}:${{ github.sha }}
 
   update-manifest-tags:
     needs: build-and-push
