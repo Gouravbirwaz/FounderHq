@@ -174,9 +174,10 @@ async def init_db():
         print(f"HNSW index creation failed: {idx_err}")
 
     # Seed developer bypass user if it doesn't exist
+    from app.auth import hash_password
+
     dev_user = await User.find_one(User.email == "dev@founderhq.com")
     if not dev_user:
-        from app.auth import hash_password
         dev = User(
             name="Dev Innovator",
             email="dev@founderhq.com",
@@ -187,3 +188,22 @@ async def init_db():
         )
         await dev.insert()
         print("Seeded Dev Bypass User into the database!")
+
+    # Seed operator admin user matching UI hint credentials
+    gourav_user = await User.find_one(User.email == "gouravbirwaz@gmail.com")
+    if not gourav_user:
+        gourav = User(
+            name="Gourav Birwaz",
+            email="gouravbirwaz@gmail.com",
+            hashed_password=hash_password("Gourav@123"),
+            role="admin",
+            is_verified=True,
+            vetting_badge=True,
+        )
+        await gourav.insert()
+        print("Seeded Gourav Admin User into the database!")
+    else:
+        gourav_user.role = "admin"
+        gourav_user.hashed_password = hash_password("Gourav@123")
+        await gourav_user.save()
+        print("Updated Gourav Admin User credentials and role!")
