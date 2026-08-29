@@ -334,7 +334,11 @@ async def respond_session(
     current_user: TokenUser = Depends(get_current_user),
     api_key: str = Depends(get_api_key)
 ):
-    session = await GrillerSession.get(session_id)
+    try:
+        from bson import ObjectId
+        session = await GrillerSession.get(ObjectId(session_id))
+    except Exception:
+        session = await GrillerSession.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Griller session not found")
         
@@ -597,7 +601,11 @@ async def respond_session(
 
 @router.get("/{session_id}/stats")
 async def get_session_stats(session_id: str, current_user: TokenUser = Depends(get_current_user)):
-    session = await GrillerSession.get(session_id)
+    try:
+        from bson import ObjectId
+        session = await GrillerSession.get(ObjectId(session_id))
+    except Exception:
+        session = await GrillerSession.get(session_id)
     if not session or session.user_id != str(current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
         

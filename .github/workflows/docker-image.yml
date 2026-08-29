@@ -18,34 +18,15 @@ jobs:
           - name: backend
             context: ./backend-python
             image: founderhq_backend
-          - name: frontend
-            context: ./frontend-nextjs
-            image: founderhq_frontend
           - name: admin-panel
             context: ./admin-panel
             image: founderhq_admin_panel
-          - name: huddle
-            context: ./huddle-feature
-            image: founderhq_huddle_backend
-          - name: fundraise-ws
-            context: ./fundraise-ws
-            image: founderhq_fundraise_ws
-          - name: recommendation
-            context: ./recommendation-service
-            image: founderhq_recommendation
           - name: agentic
             context: ./agentic-service
             image: founderhq_agentic_service
-          - name: core
-            context: ./core-service
-            image: founderhq_core_service
           - name: notification
             context: ./notification-service
             image: founderhq_notification_service
-          - name: n8n
-            context: .
-            file: n8n/Dockerfile
-            image: founderhq_n8n
 
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +66,9 @@ jobs:
         run: |
           sed -i -E "s|(image: gourav1310/founderhq_[^:]+:).*|\1${IMAGE_TAG}|" \
             k8s/admin-panel.yml \
-            k8s/frontend.yml
+            k8s/backend.yml \
+            k8s/agentic-service.yml \
+            k8s/notification-service.yml
 
       - name: Commit updated image tags
         uses: stefanzweifel/git-auto-commit-action@v7

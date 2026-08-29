@@ -1,7 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
-if (!API_BASE) {
-    throw new Error("NEXT_PUBLIC_API_URL is not set. Please add it to your .env file.");
-}
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/server";
 const API_URL = `${API_BASE}/api/v1`;
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
