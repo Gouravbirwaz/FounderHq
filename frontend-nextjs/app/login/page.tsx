@@ -226,6 +226,7 @@ export default function LoginPage() {
                     user_id: data.user_id,
                     name: data.name || email,
                     role: data.role,
+                    vetting_badge: Boolean(data.vetting_badge),
                 });
                 toast("success", "Signed in", `Welcome back.`);
                 const selectedPlan = localStorage.getItem("selected_plan");

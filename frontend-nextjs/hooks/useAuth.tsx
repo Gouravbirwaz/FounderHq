@@ -11,7 +11,7 @@ interface User {
     bio?: string;
     company?: string;
     role: "founder" | "investor" | "student" | "mentor" | string;
-    vetting_badge: boolean;
+    vetting_badge?: boolean;
     is_accredited_investor?: boolean;
     avatar_url?: string;
     is_pro?: boolean;

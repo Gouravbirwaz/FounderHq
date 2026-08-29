@@ -38,23 +38,23 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: core-service
+                name: backend-service
                 port:
-                  number: 8001
+                  number: 8000
           - path: /server/api/v1/auth/login
             pathType: Prefix
             backend:
               service:
-                name: core-service
+                name: backend-service
                 port:
-                  number: 8001
+                  number: 8000
           - path: /server/api/v1/auth/verify-otp
             pathType: Prefix
             backend:
               service:
-                name: core-service
+                name: backend-service
                 port:
-                  number: 8001
+                  number: 8000
           - path: /fundraise-ws
             pathType: Prefix
             backend:
