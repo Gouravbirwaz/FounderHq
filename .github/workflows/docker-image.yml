@@ -85,9 +85,17 @@ jobs:
         run: |
           sed -i -E "s|(image: gourav1310/founderhq_[^:]+:).*|\1${IMAGE_TAG}|" \
             k8s/admin-panel.yml \
- 
+            k8s/agentic-service.yml \
+            k8s/backend.yml \
+            k8s/core-service.yml \
+            k8s/frontend.yml \
+            k8s/fundraise-ws.yml \
+            k8s/huddle-backend.yml \
+            k8s/notification-service.yml \
+            k8s/recommendation-service.yml
+
       - name: Commit updated image tags
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "chore: update Kubernetes image tags to ${{ github.sha }} [skip ci]"
-          file_pattern: k8s/admin.yml
+          file_pattern: k8s/*.yml
