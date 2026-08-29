@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: admin-panel-container
-          image: gourav1310/founderhq_admin_panel:f8e282b7762a14a57068a2dd7a31d2521a61358d
+          image: gourav1310/founderhq_admin_panel:4e2f371d0c77a1d2d2229c3256e5d79fbd7976ef
           ports:
             - containerPort: 3001
 
