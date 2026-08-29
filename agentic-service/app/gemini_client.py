@@ -12,12 +12,7 @@ from app.services.tool_service import ToolService
 GEMINI_MODEL = "gemini-2.5-flash"
 
 def get_api_key() -> str:
-    if not GEMINI_API_KEY:
-        raise HTTPException(
-            status_code=400,
-            detail="Gemini API Key is not configured on the server. Please configure GEMINI_API_KEY in your environment."
-        )
-    return GEMINI_API_KEY
+    return GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
 async def log_agent_execution(
     event_type: str,

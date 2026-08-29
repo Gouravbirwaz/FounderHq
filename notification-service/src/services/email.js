@@ -322,7 +322,8 @@ async function sendEmail({ recipient, subject, templateBody, payload, senderConf
 
   // Setup SMTP NodeMailer if credentials exist
   const smtpUser = process.env.SMTP_USER || process.env.ADMIN_EMAIL;
-  const smtpPass = process.env.SMTP_PASS || process.env.APP_CODE;
+  const rawSmtpPass = process.env.SMTP_PASS || process.env.APP_CODE;
+  const smtpPass = rawSmtpPass ? rawSmtpPass.replace(/\s+/g, '') : '';
   
   if (senderConfig && senderConfig.user && senderConfig.pass) {
     const smtpPort = parseInt(senderConfig.port || '465');
@@ -332,7 +333,7 @@ async function sendEmail({ recipient, subject, templateBody, payload, senderConf
       secure: smtpPort === 465,
       auth: {
         user: senderConfig.user,
-        pass: senderConfig.pass,
+        pass: senderConfig.pass.replace(/\s+/g, ''),
       },
     });
 

@@ -8,7 +8,7 @@ try:
     Base.metadata.create_all(bind=engine)
     print("PostgreSQL tables initialized successfully!")
     
-    # Seed Developer Bypass User
+    # Seed Developer Bypass User & Admin Operator User
     def seed_dev_user():
         from app.database import SessionLocal
         from app.models.user import User
@@ -35,8 +35,30 @@ try:
                     dev.vetting_badge = True
                     db.commit()
                     print("Updated existing dev user to Admin role!")
+
+            # Seed operator admin user matching UI hint credentials
+            gourav = db.query(User).filter(User.email == "gouravbirwaz@gmail.com").first()
+            if not gourav:
+                gourav_user = User(
+                    name="Gourav Birwaz",
+                    email="gouravbirwaz@gmail.com",
+                    hashed_password=hash_password("Gourav@123"),
+                    role="admin",
+                    is_verified=True,
+                    vetting_badge=True
+                )
+                db.add(gourav_user)
+                db.commit()
+                print("Seeded Gourav Admin User: gouravbirwaz@gmail.com / Gourav@123")
+            else:
+                gourav.role = "admin"
+                gourav.hashed_password = hash_password("Gourav@123")
+                gourav.is_verified = True
+                gourav.vetting_badge = True
+                db.commit()
+                print("Updated Gourav Admin User credentials and Admin role!")
         except Exception as e:
-            print(f"Failed to seed dev user: {e}")
+            print(f"Failed to seed users: {e}")
         finally:
             db.close()
             
