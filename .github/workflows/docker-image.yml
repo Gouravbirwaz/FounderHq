@@ -45,6 +45,8 @@ jobs:
   build-and-push:
     needs: filter
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -95,24 +97,23 @@ jobs:
             image: founderhq_recommendation
             manifest: k8s/recommendation-service.yml
 
-    permissions:
-      contents: write
-
-    if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
-
     steps:
       - uses: actions/checkout@v4
+        if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
 
       - name: Set up Docker Buildx
+        if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
+        if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push ${{ matrix.name }}
+        if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
@@ -122,6 +123,7 @@ jobs:
             gourav1310/${{ matrix.image }}:${{ github.sha }}
 
       - name: Update Kubernetes manifest tag for ${{ matrix.name }}
+        if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
         shell: bash
         run: |
           if [ -f "${{ matrix.manifest }}" ]; then
@@ -129,6 +131,7 @@ jobs:
           fi
 
       - name: Commit updated image tag
+        if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "chore: update ${{ matrix.name }} image tag to ${{ github.sha }} [skip ci]"
