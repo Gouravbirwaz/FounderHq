@@ -396,6 +396,7 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 # WebSocket
 @app.websocket("/ws/market")
+@app.websocket("/server/ws/market")
 async def websocket_market(websocket: WebSocket):
     await market_ws_endpoint(websocket)
 

@@ -5,28 +5,100 @@ on:
     branches: ["main"]
 
 jobs:
-  build-and-push:
+  filter:
     runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.changes.outputs.backend }}
+      admin-panel: ${{ steps.changes.outputs.admin-panel }}
+      agentic: ${{ steps.changes.outputs.agentic }}
+      notification: ${{ steps.changes.outputs.notification }}
+      core-service: ${{ steps.changes.outputs.core-service }}
+      frontend: ${{ steps.changes.outputs.frontend }}
+      fundraise-ws: ${{ steps.changes.outputs.fundraise-ws }}
+      huddle-backend: ${{ steps.changes.outputs.huddle-backend }}
+      recommendation: ${{ steps.changes.outputs.recommendation }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            backend:
+              - 'backend-python/**'
+            admin-panel:
+              - 'admin-panel/**'
+            agentic:
+              - 'agentic-service/**'
+            notification:
+              - 'notification-service/**'
+            core-service:
+              - 'core-service/**'
+            frontend:
+              - 'frontend-nextjs/**'
+            fundraise-ws:
+              - 'fundraise-ws/**'
+            huddle-backend:
+              - 'huddle-feature/**'
+            recommendation:
+              - 'recommendation-service/**'
 
-    permissions:
-      contents: write
-
+  build-and-push:
+    needs: filter
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: backend
+            service_key: backend
             context: ./backend-python
             image: founderhq_backend
+            manifest: k8s/backend.yml
           - name: admin-panel
+            service_key: admin-panel
             context: ./admin-panel
             image: founderhq_admin_panel
+            manifest: k8s/admin-panel.yml
           - name: agentic
+            service_key: agentic
             context: ./agentic-service
             image: founderhq_agentic_service
+            manifest: k8s/agentic-service.yml
           - name: notification
+            service_key: notification
             context: ./notification-service
             image: founderhq_notification_service
+            manifest: k8s/notification-service.yml
+          - name: core-service
+            service_key: core-service
+            context: ./core-service
+            image: founderhq_core_service
+            manifest: k8s/core-service.yml
+          - name: frontend
+            service_key: frontend
+            context: ./frontend-nextjs
+            image: founderhq_frontend
+            manifest: k8s/frontend.yml
+          - name: fundraise-ws
+            service_key: fundraise-ws
+            context: ./fundraise-ws
+            image: founderhq_fundraise_ws
+            manifest: k8s/fundraise-ws.yml
+          - name: huddle-backend
+            service_key: huddle-backend
+            context: ./huddle-feature
+            image: founderhq_huddle_backend
+            manifest: k8s/huddle-backend.yml
+          - name: recommendation
+            service_key: recommendation
+            context: ./recommendation-service
+            image: founderhq_recommendation
+            manifest: k8s/recommendation-service.yml
+
+    permissions:
+      contents: write
+
+    if: ${{ needs.filter.outputs[matrix.service_key] == 'true' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -38,40 +110,26 @@ jobs:
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD}}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push ${{ matrix.name }}
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
-          file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
+          file: ${{ matrix.context }}/Dockerfile
           push: true
           tags: |
             gourav1310/${{ matrix.image }}:${{ github.sha }}
 
-  update-manifest-tags:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Update Kubernetes image tags
+      - name: Update Kubernetes manifest tag for ${{ matrix.name }}
         shell: bash
-        env:
-          IMAGE_TAG: ${{ github.sha }}
         run: |
-          sed -i -E "s|(image: gourav1310/founderhq_[^:]+:).*|\1${IMAGE_TAG}|" \
-            k8s/admin-panel.yml \
-            k8s/backend.yml \
-            k8s/agentic-service.yml \
-            k8s/notification-service.yml
+          if [ -f "${{ matrix.manifest }}" ]; then
+            sed -i -E "s|(image: gourav1310/${{ matrix.image }}:).*|\1${{ github.sha }}|" ${{ matrix.manifest }}
+          fi
 
-      - name: Commit updated image tags
+      - name: Commit updated image tag
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "chore: update Kubernetes image tags to ${{ github.sha }} [skip ci]"
-          file_pattern: k8s/*.yml
+          commit_message: "chore: update ${{ matrix.name }} image tag to ${{ github.sha }} [skip ci]"
+          file_pattern: ${{ matrix.manifest }}
