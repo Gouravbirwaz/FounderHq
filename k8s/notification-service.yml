@@ -50,6 +50,10 @@ spec:
               value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/notification_db?authSource=admin"
             - name: RABBITMQ_URL
               value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: RECOMMENDATION_SERVICE_URL
+              value: "http://recommendation-service:8003"
+            - name: AGENTIC_SERVICE_URL
+              value: "http://agentic-service:8004"
             - name: SMTP_USER
               valueFrom:
                 secretKeyRef:

@@ -554,7 +554,7 @@ async def get_matches(current_user: User = Depends(get_current_user)):
     """
     import os
     import httpx
-    RECOMMENDATION_SERVICE_URL = os.getenv("RECOMMENDATION_SERVICE_URL", "http://127.0.0.1:8003")
+    RECOMMENDATION_SERVICE_URL = os.getenv("RECOMMENDATION_SERVICE_URL", "http://recommendation-service:8003")
     
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:

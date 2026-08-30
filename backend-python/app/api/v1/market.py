@@ -41,7 +41,7 @@ async def news(limit: int = 20, current_user: User = Depends(get_current_user)):
 
     # 2. Call recommendation microservice at port 8003 to do embedding-based matching
     should_note_map = {}
-    recommendation_url = os.getenv("RECOMMENDATION_SERVICE_URL", "http://127.0.0.1:8003")
+    recommendation_url = os.getenv("RECOMMENDATION_SERVICE_URL", "http://recommendation-service:8003")
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.post(

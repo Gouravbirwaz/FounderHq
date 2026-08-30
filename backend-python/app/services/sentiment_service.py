@@ -6,7 +6,7 @@ import os
 import httpx
 from app.models.market import NewsArticle
 
-AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://localhost:8004")
+AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://agentic-service:8004")
 
 def analyze_text(text: str) -> tuple[float, str]:
     """Returns (polarity_score, label). Calls agentic-service synchronously."""

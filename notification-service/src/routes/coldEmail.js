@@ -6,8 +6,8 @@ const ColdEmailCampaign = require('../models/campaign');
 const { sendColdEmail } = require('../services/email');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'founderhq-super-secret-key-2024';
-const AGENTIC_SERVICE_URL = process.env.AGENTIC_SERVICE_URL || '127.0.0.1:8004';
-const RECOMMENDATION_SERVICE_URL = process.env.RECOMMENDATION_SERVICE_URL || 'http://127.0.0.1:8003';
+const AGENTIC_SERVICE_URL = process.env.AGENTIC_SERVICE_URL || 'http://agentic-service:8004';
+const RECOMMENDATION_SERVICE_URL = process.env.RECOMMENDATION_SERVICE_URL || 'http://recommendation-service:8003';
 
 function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;

@@ -6,7 +6,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 router = APIRouter(prefix="/griller", tags=["griller"])
 bearer_scheme = HTTPBearer()
 
-AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://localhost:8004")
+AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://agentic-service:8004")
 
 async def _proxy(method: str, path: str, credentials: HTTPAuthorizationCredentials, json_body: dict = None):
     """Forward request to agentic-service and return response."""

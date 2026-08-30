@@ -2,7 +2,7 @@ import os
 import httpx
 from typing import Dict, Any
 
-AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://localhost:8004")
+AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://agentic-service:8004")
 
 def generate_ai_diligence_report(app_details: Dict[str, Any]) -> Dict[str, Any]:
     """Proxy AI diligence report generation to agentic-service."""
