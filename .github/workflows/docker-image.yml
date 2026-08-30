@@ -37,9 +37,7 @@ jobs:
           - name: huddle-backend
             context: ./huddle-feature
             image: founderhq_huddle_backend
-          - name: recommendation
-            context: ./recommendation-service
-            image: founderhq_recommendation
+
           - name: fundraise-ws
             context: ./fundraise-ws
             image: founderhq_fundraise_ws
