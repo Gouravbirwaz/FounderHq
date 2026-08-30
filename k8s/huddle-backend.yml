@@ -61,6 +61,8 @@ spec:
               value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/huddle_db?authSource=admin"
             - name: REDIS_URL
               value: "redis://redis:6379"
+            - name: BACKEND_URL
+              value: "http://backend-service:8000"
             
           ports:
             - containerPort: 5001

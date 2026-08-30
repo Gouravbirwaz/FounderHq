@@ -12,56 +12,16 @@ spec:
   rules:
      - http:
         paths:
-          - path: /recommendation
+          # Mobile App & Standard REST API Routes
+          - path: /api/v1
             pathType: Prefix
             backend:
               service:
-                name: recommendation-service
+                name: backend-service
                 port:
-                  number: 8003
-          - path: /admin
-            pathType: Prefix
-            backend:
-              service:
-                name: admin-panel-service
-                port:
-                  number: 3001
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: frontend-service
-                port:
-                  number: 3000
+                  number: 8000
 
-          - path: /server/api/v1/auth/register
-            pathType: Prefix
-            backend:
-              service:
-                name: backend-service
-                port:
-                  number: 8000
-          - path: /server/api/v1/auth/login
-            pathType: Prefix
-            backend:
-              service:
-                name: backend-service
-                port:
-                  number: 8000
-          - path: /server/api/v1/auth/verify-otp
-            pathType: Prefix
-            backend:
-              service:
-                name: backend-service
-                port:
-                  number: 8000
-          - path: /fundraise-ws
-            pathType: Prefix
-            backend:
-              service:
-                name: fundraise-ws
-                port:
-                  number: 5002
+          # Agentic AI Service
           - path: /server/api/v1/griller
             pathType: Prefix
             backend:
@@ -69,6 +29,8 @@ spec:
                 name: agentic-service
                 port:
                   number: 8004
+
+          # Web API Proxy Prefix
           - path: /server
             pathType: Prefix
             backend:
@@ -76,6 +38,26 @@ spec:
                 name: backend-service
                 port:
                   number: 8000
+
+          # Recommendation Engine
+          - path: /recommendation
+            pathType: Prefix
+            backend:
+              service:
+                name: recommendation-service
+                port:
+                  number: 8003
+
+          # Fundraise WebSocket Service
+          - path: /fundraise-ws
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraise-ws
+                port:
+                  number: 5002
+
+          # Huddle Video & Messaging Service
           - path: /rooms
             pathType: Prefix
             backend:
@@ -97,3 +79,21 @@ spec:
                 name: huddle-backend-service
                 port:
                   number: 5001
+
+          # Admin Panel Next.js Web App
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-panel-service
+                port:
+                  number: 3001
+
+          # Catch-all Web Frontend Next.js App (Must be last)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 3000

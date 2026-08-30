@@ -64,6 +64,10 @@ spec:
               value: "http://agentic-service:8004"
             - name: RECOMMENDATION_SERVICE_URL
               value: "http://recommendation-service:8003"
+            - name: HUDDLE_SERVICE_URL
+              value: "http://huddle-backend-service:5001"
+            - name: FUNDRAISE_WS_URL
+              value: "http://fundraise-ws:5002"
           volumeMounts:
             - name: backend-logs
               mountPath: /logs
