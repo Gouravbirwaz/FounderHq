@@ -1,53 +1,92 @@
-version: "3.9"
+name: Docker Image CI
 
-services:
-  mongodb:
-    image: mongo:7.0.3-jammy
-    container_name: founderhq-mongodb
-    ports:
-      - "27017:27017"
-    environment:
-      MONGO_INITDB_DATABASE: notification_db
-    volumes:
-      - mongo_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
 
-  rabbitmq:
-    image: rabbitmq:3.12-management-alpine
-    container_name: founderhq-rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
 
-  agentic-service:
-    build:
-      context: ./agentic-service
-      dockerfile: Dockerfile
-    container_name: founderhq-agentic-service
-    ports:
-      - "8004:8004"
-    environment:
-      MONGO_URL: mongodb://mongodb:27017/founderhq
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      JWT_SECRET: founderhq-super-secret-key-2024
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+    permissions:
+      contents: write
 
-volumes:
-  mongo_data:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            context: ./backend-python
+            image: founderhq_backend
+          - name: admin-panel
+            context: ./admin-panel
+            image: founderhq_admin_panel
+          - name: agentic
+            context: ./agentic-service
+            image: founderhq_agentic_service
+          - name: notification
+            context: ./notification-service
+            image: founderhq_notification_service
+          - name: core-service
+            context: ./core-service
+            image: founderhq_core_service
+          - name: frontend
+            context: ./frontend-nextjs
+            image: founderhq_frontend
+          - name: huddle-backend
+            context: ./huddle-feature
+            image: founderhq_huddle_backend
+          - name: recommendation
+            context: ./recommendation-service
+            image: founderhq_recommendation
+          - name: fundraise-ws
+            context: ./fundraise-ws
+            image: founderhq_fundraise_ws
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
+          push: true
+          tags: |
+            gourav1310/${{ matrix.image }}:${{ github.sha }}
+
+  update-manifest-tags:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update Kubernetes image tags
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          for file in k8s/*.yml; do
+            [ -f "$file" ] || continue
+            sed -i -E "s|(image: gourav1310/[^:]+:).*|\1${IMAGE_TAG}|" "$file"
+          done
+
+      - name: Commit updated image tags
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "chore: update Kubernetes image tags to ${{ github.sha }} [skip ci]"
+          file_pattern: k8s/*.yml
