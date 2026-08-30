@@ -32,7 +32,7 @@ spec:
             ]
       containers:
         - name: fundraise-ws-container
-          image: gourav1310/founderhq_fundraise_ws:a9a6294ee78a428790700825a0efe8d962045636
+          image: gourav1310/founderhq_fundraise_ws:08285efb99828f30743db93e3f2f5f4a3787c341
           ports:
             - containerPort: 5002
           env:
