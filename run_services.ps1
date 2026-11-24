@@ -32,6 +32,7 @@ function Stop-Servers {
 
 # Set environment variables for cross-service imports and default config
 $env:PYTHONPATH = "$RootDir;$RootDir\backend-python"
+$env:PYTHONIOENCODING = "utf-8"
 $env:MONGO_URL = "mongodb://localhost:27017"
 $env:DB_NAME = "founderhq"
 $env:JWT_SECRET = "founderhq-super-secret-key-2024"
@@ -52,7 +53,7 @@ foreach ($service in $services) {
     if ($service.type -eq "python") {
         $executable = "python"
         $uvicornApp = $service.app
-        $arguments = "-m uvicorn $uvicornApp --host 0.0.0.0 --port $port"
+        $arguments = "-m uvicorn $uvicornApp --host 0.0.0.0 --port $port --reload"
     } elseif ($service.type -eq "node") {
         $executable = "node"
         $arguments = $service.file

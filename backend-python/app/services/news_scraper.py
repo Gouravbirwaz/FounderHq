@@ -3,6 +3,7 @@ import httpx
 from datetime import datetime
 from app.models.market import NewsArticle
 from app.services.sentiment_service import analyze_text
+from app.services.cache_service import cache_service
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -91,11 +92,45 @@ async def scrape_and_store():
         d = art.model_dump() if hasattr(art, "model_dump") else art.dict()
         d["id"] = str(art.id)
         _cached_articles.append(d)
+
+    # Persist in Redis / memory cache for 30 minutes
+    await cache_service.set("market:news:articles", _cached_articles, ttl_seconds=1800)
+    # Invalidate old user feeds and sentiment when new articles are stored
+    await cache_service.delete_pattern("market:news:feed:*")
+    await cache_service.delete("market:sentiment")
+
     return stored
 
 async def get_cached_news() -> list:
-    """Return cached articles."""
+    """Return cached articles from Redis/memory cache, database, or scraper."""
     global _cached_articles
-    if not _cached_articles:
-        await scrape_and_store()
+
+    # 1. Check Redis / in-memory cache
+    cached = await cache_service.get("market:news:articles")
+    if cached and isinstance(cached, list) and len(cached) > 0:
+        _cached_articles = cached
+        return cached
+
+    # 2. Check local memory variable
+    if _cached_articles:
+        await cache_service.set("market:news:articles", _cached_articles, ttl_seconds=1800)
+        return _cached_articles
+
+    # 3. Check MongoDB for existing articles before scraping
+    try:
+        articles = await NewsArticle.find_all().sort(-NewsArticle.scraped_at).limit(20).to_list()
+        if articles and len(articles) >= 3:
+            docs = []
+            for art in articles:
+                d = art.model_dump() if hasattr(art, "model_dump") else art.dict()
+                d["id"] = str(art.id)
+                docs.append(d)
+            _cached_articles = docs
+            await cache_service.set("market:news:articles", docs, ttl_seconds=1800)
+            return docs
+    except Exception as e:
+        print(f"MongoDB news lookup fallback: {e}")
+
+    # 4. Scrape fresh articles
+    await scrape_and_store()
     return _cached_articles

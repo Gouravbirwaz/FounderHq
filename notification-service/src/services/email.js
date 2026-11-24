@@ -387,8 +387,9 @@ async function sendColdEmail({ recipient, subject, body, companyInfo, senderConf
   console.log(`🏢 BRAND: ${companyInfo.name}`);
   console.log(`🔒 EMAIL STORAGE IS DISABLED FOR SECURITY`);
 
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpUser = process.env.SMTP_USER || process.env.ADMIN_EMAIL;
+  const rawSmtpPass = process.env.SMTP_PASS || process.env.APP_CODE;
+  const smtpPass = rawSmtpPass ? rawSmtpPass.replace(/\s+/g, '') : '';
 
   if (senderConfig && senderConfig.user && senderConfig.pass) {
     const smtpPort = parseInt(senderConfig.port || '465');

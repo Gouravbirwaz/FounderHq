@@ -6,7 +6,7 @@ import {
     ChevronLeft, ChevronRight, LayoutDashboard, TrendingUp, 
     Lightbulb, Landmark, User, Zap, X, Newspaper as NewspaperIcon, 
     MessageCircle as CommunityIcon, MessageSquare as HuddleIcon, Rocket,
-    Wallet, Target, Coins, PhoneCall, Settings as SettingsIcon
+    Wallet, Target, Coins, PhoneCall, Settings as SettingsIcon, ShieldCheck
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -19,6 +19,7 @@ const NAV = [
     { label: "Funding Section", href: "/funding", Icon: Landmark },
     { label: "Incubator", href: "/incubator", Icon: Rocket },
     { label: "Fundraise", href: "/fundraise", Icon: Coins },
+    { label: "Secure Vault", href: "/vault", Icon: ShieldCheck },
     { label: "Prospects", href: "/prospects", Icon: Target },
     { label: "Advanced Features", href: "/advanced", Icon: Zap },
     { label: "Profile", href: "/profile", Icon: User },

@@ -151,8 +151,84 @@ BASE_TEMPLATE = """<!DOCTYPE html>
 </html>
 """
 
+def send_direct_smtp(recipient: str, subject: str, html_content: str, attachments: list = None) -> bool:
+    """Sends email directly via SMTP (e.g. Gmail) with full attachment and TLS support."""
+    import smtplib
+    import ssl
+    import base64
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    from email.mime.base import MIMEBase
+    from email import encoders
+    from dotenv import load_dotenv, find_dotenv
+
+    load_dotenv(find_dotenv())
+    smtp_user = os.getenv("SMTP_USER") or os.getenv("ADMIN_EMAIL")
+    raw_pass = os.getenv("SMTP_PASS") or os.getenv("APP_CODE")
+    if not smtp_user or not raw_pass:
+        print("❌ [Direct SMTP] No credentials configured in .env (ADMIN_EMAIL / APP_CODE)")
+        return False
+
+    smtp_pass = raw_pass.replace(" ", "")
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    smtp_port = int(os.getenv("SMTP_PORT", "465"))
+
+    msg = MIMEMultipart("mixed")
+    msg["Subject"] = subject
+    msg["From"] = f"FounderHQ <{smtp_user}>"
+    msg["To"] = recipient
+
+    # Wrap inside BASE_TEMPLATE if not already a full document
+    if "<html" not in html_content.lower():
+        current_year = datetime.now().year
+        full_html = BASE_TEMPLATE.format(subject=subject, content=html_content, year=current_year)
+    else:
+        full_html = html_content
+
+    msg.attach(MIMEText(full_html, "html"))
+
+    # Process attachments
+    if attachments:
+        for att in attachments:
+            try:
+                fname = att.get("filename", "attachment.bin")
+                raw_content = att.get("content_base64") or att.get("content")
+                if raw_content:
+                    if isinstance(raw_content, str):
+                        # Strip data URL prefix if present
+                        if "," in raw_content:
+                            raw_content = raw_content.split(",", 1)[1]
+                        file_bytes = base64.b64decode(raw_content)
+                    else:
+                        file_bytes = raw_content
+                    part = MIMEBase("application", "octet-stream")
+                    part.set_payload(file_bytes)
+                    encoders.encode_base64(part)
+                    part.add_header("Content-Disposition", "attachment", filename=fname)
+                    msg.attach(part)
+                    print(f"📎 Attached file '{fname}' ({len(file_bytes)} bytes)")
+            except Exception as att_err:
+                print(f"⚠️ [Direct SMTP] Failed to attach '{att.get('filename')}': {att_err}")
+
+    try:
+        context = ssl.create_default_context()
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, context=context, timeout=20) as server:
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_user, [recipient], msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+                server.starttls(context=context)
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_user, [recipient], msg.as_string())
+        print(f"✅ [Direct SMTP] Successfully sent email to {recipient} via {smtp_host}:{smtp_port} with {len(attachments or [])} attachment(s)")
+        return True
+    except Exception as e:
+        print(f"❌ [Direct SMTP] Failed to send email to {recipient}: {e}")
+        return False
+
 def save_and_log_email(email: str, subject: str, content: str) -> str:
-    """Helper to delegate email to notification-service via RabbitMQ."""
+    """Helper to delegate email to notification-service via RabbitMQ with direct SMTP fallback."""
     url = ""
     print(f"\n==================================================")
     print(f"📧 EMAIL DISPATCH INITIATED FOR: {email}")
@@ -160,22 +236,29 @@ def save_and_log_email(email: str, subject: str, content: str) -> str:
     print(f"🔒 EMAIL STORAGE IS DISABLED FOR SECURITY")
     
     # Delegate to the dedicated notification-service via RabbitMQ queue
-    from app.services.queue_publisher import publish_event
-    published = publish_event(
-        event_type="email",
-        user_id=None,
-        recipient=email,
-        template_id="raw_email",
-        payload={
-            "subject": subject,
-            "body": content
-        }
-    )
+    published = False
+    try:
+        from app.services.queue_publisher import publish_event
+        published = publish_event(
+            event_type="email",
+            user_id=None,
+            recipient=email,
+            template_id="raw_email",
+            payload={
+                "subject": subject,
+                "body": content
+            }
+        )
+    except Exception as e:
+        print(f"⚠️ [Email Service] Queue publisher exception: {e}")
     
     if published:
         print(f"✅ EMAIL SUCCESSFULLY DELEGATED TO DEDICATED NOTIFICATION SERVICE FOR {email}")
     else:
-        print(f"❌ Failed to delegate email to RabbitMQ broker.")
+        print(f"⚠️ RabbitMQ broker unavailable. Activating direct SMTP fallback...")
+        current_year = datetime.now().year
+        full_html = BASE_TEMPLATE.format(subject=subject, content=content, year=current_year)
+        send_direct_smtp(email, subject, full_html)
         
     print(f"==================================================\n")
     

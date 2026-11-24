@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.database import init_db
-from app.api.v1 import auth, market, poc, jobs, funding, community, schedule, huddle, prospects, fundraise, griller, billing, vault
+from app.api.v1 import auth, market, poc, jobs, funding, community, schedule, huddle, prospects, fundraise, griller, billing, vault, cold_email
 from app.sockets.market_socket import market_ws_endpoint
 from app.services.news_scraper import scrape_and_store
 from app.services.market_service import poll_market_data
@@ -174,6 +174,7 @@ for prefix in ["/server/api/v1", "/api/v1"]:
     app.include_router(griller.router, prefix=prefix)
     app.include_router(billing.router, prefix=prefix)
     app.include_router(vault.router, prefix=prefix)
+    app.include_router(cold_email.router, prefix=prefix)
     app.include_router(huddle.router, prefix=prefix + "/vault")
 
 # Huddle Service Proxy Routing (Resolves 404s when frontend requests huddle API directly via port 8000)

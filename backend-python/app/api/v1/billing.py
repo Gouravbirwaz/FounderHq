@@ -11,7 +11,8 @@ from app.services.billing_service import (
     verify_razorpay_signature,
     verify_subscription_payment_signature,
     activate_user_subscription,
-    cancel_user_subscription
+    cancel_user_subscription,
+    razorpay_client
 )
 import json
 
@@ -55,6 +56,47 @@ async def get_subscription_status(
         "expires_at": sub.current_period_end.isoformat() if sub.current_period_end else None,
         "subscription_id": sub.razorpay_subscription_id
     }
+
+@router.get("/check-order-status/{order_id}")
+async def check_order_status(
+    order_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db)
+):
+    """
+    Automated payment gateway verification listener.
+    Checks whether this specific order/session has been paid and captured.
+    """
+    sub = db.query(Subscription).filter(
+        Subscription.user_id == str(current_user.id),
+        Subscription.razorpay_subscription_id == order_id
+    ).first()
+
+    if not sub:
+        # Check active subscription overall
+        active_sub = db.query(Subscription).filter(
+            Subscription.user_id == str(current_user.id),
+            Subscription.status == "active"
+        ).first()
+        if active_sub:
+            return {"status": "active", "is_paid": True, "plan": active_sub.plan}
+        return {"status": "pending", "is_paid": False}
+
+    if sub.status == "active":
+        return {"status": "active", "is_paid": True, "plan": sub.plan}
+
+    # If razorpay client is initialized, check order payments directly from gateway
+    if razorpay_client:
+        try:
+            payments = razorpay_client.order.payments(order_id)
+            for item in payments.get("items", []):
+                if item.get("status") == "captured":
+                    await activate_user_subscription(db, order_id, item.get("id"))
+                    return {"status": "active", "is_paid": True, "plan": sub.plan}
+        except Exception as e:
+            pass
+
+    return {"status": sub.status, "is_paid": False, "plan": sub.plan}
 
 @router.post("/cancel")
 async def cancel_subscription(

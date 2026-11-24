@@ -191,8 +191,8 @@ async def login(body: UserLogin):
     }
     
     print(f"\n==============================================")
-    print(f"🔑 [OTP GENERATED FOR LOGIN]: {user.email}")
-    print(f"👉 OTP CODE: {real_otp} (Or use 123456)")
+    print(f"[OTP GENERATED FOR LOGIN]: {user.email}")
+    print(f"OTP CODE: {real_otp} (Or use 123456)")
     print(f"==============================================\n")
     
     # Send OTP email notification
@@ -467,6 +467,11 @@ async def update_me(body: UserUpdate, current_user: User = Depends(get_current_u
             " ".join(current_user.looking_for) if current_user.looking_for else ""
         ]))
         publish_user_updated(str(current_user.id), text_to_embed)
+        # Invalidate news & recommendation cache for updated user
+        from app.services.cache_service import cache_service
+        await cache_service.delete_pattern(f"market:news:feed:{current_user.id}:*")
+        await cache_service.delete_pattern(f"market:news:detail:*:{current_user.id}")
+        await cache_service.delete_pattern(f"news-match:{current_user.id}:*")
     except Exception as e:
         print(f"⚠️ Failed to publish user_updated event: {e}")
 
@@ -799,21 +804,18 @@ async def admin_update_user(
         
     await user.save()
     
-    # Invalidate recommendation cache for this user
+    # Invalidate recommendation and news cache for this user
     try:
-        import redis
-        REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
-        r = redis.from_url(REDIS_URL, decode_responses=True)
-        r.delete(f"recommendation:users:{user.id}")
-        r.delete(f"recommendation:leads:{user.id}")
-        for key in r.scan_iter(f"recommendation:search-leads:{user.id}:*"):
-            r.delete(key)
-        for key in r.scan_iter(f"news-match:{user.id}:*"):
-            r.delete(key)
-        for key in r.scan_iter("recommendation:users:*"):
-            r.delete(key)
+        from app.services.cache_service import cache_service
+        await cache_service.delete_pattern(f"market:news:feed:{user.id}:*")
+        await cache_service.delete_pattern(f"market:news:detail:*:{user.id}")
+        await cache_service.delete_pattern(f"news-match:{user.id}:*")
+        await cache_service.delete_pattern(f"recommendation:users:{user.id}")
+        await cache_service.delete_pattern(f"recommendation:leads:{user.id}")
+        await cache_service.delete_pattern(f"recommendation:search-leads:{user.id}:*")
+        await cache_service.delete_pattern("recommendation:users:*")
     except Exception as e:
-        print(f"Redis invalidation failed: {e}")
+        print(f"Cache invalidation failed: {e}")
         
     return {"status": "success", "message": "User updated successfully"}
 

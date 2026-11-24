@@ -1,51 +1,53 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
-import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { apiFetch } from '@/lib/api';
-import {
-    Shield, CreditCard, ArrowLeft, Loader2, ChevronRight
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { toast, ToastProvider } from '@/components/ui/Toast';
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { apiFetch } from "@/lib/api";
+import { Shield, CreditCard, ArrowLeft, RefreshCw, ChevronRight } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { toast, ToastProvider } from "@/components/ui/Toast";
 
+// ─── Design Tokens (matches prospects/[id] and news/[id]) ────────────────────
+const T = {
+    gold:         "#F5C563",
+    goldMuted:    "#F5C56318",
+    goldBorder:   "#F5C56335",
+    goldDim:      "#B8892A",
+    up:           "#5BAF85",
+    upBg:         "rgba(91,175,133,0.08)",
+    down:         "#F43F5E",
+    text:         "var(--text-primary)",
+    textMuted:    "var(--text-secondary)",
+    textDim:      "var(--text-tertiary)",
+    border:       "var(--border-default)",
+    borderStrong: "var(--border-hover)",
+    surface:      "var(--surface-1)",
+    card:         "var(--card-bg)",
+    mono:         "'DM Mono', monospace",
+};
+
+// ─── Data ────────────────────────────────────────────────────────────────────
 type Plan = {
-    id: string;
-    name: string;
-    price: string;
-    priceRaw: number;
-    tier: string;
-    description: string;
-    features: string[];
-    cta: string;
-    popular: boolean;
+    id: string; name: string; price: string; priceRaw: number;
+    tier: string; description: string; features: string[]; cta: string; popular: boolean;
 };
 
 const PLANS: Plan[] = [
     {
-        id: "free",
-        name: "Starter",
-        price: "₹0",
-        priceRaw: 0,
-        tier: "01",
+        id: "free", name: "Starter", price: "₹0", priceRaw: 0, tier: "01",
         description: "Early validation and ecosystem discovery.",
         features: [
             "3 Huddle calls / month — 30 min cap",
             "100 MB Document Vault storage",
             "Single Cap Table scenario",
             "View live fundraise sessions",
-            "Read-only community access"
+            "Read-only community access",
         ],
-        cta: "Current Plan",
-        popular: false
+        cta: "Active Plan", popular: false,
     },
     {
-        id: "pro",
-        name: "Founder Pro",
-        price: "₹999",
-        priceRaw: 999,
-        tier: "02",
+        id: "pro", name: "Founder Pro", price: "₹999", priceRaw: 999, tier: "02",
         description: "Active fundraising and relationship management.",
         features: [
             "Unlimited Huddle calls — 60 min cap",
@@ -53,17 +55,12 @@ const PLANS: Plan[] = [
             "5 Cap Table scenario models",
             "1 Live Fundraise pitch room / month",
             "Full community access — write & connect",
-            "Priority email support"
+            "Priority email support",
         ],
-        cta: "Upgrade to Pro",
-        popular: true
+        cta: "Upgrade to Pro", popular: true,
     },
     {
-        id: "scale",
-        name: "Startup Scale",
-        price: "₹4,999",
-        priceRaw: 4999,
-        tier: "03",
+        id: "scale", name: "Startup Scale", price: "₹4,999", priceRaw: 4999, tier: "03",
         description: "Institutional-grade tools for established startups.",
         features: [
             "Unlimited Huddle calls — no time cap",
@@ -71,36 +68,36 @@ const PLANS: Plan[] = [
             "Unlimited Cap Table models & export",
             "Unlimited Live Fundraise pitch rooms",
             "Verified Founder badge & visibility boost",
-            "Dedicated Customer Success Manager"
+            "Dedicated Customer Success Manager",
         ],
-        cta: "Upgrade to Scale",
-        popular: false
-    }
+        cta: "Upgrade to Scale", popular: false,
+    },
 ];
 
 const FAQ = [
-    {
-        q: "Can I change plans at any time?",
-        a: "Upgrades apply instantly. Downgrades and cancellations take effect at the end of the current billing period."
-    },
-    {
-        q: "What payment methods are supported?",
-        a: "Via Razorpay: UPI, net banking, all major credit/debit cards, and corporate wallets across India."
-    },
-    {
-        q: "How does the Live Fundraise Pitch Room work?",
-        a: "A scheduled websocket-driven session where notified investors can place live commitments or bids in real time."
-    },
-    {
-        q: "Is my data secure in the Vault?",
-        a: "Yes. The Vault uses secure object storage with explicit per-investor permission controls over every document."
-    }
+    { q: "Can I change plans at any time?",          a: "Upgrades apply instantly. Downgrades and cancellations take effect at the end of the current billing period." },
+    { q: "What payment methods are supported?",      a: "Via Razorpay: UPI, net banking, all major credit/debit cards, and corporate wallets across India." },
+    { q: "How does the Live Fundraise Pitch Room work?", a: "A scheduled websocket-driven session where notified investors can place live commitments or bids in real time." },
+    { q: "Is my data secure in the Vault?",          a: "Yes. The Vault uses secure object storage with explicit per-investor permission controls over every document." },
 ];
 
+// ─── SectionLabel — exact copy from prospects/[id] ───────────────────────────
+function SectionLabel({ children }: { children: React.ReactNode }) {
+    return (
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ width: 2, height: 10, background: T.gold, display: "inline-block", flexShrink: 0 }} />
+            <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.14em", color: T.textMuted, textTransform: "uppercase" as const }}>
+                {children}
+            </span>
+        </div>
+    );
+}
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 export default function BillingPage() {
     const router = useRouter();
     const { user } = useAuth();
-    const [subStatus, setSubStatus] = useState({ plan: 'free', status: 'inactive', expires_at: null, subscription_id: null });
+    const [subStatus, setSubStatus] = useState({ plan: "free", status: "inactive", expires_at: null as string | null, subscription_id: null });
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState<string | false>(false);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -108,7 +105,7 @@ export default function BillingPage() {
     const loadSubscriptionData = async () => {
         setLoading(true);
         try {
-            const data = await apiFetch('/billing/subscription');
+            const data = await apiFetch("/billing/subscription");
             setSubStatus(data);
         } catch (err: any) {
             toast("error", "Failed to Load", err.message || "Could not retrieve billing status.");
@@ -118,8 +115,8 @@ export default function BillingPage() {
     };
 
     useEffect(() => {
-        const token = localStorage.getItem('auth_token');
-        if (!token) { router.push('/login'); return; }
+        const token = localStorage.getItem("auth_token");
+        if (!token) { router.push("/login"); return; }
         loadSubscriptionData();
     }, []);
 
@@ -130,7 +127,7 @@ export default function BillingPage() {
     const handleCancel = async () => {
         setProcessing("cancel");
         try {
-            await apiFetch('/billing/cancel', { method: 'POST' });
+            await apiFetch("/billing/cancel", { method: "POST" });
             toast("success", "Cancelled", "Subscription cancellation processed.");
             setShowCancelConfirm(false);
             loadSubscriptionData();
@@ -140,174 +137,193 @@ export default function BillingPage() {
     };
 
     const activePlanMeta = PLANS.find(p => p.id === subStatus.plan) || PLANS[0];
+    const borderLine = `1px solid ${T.border}`;
+    const borderStrong = `1px solid ${T.borderStrong}`;
 
     return (
         <>
             <ToastProvider />
             <DashboardLayout>
-                <div className="max-w-6xl mx-auto px-6 py-10 space-y-10"
-                    style={{ fontFamily: "'Georgia', serif" }}>
+                <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap');`}</style>
 
-                    {/* ── PAGE HEADER ── */}
-                    <div className="border-b border-[#B8892A]/30 pb-6 flex items-end justify-between">
-                        <div>
-                            <p className="text-[10px] uppercase tracking-[0.25em] text-[#B8892A]/70 font-mono mb-2">
+                <div style={{ width: "100%", padding: "28px 32px 80px", fontFamily: "Outfit, sans-serif" }}>
+
+                    {/* ── Page Header ───────────────────────────────────── */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 16, marginBottom: 28 }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.18em" }}>
                                 FounderHQ Technologies · Subscription Management
-                            </p>
-                            <h1 className="text-[28px] font-bold text-[#F5F0E8] leading-none tracking-tight">
-                                Billing &amp; Plans
+                            </span>
+                            <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: T.text, margin: 0 }}>
+                                Billing & Plans
                             </h1>
-                            <p className="text-[#7A7067] text-sm mt-2.5 font-sans tracking-wide max-w-md leading-relaxed">
+                            <p style={{ fontSize: 12, color: T.textMuted, margin: 0, lineHeight: 1.5 }}>
                                 Select the tier that matches your current fundraising stage.
                             </p>
                         </div>
+
                         <button
-                            onClick={() => router.push('/dashboard')}
-                            className="flex items-center gap-2 text-[11px] uppercase tracking-[0.15em] text-[#7A7067] hover:text-[#B8892A] transition-colors duration-200 font-mono"
+                            onClick={() => router.push("/dashboard")}
+                            style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 16px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0, flexShrink: 0 }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = T.borderStrong; (e.currentTarget as HTMLElement).style.color = T.text; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = T.border; (e.currentTarget as HTMLElement).style.color = T.textMuted; }}
                         >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            Dashboard
+                            <ArrowLeft size={11} /> Dashboard
                         </button>
                     </div>
 
+                    {/* ── Loading ───────────────────────────────────────── */}
                     {loading ? (
-                        <div className="flex flex-col items-center justify-center py-28 gap-4">
-                            <Loader2 className="w-8 h-8 text-[#B8892A] animate-spin" />
-                            <p className="text-[#4A4540] text-[10px] uppercase tracking-[0.25em] font-mono">
-                                Retrieving billing status
-                            </p>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 320, gap: 12 }}>
+                            <RefreshCw size={20} className="animate-spin" style={{ color: T.textDim }} />
+                            <span style={{ fontFamily: T.mono, fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", color: T.textDim }}>
+                                Retrieving billing status…
+                            </span>
                         </div>
                     ) : (
-                        <>
-                            {/* ── ACTIVE PLAN BANNER ── */}
-                            <div className="border border-[#B8892A]/25 bg-[#0E0C0A] p-7 relative overflow-hidden">
-                                <span
-                                    className="absolute right-6 top-2 text-[80px] font-bold leading-none select-none pointer-events-none"
-                                    style={{ color: 'rgba(184,137,42,0.05)', fontFamily: "'Georgia', serif" }}
-                                >
-                                    {activePlanMeta.tier}
-                                </span>
-                                <div className="absolute top-0 left-0 w-16 h-px bg-gradient-to-r from-[#B8892A] to-transparent" />
-                                <div className="absolute top-0 left-0 w-px h-16 bg-gradient-to-b from-[#B8892A] to-transparent" />
+                        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
 
-                                <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-5">
-                                    <div className="space-y-3">
-                                        <div className="flex items-center gap-2.5">
-                                            <span className="text-[10px] uppercase tracking-[0.2em] text-[#B8892A] font-mono border border-[#B8892A]/30 px-2.5 py-1">
-                                                Active Tier
+                            {/* ── Active Plan Banner ────────────────────── */}
+                            <div style={{ border: borderLine, borderLeft: `3px solid ${T.gold}`, padding: 20, background: T.card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.goldDim, border: `1px solid ${T.goldBorder}`, padding: "2px 8px" }}>
+                                            Active Tier
+                                        </span>
+                                        {subStatus.status === "active" && (
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.up, border: "1px solid rgba(91,175,133,0.3)", background: "rgba(91,175,133,0.08)", padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                                <Shield size={9} /> Verified
                                             </span>
-                                            {subStatus.status === 'active' && (
-                                                <span className="text-[10px] uppercase tracking-[0.15em] text-[#B8892A] font-mono border border-[#B8892A]/25 bg-[#B8892A]/5 px-2.5 py-1 flex items-center gap-1.5">
-                                                    <Shield className="w-3 h-3" />
-                                                    Verified
-                                                </span>
-                                            )}
-                                        </div>
-                                        <h2 className="text-xl font-bold text-[#F5F0E8] tracking-tight">
-                                            {subStatus.plan === 'free'
-                                                ? 'Starter — Free Tier'
-                                                : `FounderHQ ${subStatus.plan.charAt(0).toUpperCase() + subStatus.plan.slice(1)}`}
-                                        </h2>
-                                        {subStatus.expires_at && (
-                                            <p className="text-[#4A4540] text-[11px] font-mono tracking-[0.05em]">
-                                                RENEWS{' '}
-                                                <span className="text-[#B8892A]">
-                                                    {new Date(subStatus.expires_at).toLocaleDateString('en-IN', {
-                                                        day: '2-digit', month: 'short', year: 'numeric'
-                                                     }).toUpperCase()}
-                                                </span>
-                                            </p>
                                         )}
                                     </div>
-
-                                    {subStatus.plan !== 'free' && subStatus.status === 'active' && (
-                                        <button
-                                            onClick={() => setShowCancelConfirm(true)}
-                                            disabled={!!processing}
-                                            className="text-[11px] uppercase tracking-[0.15em] text-[#4A4540] hover:text-red-400 font-mono border border-[#2A2520] hover:border-red-900/40 px-4 py-2.5 transition-all duration-200 self-start md:self-center"
-                                        >
-                                            Cancel Subscription
-                                        </button>
+                                    <h2 style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em", color: T.text, margin: 0 }}>
+                                        {subStatus.plan === "free"
+                                            ? "Starter — Free Tier"
+                                            : `FounderHQ ${subStatus.plan.charAt(0).toUpperCase() + subStatus.plan.slice(1)}`}
+                                    </h2>
+                                    {subStatus.expires_at && (
+                                        <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
+                                            Renews{" "}
+                                            <span style={{ color: T.goldDim }}>
+                                                {new Date(subStatus.expires_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()}
+                                            </span>
+                                        </span>
                                     )}
                                 </div>
+
+                                {subStatus.plan !== "free" && subStatus.status === "active" && (
+                                    <button
+                                        onClick={() => setShowCancelConfirm(true)}
+                                        disabled={!!processing}
+                                        style={{ padding: "7px 16px", background: "transparent", border: borderLine, color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0, opacity: processing ? 0.5 : 1 }}
+                                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#F43F5E50"; (e.currentTarget as HTMLElement).style.color = T.down; }}
+                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = T.border; (e.currentTarget as HTMLElement).style.color = T.textDim; }}
+                                    >
+                                        Cancel Subscription
+                                    </button>
+                                )}
                             </div>
 
-                            {/* ── PLAN GRID ── */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#B8892A]/10">
+                            {/* ── Plan Cards Grid ───────────────────────── */}
+                            <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 1, background: T.border }}>
                                 {PLANS.map((plan) => {
-                                    const isCurrent = subStatus.plan === plan.id && (plan.id === 'free' || subStatus.status === 'active');
+                                    const isCurrent = subStatus.plan === plan.id && (plan.id === "free" || subStatus.status === "active");
+
                                     return (
                                         <div
                                             key={plan.id}
-                                            className={`flex flex-col justify-between p-8 relative transition-colors duration-300 ${
-                                                plan.popular
-                                                    ? 'bg-[#110F0C] border-t-2 border-t-[#B8892A]'
-                                                    : 'bg-[#0B0908] border-t-2 border-t-transparent'
-                                            }`}
+                                            style={{
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                justifyContent: "space-between",
+                                                padding: 24,
+                                                background: T.card,
+                                                borderTop: plan.popular ? `2px solid ${T.gold}` : `2px solid transparent`,
+                                                position: "relative",
+                                            }}
                                         >
-                                            <div className="flex items-center justify-between mb-5">
-                                                <p className="text-[10px] font-mono text-[#3A3530] tracking-[0.2em]">
-                                                    TIER {plan.tier}
-                                                </p>
+                                            {/* Tier label + badge row */}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, letterSpacing: "0.14em", textTransform: "uppercase" }}>
+                                                    Tier {plan.tier}
+                                                </span>
                                                 {plan.popular && (
-                                                    <span className="text-[9px] font-mono uppercase tracking-[0.15em] text-[#B8892A] border border-[#B8892A]/35 px-2 py-0.5">
+                                                    <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.goldDim, border: `1px solid ${T.goldBorder}`, padding: "2px 8px" }}>
                                                         Recommended
                                                     </span>
                                                 )}
                                             </div>
 
-                                            <div className="space-y-5">
-                                                <div>
-                                                    <h3 className="text-lg font-bold text-[#F5F0E8] tracking-tight">
-                                                        {plan.name}
-                                                    </h3>
-                                                    <p className="text-[#7A7067] text-xs mt-1.5 leading-relaxed font-sans">
-                                                        {plan.description}
-                                                    </p>
-                                                </div>
-
-                                                <div className="py-4 border-y border-[#1E1C18]">
-                                                    <div className="flex items-baseline gap-1 font-sans">
-                                                        <span className="text-3xl font-bold text-[#F5F0E8] tracking-tight">
-                                                            {plan.price}
-                                                        </span>
-                                                        <span className="text-[#3A3530] text-[10px] font-mono uppercase tracking-[0.1em]">/mo</span>
-                                                    </div>
-                                                </div>
-
-                                                <ul className="space-y-3">
-                                                    {plan.features.map((feature, i) => (
-                                                        <li key={i} className="flex items-start gap-3 text-xs text-[#7A7067] font-sans leading-relaxed">
-                                                            <span className="text-[#B8892A] mt-0.5 flex-shrink-0 font-mono">—</span>
-                                                            <span>{feature}</span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
+                                            {/* Plan name + description */}
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 16 }}>
+                                                <h3 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", color: T.text, margin: 0 }}>
+                                                    {plan.name}
+                                                </h3>
+                                                <p style={{ fontSize: 11, color: T.textMuted, margin: 0, lineHeight: 1.5 }}>
+                                                    {plan.description}
+                                                </p>
                                             </div>
 
-                                            <div className="mt-8 pt-5 border-t border-[#1E1C18]">
+                                            {/* Price */}
+                                            <div style={{ display: "flex", alignItems: "baseline", gap: 4, padding: "14px 0", borderTop: borderLine, borderBottom: borderLine, marginBottom: 16 }}>
+                                                <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", color: T.text }}>
+                                                    {plan.price}
+                                                </span>
+                                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                                                    /mo
+                                                </span>
+                                            </div>
+
+                                            {/* Features */}
+                                            <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: "0 0 24px", padding: 0, listStyle: "none", flex: 1 }}>
+                                                {plan.features.map((f, i) => (
+                                                    <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                                                        <span style={{ fontFamily: T.mono, fontSize: 10, color: T.goldDim, flexShrink: 0, marginTop: 1 }}>—</span>
+                                                        <span style={{ fontSize: 11, color: T.textMuted, lineHeight: 1.5 }}>{f}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+
+                                            {/* CTA button */}
+                                            <div style={{ borderTop: borderLine, paddingTop: 16 }}>
                                                 <button
                                                     onClick={() => handleSelectPlan(plan.id)}
-                                                    disabled={!!processing || isCurrent || plan.id === 'free'}
-                                                    className={`w-full py-3 text-[11px] uppercase tracking-[0.18em] font-mono font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
-                                                        isCurrent
-                                                            ? 'text-[#3A3530] border border-[#1E1C18] cursor-default'
-                                                            : plan.id === 'free'
-                                                                ? 'text-[#2A2520] border border-[#1A1815] cursor-default'
-                                                                : plan.popular
-                                                                    ? 'bg-[#B8892A] hover:bg-[#C99A35] text-[#0B0908]'
-                                                                    : 'border border-[#B8892A]/40 text-[#B8892A] hover:bg-[#B8892A]/10'
-                                                    }`}
+                                                    disabled={!!processing || isCurrent || plan.id === "free"}
+                                                    style={{
+                                                        width: "100%",
+                                                        padding: "10px 16px",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        gap: 6,
+                                                        fontFamily: T.mono,
+                                                        fontSize: 9,
+                                                        fontWeight: 700,
+                                                        letterSpacing: "0.14em",
+                                                        textTransform: "uppercase",
+                                                        borderRadius: 0,
+                                                        cursor: isCurrent || plan.id === "free" ? "default" : "pointer",
+                                                        transition: "all 0.15s",
+                                                        opacity: processing ? 0.5 : 1,
+                                                        ...(isCurrent
+                                                            ? { background: "transparent", border: borderLine, color: T.textDim }
+                                                            : plan.id === "free"
+                                                            ? { background: "transparent", border: borderLine, color: T.textDim }
+                                                            : plan.popular
+                                                            ? { background: T.gold, border: `1px solid ${T.gold}`, color: "#000" }
+                                                            : { background: "transparent", border: `1px solid ${T.goldBorder}`, color: T.goldDim }),
+                                                    }}
+                                                    onMouseEnter={e => {
+                                                        if (!isCurrent && plan.id !== "free") {
+                                                            (e.currentTarget as HTMLElement).style.opacity = "0.85";
+                                                        }
+                                                    }}
+                                                    onMouseLeave={e => {
+                                                        (e.currentTarget as HTMLElement).style.opacity = processing ? "0.5" : "1";
+                                                    }}
                                                 >
-                                                    {isCurrent ? (
-                                                        'Active Plan'
-                                                    ) : plan.id === 'free' ? (
-                                                        'Free Tier'
-                                                    ) : (
-                                                        <>
-                                                            {plan.cta}
-                                                            <ChevronRight className="w-3.5 h-3.5" />
-                                                        </>
+                                                    {isCurrent ? "Active Plan" : plan.id === "free" ? "Free Tier" : (
+                                                        <>{plan.cta} <ChevronRight size={12} /></>
                                                     )}
                                                 </button>
                                             </div>
@@ -317,75 +333,73 @@ export default function BillingPage() {
                             </div>
 
                             {/* Payment notice */}
-                            <div className="flex items-center gap-2.5 text-[#3A3530] text-[10px] font-mono tracking-[0.03em] mt-6">
-                                <CreditCard className="w-3.5 h-3.5 flex-shrink-0" />
-                                <span>Payments processed via Razorpay — UPI, net banking, cards &amp; corporate wallets accepted.</span>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
+                                <CreditCard size={12} style={{ flexShrink: 0 }} />
+                                <span>Payments processed via Razorpay — UPI, net banking, cards & corporate wallets accepted.</span>
                             </div>
-                        </>
+
+                            {/* ── FAQ ──────────────────────────────────── */}
+                            <div style={{ borderTop: borderLine, paddingTop: 28, display: "flex", flexDirection: "column", gap: 20 }}>
+                                <SectionLabel>Common Questions</SectionLabel>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 20 }}>
+                                    {FAQ.map((item, i) => (
+                                        <div key={i} style={{ border: borderLine, borderLeft: `2px solid ${T.goldBorder}`, padding: "16px 20px", background: T.card, display: "flex", flexDirection: "column", gap: 8 }}>
+                                            <h3 style={{ fontSize: 13, fontWeight: 600, color: T.text, margin: 0, lineHeight: 1.4 }}>
+                                                {item.q}
+                                            </h3>
+                                            <p style={{ fontSize: 11, color: T.textMuted, margin: 0, lineHeight: 1.65 }}>
+                                                {item.a}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     )}
 
-                    {/* ── FAQ ── */}
-                    <div className="pt-8 border-t border-[#1E1C18]">
-                        <p className="text-[10px] uppercase tracking-[0.25em] text-[#B8892A]/60 font-mono mb-6">
-                            Common Questions
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-                            {FAQ.map((item, i) => (
-                                <div key={i} className="space-y-2 border-l border-[#1E1C18] pl-4">
-                                    <h3 className="text-[13px] font-bold text-[#C5BDB0] tracking-tight">
-                                        {item.q}
-                                    </h3>
-                                    <p className="text-[#7A7067] text-xs leading-relaxed font-sans">
-                                        {item.a}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* ── CANCEL MODAL ── */}
+                    {/* ── Cancel Confirmation Modal ─────────────────────── */}
                     <AnimatePresence>
                         {showCancelConfirm && (
-                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                            <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.75)", padding: 16 }}>
                                 <motion.div
                                     initial={{ opacity: 0, y: 8 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: 8 }}
                                     transition={{ duration: 0.18 }}
-                                    className="w-full max-w-md bg-[#0E0C0A] border border-[#2A2520] shadow-2xl relative"
-                                    style={{ fontFamily: "'Georgia', serif" }}
+                                    style={{ width: "100%", maxWidth: 440, background: T.card, border: borderLine, borderTop: "2px solid #F43F5E" }}
                                 >
-                                    <div className="h-px bg-gradient-to-r from-red-800/60 via-red-700/40 to-transparent" />
-
-                                    <div className="p-7 space-y-5">
-                                        <div>
-                                            <p className="text-[10px] uppercase tracking-[0.2em] text-red-500/70 font-mono mb-2">
+                                    <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+                                        {/* Header */}
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#F43F5E" }}>
                                                 Irreversible Action
-                                            </p>
-                                            <h3 className="text-lg font-bold text-[#F5F0E8] tracking-tight">
-                                                Cancel Subscription
-                                            </h3>
+                                            </span>
+                                            <h3 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: 0 }}>Cancel Subscription</h3>
                                         </div>
 
-                                        <p className="text-[#7A7067] text-sm leading-relaxed font-sans">
-                                            Your plan will remain active until the end of the current billing cycle, after which all Pro and Scale features will be suspended. You may resubscribe at any time before the cycle ends.
+                                        <p style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.65, margin: 0 }}>
+                                            Your plan will remain active until the end of the current billing cycle, after which all Pro and Scale features will be suspended. You may resubscribe at any time.
                                         </p>
 
-                                        <div className="flex items-center justify-end gap-3 pt-2">
+                                        {/* Actions */}
+                                        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, paddingTop: 4 }}>
                                             <button
                                                 onClick={() => setShowCancelConfirm(false)}
                                                 disabled={!!processing}
-                                                className="text-[11px] uppercase tracking-[0.15em] font-mono text-[#4A4540] hover:text-[#B8892A] border border-[#2A2520] hover:border-[#B8892A]/30 px-4 py-2.5 transition-all duration-200"
+                                                style={{ padding: "8px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0 }}
+                                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = T.text; (e.currentTarget as HTMLElement).style.borderColor = T.borderStrong; }}
+                                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = T.textMuted; (e.currentTarget as HTMLElement).style.borderColor = T.border; }}
                                             >
                                                 Keep Plan
                                             </button>
                                             <button
                                                 onClick={handleCancel}
                                                 disabled={!!processing}
-                                                className="text-[11px] uppercase tracking-[0.15em] font-mono text-[#F5F0E8] bg-red-700 hover:bg-red-600 px-4 py-2.5 transition-all duration-200 font-bold flex items-center gap-2"
+                                                style={{ padding: "8px 18px", background: T.down, border: `1px solid ${T.down}`, color: "#fff", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0, display: "flex", alignItems: "center", gap: 6, opacity: processing ? 0.6 : 1 }}
                                             >
-                                                {processing === 'cancel' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                                                {processing === 'cancel' ? 'Processing' : 'Confirm Cancellation'}
+                                                {processing === "cancel" && <RefreshCw size={12} className="animate-spin" />}
+                                                {processing === "cancel" ? "Processing…" : "Confirm Cancellation"}
                                             </button>
                                         </div>
                                     </div>
@@ -393,7 +407,6 @@ export default function BillingPage() {
                             </div>
                         )}
                     </AnimatePresence>
-
                 </div>
             </DashboardLayout>
         </>

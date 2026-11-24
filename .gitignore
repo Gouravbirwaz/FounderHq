@@ -45,4 +45,6 @@ huddle-feature/server/.env
 # Local Backups
 backup/
 backend-python/uploads/
+backend-python/vault_storage/
+vault_storage/
 backend-python/.env

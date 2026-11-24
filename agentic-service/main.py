@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.database import init_db
-from app.api import griller, health, ai_endpoints, admin, cold_email
+from app.api import griller, health, ai_endpoints, admin, cold_email, copilot
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,6 +45,7 @@ for prefix in ["/server/api/v1", "/api/v1"]:
     app.include_router(ai_endpoints.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)
     app.include_router(cold_email.router, prefix=prefix)
+    app.include_router(copilot.router, prefix=prefix)
 
 if __name__ == "__main__":
     import uvicorn

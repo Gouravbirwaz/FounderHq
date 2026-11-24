@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query, HTTPException
 from typing import List, Optional, Dict, Any
 from app.models.user import User
-from app.auth import get_current_user
+from app.auth import get_current_user, get_optional_user
 from sqlalchemy.orm import Session
 from app.database import get_sql_db
 import re
@@ -696,6 +696,12 @@ async def get_all_leads(
         } for l in leads
     ]
 
+@router.delete("/leads", response_model=Dict[str, Any])
+async def delete_all_leads(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db)
+):
+    from app.models.lead import Lead
     deleted = db.query(Lead).filter(Lead.user_id == str(current_user.id)).delete(synchronize_session=False)
     db.commit()
     try:
@@ -704,6 +710,137 @@ async def get_all_leads(
     except Exception as e:
         print(f"Failed to publish lead deletion event: {e}")
     return {"status": "success", "deleted_count": deleted}
+
+# ─── Apollo Lead Intelligence & Pull Endpoints ──────────────────────────────
+class ApolloPullRequest(BaseModel):
+    query: Optional[str] = ""
+    leads: List[Dict[str, Any]]
+
+@router.get("/apollo/search", response_model=Dict[str, Any])
+async def search_apollo_leads(
+    q: Optional[str] = "",
+    entity_type: Optional[str] = "all",
+    industry: Optional[str] = None,
+    location: Optional[str] = None,
+    size: Optional[str] = None,
+    stage: Optional[str] = None,
+    limit: Optional[int] = 20,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_sql_db)
+):
+    """
+    Search and pull prospect leads directly from the Apollo Database based on user query and filters.
+    Cross-checks with user's existing leads database to indicate which ones are already saved.
+    """
+    from app.services.apollo_service import ApolloService
+    from app.models.lead import Lead
+
+    leads = await ApolloService.query_apollo_leads(
+        query=q or "",
+        entity_type=entity_type or "all",
+        industry=industry if industry != "all" else None,
+        location=location if location != "all" else None,
+        size=size if size != "all" else None,
+        stage=stage if stage != "all" else None,
+        limit=limit or 20
+    )
+
+    user_phones = set()
+    user_emails = set()
+    if current_user:
+        user_leads = db.query(Lead).filter(Lead.user_id == str(current_user.id)).all()
+        user_phones = {l.phone.replace(" ", "").replace("-", "") for l in user_leads if l.phone}
+        user_emails = {l.email.lower() for l in user_leads if l.email}
+
+    enriched = []
+    for l in leads:
+        sanitized_p = l["phone"].replace(" ", "").replace("-", "")
+        already_saved = (sanitized_p in user_phones) or (l.get("email") and l["email"].lower() in user_emails)
+        enriched.append({
+            **l,
+            "already_saved": already_saved
+        })
+
+    return {
+        "status": "success",
+        "query": q or "",
+        "total": len(enriched),
+        "source": "apollo_io" if os.getenv("APOLLO_API_KEY") else "apollo_db",
+        "leads": enriched
+    }
+
+@router.post("/apollo/pull", response_model=Dict[str, Any])
+async def pull_apollo_leads_to_db(
+    payload: ApolloPullRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db)
+):
+    """
+    Pull and save selected Apollo leads directly into the user's primary database leads pool.
+    """
+    from app.models.lead import Lead
+
+    existing_leads = db.query(Lead).filter(Lead.user_id == str(current_user.id)).all()
+    existing_phones = {l.phone.replace(" ", "").replace("-", "") for l in existing_leads if l.phone}
+    existing_emails = {l.email.lower() for l in existing_leads if l.email}
+
+    inserted_leads = []
+    skipped_count = 0
+
+    for item in payload.leads:
+        phone = item.get("phone") or "+1 415 555 0100"
+        email = item.get("email")
+        sanitized_p = phone.replace(" ", "").replace("-", "")
+
+        # Deduplicate
+        if sanitized_p in existing_phones or (email and email.lower() in existing_emails):
+            skipped_count += 1
+            continue
+
+        raw_size = item.get("size", "10-50")
+        try:
+            team_size = int(re.sub(r'\D', '', str(raw_size).split("-")[0])) if re.sub(r'\D', '', str(raw_size)) else 25
+        except Exception:
+            team_size = 25
+
+        lead = Lead(
+            user_id=str(current_user.id),
+            name=item.get("name") or "Executive Lead",
+            phone=phone,
+            email=email,
+            company=item.get("company") or "Unknown Company",
+            details=item.get("details") or f"Pulled from Apollo DB based on query: '{payload.query}'",
+            industry=item.get("industry") or "Technology",
+            startup_stage=item.get("stage") or "Seed",
+            country=item.get("location") or "India",
+            website_url=item.get("website"),
+            team_size=team_size,
+        )
+        db.add(lead)
+        inserted_leads.append(lead)
+        existing_phones.add(sanitized_p)
+        if email:
+            existing_emails.add(email.lower())
+
+    db.commit()
+
+    # Trigger async queue event for vector embeddings
+    try:
+        from app.services.queue_publisher import publish_lead_created
+        for l in inserted_leads:
+            text_to_embed = " ".join(filter(None, [
+                l.name, l.company, l.industry, l.details
+            ]))
+            publish_lead_created(str(l.id), text_to_embed)
+    except Exception as e:
+        print(f"⚠️ Failed to publish pulled lead events: {e}")
+
+    return {
+        "status": "success",
+        "pulled_count": len(inserted_leads),
+        "skipped_count": skipped_count,
+        "message": f"Successfully pulled {len(inserted_leads)} leads from Apollo DB into your prospects pool."
+    }
 
 @router.delete("/leads/{lead_id}", response_model=Dict[str, Any])
 async def delete_single_lead(

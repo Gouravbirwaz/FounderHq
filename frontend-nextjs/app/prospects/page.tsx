@@ -6,10 +6,11 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import {
     Search, Building, Users, Download, Filter,
     RefreshCw, AlertCircle, UserCheck, Globe, ChevronDown, X,
-    Mail, Linkedin, Lock, CalendarDays
+    Mail, Linkedin, Lock, CalendarDays, UploadCloud, Plus, UserPlus,
+    FileText, Check, Loader2, Sparkles, Trash2, Database
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ToastProvider } from "@/components/ui/Toast";
+import { ToastProvider, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -177,6 +178,252 @@ export default function ProspectsPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
+    // Lead Ingestion State (Apollo, CSV & Manual)
+    const [showAddModal, setShowAddModal]       = useState(false);
+    const [modalTab, setModalTab]               = useState<"apollo" | "csv" | "single">("apollo");
+    const [isSubmitting, setIsSubmitting]       = useState(false);
+
+    // Apollo DB Pull State
+    const [apolloQuery, setApolloQuery]         = useState("");
+    const [apolloIndustry, setApolloIndustry]   = useState("all");
+    const [apolloLocation, setApolloLocation]   = useState("all");
+    const [apolloStage, setApolloStage]         = useState("all");
+    const [apolloResults, setApolloResults]     = useState<any[]>([]);
+    const [apolloLoading, setApolloLoading]     = useState(false);
+    const [apolloPulling, setApolloPulling]     = useState(false);
+    const [selectedApolloIds, setSelectedApolloIds] = useState<string[]>([]);
+
+    // Single lead manual input state
+    const [singleName, setSingleName]           = useState("");
+    const [singlePhone, setSinglePhone]         = useState("");
+    const [singleEmail, setSingleEmail]         = useState("");
+    const [singleCompany, setSingleCompany]     = useState("");
+    const [singleIndustry, setSingleIndustry]   = useState("");
+    const [singleLocation, setSingleLocation]   = useState("");
+    const [singleStage, setSingleStage]         = useState("");
+    const [singleSize, setSingleSize]           = useState("");
+    const [singleWebsite, setSingleWebsite]     = useState("");
+    const [singleDetails, setSingleDetails]     = useState("");
+
+    // CSV input state
+    const [csvFileName, setCsvFileName]         = useState("");
+    const [csvParsedRows, setCsvParsedRows]     = useState<any[]>([]);
+    const [csvError, setCsvError]               = useState<string | null>(null);
+    const [isDragging, setIsDragging]           = useState(false);
+
+    const parseCSVText = (text: string) => {
+        setCsvError("");
+        if (!text.trim()) {
+            setCsvError("The CSV file is empty.");
+            return;
+        }
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) {
+            setCsvError("CSV must contain at least a header row and one data row.");
+            return;
+        }
+
+        const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/^["']|["']$/g, ""));
+        const ni = headers.findIndex(h => h === "name" || h.includes("name") || h === "lead" || h === "prospect");
+        const pi = headers.findIndex(h => h === "phone" || h.includes("phone") || h === "mobile" || h === "contact");
+        const ei = headers.findIndex(h => h === "email" || h.includes("email") || h === "mail");
+        const ci = headers.findIndex(h => h.includes("company") || h.includes("organization") || h === "startup" || h === "firm");
+        const ii = headers.findIndex(h => h.includes("industry") || h.includes("sector") || h === "category");
+        const li = headers.findIndex(h => h.includes("location") || h.includes("city") || h.includes("country"));
+        const si = headers.findIndex(h => h.includes("stage") || h.includes("round") || h === "funding");
+        const tzi = headers.findIndex(h => h.includes("size") || h.includes("employees") || h.includes("headcount"));
+        const wi = headers.findIndex(h => h.includes("website") || h.includes("site") || h === "url");
+        const di = headers.findIndex(h => h.includes("detail") || h.includes("note") || h.includes("info") || h.includes("description") || h.includes("summary"));
+
+        if (ni === -1 || pi === -1) {
+            setCsvError("CSV must include 'name' and 'phone' columns (e.g. name, phone, company, email, industry, location, stage).");
+            return;
+        }
+
+        const payload: any[] = [];
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.trim().replace(/^["']|["']$/g, ""));
+            if (cols[ni] && cols[pi]) {
+                payload.push({
+                    name: cols[ni],
+                    phone: cols[pi],
+                    company: ci !== -1 && cols[ci] ? cols[ci] : "Unknown Company",
+                    email: ei !== -1 && cols[ei] ? cols[ei] : null,
+                    industry: ii !== -1 && cols[ii] ? cols[ii] : null,
+                    country: li !== -1 && cols[li] ? cols[li] : null,
+                    startup_stage: si !== -1 && cols[si] ? cols[si] : null,
+                    details: di !== -1 && cols[di] ? cols[di] : null,
+                    website_url: wi !== -1 && cols[wi] ? cols[wi] : null,
+                    team_size: tzi !== -1 && cols[tzi] ? parseInt(cols[tzi].replace(/\D/g, "")) || null : null,
+                });
+            }
+        }
+
+        if (payload.length === 0) {
+            setCsvError("No valid rows found with both 'name' and 'phone' populated.");
+            return;
+        }
+
+        setCsvParsedRows(payload);
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setCsvFileName(file.name);
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const text = evt.target?.result as string;
+            parseCSVText(text);
+        };
+        reader.readAsText(file);
+    };
+
+    const handleUploadCsv = async () => {
+        if (!csvParsedRows.length) return;
+        setIsSubmitting(true);
+        try {
+            await apiFetch("/prospects/leads/bulk", {
+                method: "POST",
+                body: JSON.stringify({ leads: csvParsedRows })
+            });
+            toast("success", "Leads Imported", `${csvParsedRows.length} prospects successfully added.`);
+            setShowAddModal(false);
+            setCsvParsedRows([]);
+            setCsvFileName("");
+            setCsvError("");
+            await handleSearch(false);
+        } catch (err: any) {
+            toast("error", "Import Failed", err.message || "Failed to import leads from CSV.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleAddSingleLead = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!singleName.trim() || !singlePhone.trim()) {
+            toast("error", "Required Fields", "Name and Phone are required.");
+            return;
+        }
+        setIsSubmitting(true);
+        try {
+            await apiFetch("/prospects/leads", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: singleName.trim(),
+                    phone: singlePhone.trim(),
+                    company: singleCompany.trim() || "Unknown Company",
+                    email: singleEmail.trim() || null,
+                    industry: singleIndustry.trim() || null,
+                    country: singleLocation.trim() || null,
+                    startup_stage: singleStage.trim() || null,
+                    details: singleDetails.trim() || null,
+                    website_url: singleWebsite.trim() || null,
+                    team_size: singleSize.trim() ? parseInt(singleSize.replace(/\D/g, "")) || null : null,
+                })
+            });
+            toast("success", "Lead Saved", `${singleName} successfully added to prospects.`);
+            setShowAddModal(false);
+            setSingleName("");
+            setSinglePhone("");
+            setSingleEmail("");
+            setSingleCompany("");
+            setSingleIndustry("");
+            setSingleLocation("");
+            setSingleStage("");
+            setSingleSize("");
+            setSingleWebsite("");
+            setSingleDetails("");
+            await handleSearch(false);
+        } catch (err: any) {
+            toast("error", "Save Failed", err.message || "Failed to save prospect lead.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const downloadSampleCSV = () => {
+        const headers = "name,phone,company,email,industry,location,stage,size,website,details\n";
+        const sample1 = "Arjun Patel,+91 98765 43210,ZetaTech AI,arjun@zetatech.ai,AI & DeepTech,Bengaluru,Seed,15,https://zetatech.ai,Building Indic language LLMs\n";
+        const sample2 = "Priya Rao,+91 91234 56789,Kavach Health,priya@kavach.io,HealthTech,Hyderabad,Pre-Seed,8,https://kavach.io,Digital healthcare diagnostics platform\n";
+        const blob = new Blob([headers + sample1 + sample2], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "founderhq_sample_leads.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    };
+
+    // ── Apollo DB Pull Handlers ───────────────────────────────────────────────
+    const handleSearchApollo = async (customQ?: string) => {
+        const queryToSearch = customQ !== undefined ? customQ : apolloQuery;
+        setApolloLoading(true);
+        try {
+            const params = new URLSearchParams();
+            if (queryToSearch) params.append("q", queryToSearch);
+            if (apolloIndustry !== "all") params.append("industry", apolloIndustry);
+            if (apolloLocation !== "all") params.append("location", apolloLocation);
+            if (apolloStage !== "all") params.append("stage", apolloStage);
+            params.append("limit", "25");
+
+            const res = await apiFetch(`/prospects/apollo/search?${params.toString()}`);
+            const fetchedLeads = res.leads || [];
+            setApolloResults(fetchedLeads);
+            // Pre-select all leads that are not already saved
+            setSelectedApolloIds(fetchedLeads.filter((l: any) => !l.already_saved).map((l: any) => l.id));
+        } catch (err: any) {
+            toast("error", "Apollo Search Failed", err.message || "Failed to search Apollo database.");
+        } finally {
+            setApolloLoading(false);
+        }
+    };
+
+    const handlePullApolloLeads = async () => {
+        if (!selectedApolloIds.length) {
+            toast("error", "No Selection", "Please select at least one Apollo lead to pull.");
+            return;
+        }
+        setApolloPulling(true);
+        try {
+            const leadsToPull = apolloResults.filter((l: any) => selectedApolloIds.includes(l.id));
+            const res = await apiFetch("/prospects/apollo/pull", {
+                method: "POST",
+                body: JSON.stringify({
+                    query: apolloQuery || query || "Apollo Search",
+                    leads: leadsToPull
+                })
+            });
+            toast("success", "Leads Pulled from Apollo", res.message || `${res.pulled_count} leads successfully saved into your prospects pool.`);
+            setShowAddModal(false);
+            setApolloResults([]);
+            setSelectedApolloIds([]);
+            await handleSearch(false);
+        } catch (err: any) {
+            toast("error", "Pull Failed", err.message || "Failed to pull leads from Apollo.");
+        } finally {
+            setApolloPulling(false);
+        }
+    };
+
+    const toggleSelectApolloLead = (id: string) => {
+        setSelectedApolloIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    };
+
+    const toggleSelectAllApollo = () => {
+        const selectable = apolloResults.filter((l: any) => !l.already_saved).map((l: any) => l.id);
+        const allSelected = selectable.length > 0 && selectable.every(id => selectedApolloIds.includes(id));
+        if (allSelected) {
+            setSelectedApolloIds([]);
+        } else {
+            setSelectedApolloIds(selectable);
+        }
+    };
+
     const toggleSelect = (id: string) => {
         setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
     };
@@ -284,34 +531,115 @@ export default function ProspectsPage() {
             {/* DM Mono font — same as MarketPage */}
             <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');`}</style>
 
-            <div style={{ maxWidth: 1600, margin: "0 auto", padding: "28px 24px 80px", display: "flex", gap: 24 }}>
+            <div style={{ maxWidth: 1600, margin: "0 auto", padding: "28px 24px 80px", display: "flex", flexDirection: "column", gap: 20 }}>
 
-                {/* ── Left Sidebar: Apollo.io Filters ── */}
-                <div style={{ width: 280, flexShrink: 0, borderRight: borderLine, paddingRight: 24, display: "flex", flexDirection: "column", gap: 24 }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 14 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <Filter size={14} style={{ color: T.gold }} />
-                            <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", color: T.text, textTransform: "uppercase" }}>Search Filters</span>
-                        </div>
-                        <button onClick={() => { setSelectedIndustry("all"); setSelectedLocation("all"); setSelectedSize("all"); setSelectedStage("all"); setSelectedEntityType("all"); }}
-                            style={{ background: "transparent", border: "none", fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#C46A6A", cursor: "pointer" }}>
-                            Clear
+                {/* Page Title & Statistics */}
+                <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 12, borderBottom: borderLine, paddingBottom: 16 }}>
+                    <div>
+                        <p style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 6 }}>
+                            FOUNDERHQ · PROSPECTS
+                        </p>
+                        <h1 style={{ fontSize: 22, fontWeight: 600, color: T.text, margin: 0, letterSpacing: "-0.02em" }}>
+                            Lead Search Engine
+                        </h1>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, letterSpacing: "0.1em" }}>
+                            {sortedResults.length} leads found
+                        </span>
+                        <button onClick={exportCSV} disabled={!sortedResults.length}
+                            style={{
+                                display: "flex", alignItems: "center", gap: 7,
+                                padding: "7px 16px", background: "transparent",
+                                border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                fontFamily: T.mono, fontSize: 9, fontWeight: 600,
+                                letterSpacing: "0.12em", textTransform: "uppercase",
+                                cursor: sortedResults.length ? "pointer" : "not-allowed",
+                                opacity: sortedResults.length ? 1 : 0.35, transition: "all 0.15s",
+                            }}
+                            onMouseEnter={e => { if (sortedResults.length) (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+                        >
+                            <Download size={11} />
+                            Export CSV
+                        </button>
+                        <button
+                            onClick={() => {
+                                setApolloQuery(query);
+                                setShowAddModal(true);
+                                setModalTab("apollo");
+                                if (query) handleSearchApollo(query);
+                            }}
+                            style={{
+                                display: "flex", alignItems: "center", gap: 7,
+                                padding: "7px 16px", background: "transparent",
+                                border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                fontFamily: T.mono, fontSize: 9, fontWeight: 600,
+                                letterSpacing: "0.12em", textTransform: "uppercase",
+                                cursor: "pointer", transition: "all 0.15s",
+                            }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+                        >
+                            <Sparkles size={11} />
+                            Pull from Apollo DB
+                        </button>
+                        <button
+                            onClick={() => {
+                                setShowAddModal(true);
+                                setModalTab("csv");
+                                setCsvError(null);
+                            }}
+                            style={{
+                                display: "flex", alignItems: "center", gap: 7,
+                                padding: "7px 16px", background: T.gold,
+                                border: `1px solid ${T.gold}`, color: "#000",
+                                fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                letterSpacing: "0.12em", textTransform: "uppercase",
+                                cursor: "pointer", transition: "all 0.15s",
+                            }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.opacity = "0.9"; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.opacity = "1"; }}
+                        >
+                            <Plus size={12} strokeWidth={2.5} />
+                            Add Leads
                         </button>
                     </div>
+                </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                {/* ── Top Filters Bar: Apollo.io & Custom Filters (Horizontal Above Table) ── */}
+                <div style={{ border: borderLine, background: T.card, padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 10 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <Filter size={14} style={{ color: T.gold }} />
+                            <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", color: T.text, textTransform: "uppercase" }}>Search & Segmentation Filters</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                            {(selectedIndustry !== "all" || selectedLocation !== "all" || selectedSize !== "all" || selectedStage !== "all" || selectedEntityType !== "all") && (
+                                <span style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, letterSpacing: "0.08em" }}>
+                                    ● Filters active
+                                </span>
+                            )}
+                            <button onClick={() => { setSelectedIndustry("all"); setSelectedLocation("all"); setSelectedSize("all"); setSelectedStage("all"); setSelectedEntityType("all"); }}
+                                style={{ background: "transparent", border: "none", fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#C46A6A", cursor: "pointer" }}>
+                                Clear All
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, alignItems: "flex-end" }}>
                         {/* Entity Type / Segment */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
                                 Segment / Type
                             </span>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                            <div style={{ display: "flex", gap: 12, height: 32, alignItems: "center" }}>
                                 {([
-                                    { value: "all", label: "All Prospects" },
+                                    { value: "all", label: "All" },
                                     { value: "people", label: "Individuals" },
                                     { value: "organization", label: "Companies" }
                                 ] as const).map(opt => (
-                                    <label key={opt.value} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: T.mono, fontSize: 10, color: selectedEntityType === opt.value ? T.text : T.textMuted, cursor: "pointer", userSelect: "none" }}>
+                                    <label key={opt.value} style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 10, color: selectedEntityType === opt.value ? T.text : T.textMuted, cursor: "pointer", userSelect: "none" }}>
                                         <input type="radio" name="entity_type" checked={selectedEntityType === opt.value} onChange={() => handleEntityTypeChange(opt.value)} style={{ accentColor: T.gold }} />
                                         {opt.label}
                                     </label>
@@ -337,41 +665,8 @@ export default function ProspectsPage() {
                     </div>
                 </div>
 
-                {/* ── Right Panel: Search & Results Table ── */}
-                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
-
-                    {/* Page Title & Statistics */}
-                    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 12, borderBottom: borderLine, paddingBottom: 16 }}>
-                        <div>
-                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 6 }}>
-                                FOUNDERHQ · PROSPECTS
-                            </p>
-                            <h1 style={{ fontSize: 22, fontWeight: 600, color: T.text, margin: 0, letterSpacing: "-0.02em" }}>
-                                Lead Search Engine
-                            </h1>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                            <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, letterSpacing: "0.1em" }}>
-                                {sortedResults.length} leads found
-                            </span>
-                            <button onClick={exportCSV} disabled={!sortedResults.length}
-                                style={{
-                                    display: "flex", alignItems: "center", gap: 7,
-                                    padding: "7px 16px", background: "transparent",
-                                    border: `1px solid ${T.goldBorder}`, color: T.gold,
-                                    fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                    letterSpacing: "0.12em", textTransform: "uppercase",
-                                    cursor: sortedResults.length ? "pointer" : "not-allowed",
-                                    opacity: sortedResults.length ? 1 : 0.35, transition: "all 0.15s",
-                                }}
-                                onMouseEnter={e => { if (sortedResults.length) (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-                            >
-                                <Download size={11} />
-                                Export CSV
-                            </button>
-                        </div>
-                    </div>
+                {/* ── Main Panel: Search & Results Table ── */}
+                <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
 
                     {/* Search Controllers */}
                     <div style={{ border: borderLine, padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -435,6 +730,29 @@ export default function ProspectsPage() {
                                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                             >
                                 Search
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setApolloQuery(query);
+                                    setShowAddModal(true);
+                                    setModalTab("apollo");
+                                    if (query) handleSearchApollo(query);
+                                }}
+                                style={{
+                                    padding: "9px 16px", background: "transparent",
+                                    border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                    fontFamily: T.mono, fontSize: 9, fontWeight: 600,
+                                    letterSpacing: "0.12em", textTransform: "uppercase",
+                                    cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
+                                    transition: "all 0.15s",
+                                }}
+                                title="Pull matching leads directly from Apollo DB based on user query"
+                                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+                            >
+                                <Sparkles size={11} />
+                                Pull Apollo
                             </button>
                             <button onClick={() => handleSearch(true)} disabled={loading}
                                 style={{
@@ -518,11 +836,48 @@ export default function ProspectsPage() {
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 0", border: borderLine, gap: 12 }}>
                             <Building size={22} style={{ color: T.textDim }} />
                             <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: T.textMuted, letterSpacing: "0.1em", textTransform: "uppercase", margin: 0 }}>
-                                No prospects found
+                                No prospects found in local database
                             </p>
-                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textAlign: "center", maxWidth: 380, lineHeight: 1.7, margin: 0 }}>
-                                Modify sidebar filters or enter a natural language search query to locate active prospects.
+                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textAlign: "center", maxWidth: 420, lineHeight: 1.7, margin: 0 }}>
+                                {query ? `No local prospects match "${query}". Pull verified B2B leads matching this query directly from the Apollo DB.` : "Modify sidebar filters or pull fresh leads matching your target criteria directly from Apollo DB."}
                             </p>
+                            <div style={{ display: "flex", gap: 10, marginTop: 6, flexWrap: "wrap", justifyContent: "center" }}>
+                                <button
+                                    onClick={() => {
+                                        setApolloQuery(query);
+                                        setShowAddModal(true);
+                                        setModalTab("apollo");
+                                        if (query) handleSearchApollo(query);
+                                    }}
+                                    style={{
+                                        display: "flex", alignItems: "center", gap: 7,
+                                        padding: "8px 18px", background: T.gold,
+                                        border: `1px solid ${T.gold}`, color: "#000",
+                                        fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                        letterSpacing: "0.12em", textTransform: "uppercase",
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    <Sparkles size={11} /> Pull from Apollo DB
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        setShowAddModal(true);
+                                        setModalTab("csv");
+                                        setCsvError(null);
+                                    }}
+                                    style={{
+                                        display: "flex", alignItems: "center", gap: 7,
+                                        padding: "8px 18px", background: T.goldMuted,
+                                        border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                        fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                        letterSpacing: "0.12em", textTransform: "uppercase",
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    <Plus size={11} /> Add Manually / CSV
+                                </button>
+                            </div>
                         </div>
                     )}
 
@@ -727,6 +1082,779 @@ export default function ProspectsPage() {
                     )}
                 </div>
             </div>
+
+            {/* ── Add Leads Modal (CSV & Manual Entry) ── */}
+            <AnimatePresence>
+                {showAddModal && (
+                    <>
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => !isSubmitting && setShowAddModal(false)}
+                            style={{
+                                position: "fixed", inset: 0,
+                                background: "rgba(0,0,0,0.85)", backdropFilter: "blur(6px)",
+                                zIndex: 100
+                            }}
+                        />
+                        <div style={{
+                            position: "fixed", inset: 0,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            padding: 16, zIndex: 101, pointerEvents: "none"
+                        }}>
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                                transition={{ duration: 0.18, ease: "easeOut" }}
+                                style={{
+                                    pointerEvents: "auto",
+                                    width: "100%", maxWidth: 760, maxHeight: "90vh",
+                                    display: "flex", flexDirection: "column",
+                                    background: "var(--card-bg)",
+                                    border: `1px solid ${T.goldBorder}`,
+                                    boxShadow: "0 20px 50px rgba(0,0,0,0.8)"
+                                }}
+                            >
+                                {/* Modal Header */}
+                                <div style={{
+                                    padding: "18px 24px", borderBottom: borderLine,
+                                    display: "flex", alignItems: "center", justifyContent: "space-between"
+                                }}>
+                                    <div>
+                                        <p style={{ fontFamily: T.mono, fontSize: 8, color: T.gold, letterSpacing: "0.18em", textTransform: "uppercase", margin: "0 0 4px" }}>
+                                            DATA INGESTION ENGINE
+                                        </p>
+                                        <h2 style={{ fontSize: 16, fontWeight: 600, color: T.text, margin: 0, letterSpacing: "-0.01em" }}>
+                                            Add Prospect Leads
+                                        </h2>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={isSubmitting}
+                                        onClick={() => setShowAddModal(false)}
+                                        style={{
+                                            background: "transparent", border: "none",
+                                            color: T.textDim, cursor: "pointer", padding: 4,
+                                            display: "flex", alignItems: "center", justifyContent: "center"
+                                        }}
+                                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = T.text; }}
+                                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = T.textDim; }}
+                                    >
+                                        <X size={16} />
+                                    </button>
+                                </div>
+
+                                {/* Tab Toggle */}
+                                <div style={{
+                                    display: "flex", borderBottom: borderLine,
+                                    padding: "0 24px", background: "rgba(0,0,0,0.2)"
+                                }}>
+                                    {[
+                                        { id: "apollo", label: "Pull from Apollo DB", icon: Sparkles },
+                                        { id: "csv", label: "Bulk CSV Upload", icon: UploadCloud },
+                                        { id: "single", label: "Single Lead Manual Entry", icon: UserPlus },
+                                    ].map(tab => {
+                                        const Icon = tab.icon;
+                                        const active = modalTab === tab.id;
+                                        return (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                onClick={() => setModalTab(tab.id as any)}
+                                                style={{
+                                                    display: "flex", alignItems: "center", gap: 8,
+                                                    padding: "12px 16px", background: "transparent", border: "none",
+                                                    borderBottom: active ? `2px solid ${T.gold}` : "2px solid transparent",
+                                                    marginBottom: -1, cursor: "pointer",
+                                                    fontFamily: T.mono, fontSize: 10, fontWeight: active ? 600 : 500,
+                                                    color: active ? T.gold : T.textDim,
+                                                    transition: "all 0.15s"
+                                                }}
+                                            >
+                                                <Icon size={13} />
+                                                {tab.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Scrollable Modal Content */}
+                                <div style={{ padding: 24, overflowY: "auto", flex: 1 }}>
+                                    {modalTab === "apollo" ? (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                                            {/* Search Bar for Apollo */}
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "14px 16px", border: borderLine, background: "rgba(0,0,0,0.25)" }}>
+                                                <div style={{ display: "flex", gap: 8 }}>
+                                                    <div style={{ flex: 1, position: "relative" }}>
+                                                        <Search size={13} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textDim, pointerEvents: "none" }} />
+                                                        <input
+                                                            type="text"
+                                                            value={apolloQuery}
+                                                            onChange={e => setApolloQuery(e.target.value)}
+                                                            onKeyDown={e => e.key === "Enter" && handleSearchApollo()}
+                                                            placeholder="Search Apollo DB (e.g. Fintech founders in Bangalore, Series A SaaS, AI CTOs)..."
+                                                            style={{
+                                                                width: "100%", paddingLeft: 34, paddingRight: 12, paddingTop: 8, paddingBottom: 8,
+                                                                background: "transparent", border: borderLine,
+                                                                fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none"
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSearchApollo()}
+                                                        disabled={apolloLoading}
+                                                        style={{
+                                                            padding: "8px 18px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                            color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                                            letterSpacing: "0.1em", textTransform: "uppercase", cursor: apolloLoading ? "not-allowed" : "pointer",
+                                                            display: "flex", alignItems: "center", gap: 6
+                                                        }}
+                                                    >
+                                                        {apolloLoading ? <Loader2 size={11} className="animate-spin" /> : <Search size={11} />}
+                                                        {apolloLoading ? "Searching..." : "Search Apollo"}
+                                                    </button>
+                                                </div>
+
+                                                {/* Filter Row */}
+                                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                                                    <div>
+                                                        <select
+                                                            value={apolloIndustry}
+                                                            onChange={e => setApolloIndustry(e.target.value)}
+                                                            style={{
+                                                                width: "100%", padding: "6px 8px", background: "var(--card-bg)",
+                                                                border: borderLine, color: apolloIndustry === "all" ? T.textDim : T.text,
+                                                                fontFamily: T.mono, fontSize: 9, outline: "none"
+                                                            }}
+                                                        >
+                                                            <option value="all">All Industries</option>
+                                                            <option value="AI & DeepTech">AI & DeepTech</option>
+                                                            <option value="SaaS">SaaS & DevTools</option>
+                                                            <option value="FinTech">FinTech</option>
+                                                            <option value="HealthTech">HealthTech</option>
+                                                            <option value="CyberSecurity">CyberSecurity</option>
+                                                            <option value="CleanTech">CleanTech</option>
+                                                            <option value="E-commerce">E-commerce</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <select
+                                                            value={apolloLocation}
+                                                            onChange={e => setApolloLocation(e.target.value)}
+                                                            style={{
+                                                                width: "100%", padding: "6px 8px", background: "var(--card-bg)",
+                                                                border: borderLine, color: apolloLocation === "all" ? T.textDim : T.text,
+                                                                fontFamily: T.mono, fontSize: 9, outline: "none"
+                                                            }}
+                                                        >
+                                                            <option value="all">All Locations</option>
+                                                            <option value="Bengaluru, India">Bengaluru, India</option>
+                                                            <option value="Mumbai, India">Mumbai, India</option>
+                                                            <option value="Gurugram, India">Gurugram / Delhi, India</option>
+                                                            <option value="San Francisco, USA">San Francisco, USA</option>
+                                                            <option value="London, UK">London, UK</option>
+                                                            <option value="New York, USA">New York, USA</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <select
+                                                            value={apolloStage}
+                                                            onChange={e => setApolloStage(e.target.value)}
+                                                            style={{
+                                                                width: "100%", padding: "6px 8px", background: "var(--card-bg)",
+                                                                border: borderLine, color: apolloStage === "all" ? T.textDim : T.text,
+                                                                fontFamily: T.mono, fontSize: 9, outline: "none"
+                                                            }}
+                                                        >
+                                                            <option value="all">All Stages</option>
+                                                            <option value="Pre-Seed">Pre-Seed</option>
+                                                            <option value="Seed">Seed</option>
+                                                            <option value="Series A">Series A</option>
+                                                            <option value="Series B">Series B+</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Results Section */}
+                                            {apolloResults.length > 0 ? (
+                                                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 2px" }}>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                            <span style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, fontWeight: 600 }}>
+                                                                {apolloResults.length} leads found in Apollo DB
+                                                            </span>
+                                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>
+                                                                ({selectedApolloIds.length} selected for pull)
+                                                            </span>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={toggleSelectAllApollo}
+                                                            style={{
+                                                                background: "transparent", border: "none",
+                                                                color: T.textDim, fontFamily: T.mono, fontSize: 8,
+                                                                cursor: "pointer", textDecoration: "underline"
+                                                            }}
+                                                        >
+                                                            Toggle Select All
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Scrollable list of Apollo Leads */}
+                                                    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 320, overflowY: "auto", paddingRight: 4 }}>
+                                                        {apolloResults.map((lead: any) => {
+                                                            const isSelected = selectedApolloIds.includes(lead.id);
+                                                            const isSaved = lead.already_saved;
+                                                            return (
+                                                                <div
+                                                                    key={lead.id}
+                                                                    onClick={() => !isSaved && toggleSelectApolloLead(lead.id)}
+                                                                    style={{
+                                                                        padding: "10px 14px", border: borderLine,
+                                                                        background: isSaved ? "rgba(255,255,255,0.01)" : isSelected ? T.goldMuted : "rgba(0,0,0,0.2)",
+                                                                        cursor: isSaved ? "default" : "pointer",
+                                                                        display: "flex", gap: 12, alignItems: "flex-start",
+                                                                        transition: "all 0.12s"
+                                                                    }}
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={isSelected || isSaved}
+                                                                        disabled={isSaved}
+                                                                        onChange={() => !isSaved && toggleSelectApolloLead(lead.id)}
+                                                                        style={{ accentColor: T.gold, cursor: isSaved ? "default" : "pointer", marginTop: 3 }}
+                                                                    />
+                                                                    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                                                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+                                                                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                                                <span style={{ fontSize: 11, fontWeight: 600, color: T.text }}>
+                                                                                    {lead.name}
+                                                                                </span>
+                                                                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>
+                                                                                    · {lead.title}
+                                                                                </span>
+                                                                            </div>
+                                                                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                                                                {isSaved ? (
+                                                                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, padding: "1px 6px", border: `1px solid ${T.up}40` }}>
+                                                                                        ✓ In Prospects
+                                                                                    </span>
+                                                                                ) : (
+                                                                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.gold, background: T.goldMuted, padding: "1px 6px", border: `1px solid ${T.goldBorder}` }}>
+                                                                                        {lead.lead_score}% Match
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 9, fontFamily: T.mono, color: T.textMuted }}>
+                                                                            <span style={{ color: T.text, fontWeight: 500 }}>{lead.company}</span>
+                                                                            <span>·</span>
+                                                                            <span>{lead.industry}</span>
+                                                                            <span>·</span>
+                                                                            <span>{lead.location}</span>
+                                                                            <span>·</span>
+                                                                            <span style={{ color: T.gold }}>{lead.stage}</span>
+                                                                            <span>·</span>
+                                                                            <span>{lead.size} emp</span>
+                                                                        </div>
+
+                                                                        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2, fontSize: 8, fontFamily: T.mono, color: T.textDim }}>
+                                                                            <span>📞 {lead.phone}</span>
+                                                                            <span>✉️ {lead.email}</span>
+                                                                        </div>
+
+                                                                        <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: "2px 0 0", lineHeight: 1.4 }}>
+                                                                            {lead.details}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    {/* Pull Action Footer */}
+                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: borderLine, paddingTop: 12, marginTop: 4 }}>
+                                                        <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
+                                                            {selectedApolloIds.length} lead(s) queued to pull
+                                                        </span>
+                                                        <div style={{ display: "flex", gap: 10 }}>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setShowAddModal(false)}
+                                                                style={{
+                                                                    padding: "7px 16px", background: "transparent", border: borderLine,
+                                                                    color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
+                                                                    letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
+                                                                }}
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                disabled={apolloPulling || selectedApolloIds.length === 0}
+                                                                onClick={handlePullApolloLeads}
+                                                                style={{
+                                                                    display: "flex", alignItems: "center", gap: 7,
+                                                                    padding: "7px 20px", background: selectedApolloIds.length ? T.gold : "transparent",
+                                                                    border: `1px solid ${selectedApolloIds.length ? T.gold : T.border}`,
+                                                                    color: selectedApolloIds.length ? "#000" : T.textDim,
+                                                                    fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                                                    letterSpacing: "0.12em", textTransform: "uppercase",
+                                                                    cursor: apolloPulling || selectedApolloIds.length === 0 ? "not-allowed" : "pointer"
+                                                                }}
+                                                            >
+                                                                {apolloPulling ? <Loader2 size={11} className="animate-spin" /> : <Database size={11} />}
+                                                                {apolloPulling ? "Pulling..." : `Pull ${selectedApolloIds.length || ""} Leads into Pool`}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "36px 16px", gap: 10, textAlign: "center" }}>
+                                                    <Sparkles size={24} style={{ color: T.gold }} />
+                                                    <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: T.text, margin: 0 }}>
+                                                        Pull Verified B2B Leads from Apollo DB
+                                                    </p>
+                                                    <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, maxWidth: 440, lineHeight: 1.6, margin: 0 }}>
+                                                        Enter a target query, role, industry, or region above to pull high-intent decision makers, emails, and phone numbers directly into your prospects database.
+                                                    </p>
+                                                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
+                                                        {[
+                                                            "AI & DeepTech in Bengaluru",
+                                                            "FinTech Series A in Mumbai",
+                                                            "B2B SaaS in San Francisco",
+                                                            "HealthTech founders",
+                                                            "CleanTech startups in India"
+                                                        ].map(sample => (
+                                                            <button
+                                                                key={sample}
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setApolloQuery(sample);
+                                                                    handleSearchApollo(sample);
+                                                                }}
+                                                                style={{
+                                                                    padding: "4px 10px", background: "transparent",
+                                                                    border: borderLine, color: T.textMuted,
+                                                                    fontFamily: T.mono, fontSize: 8, cursor: "pointer"
+                                                                }}
+                                                                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.gold; (e.currentTarget as HTMLButtonElement).style.color = T.gold; }}
+                                                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; (e.currentTarget as HTMLButtonElement).style.color = T.textMuted; }}
+                                                            >
+                                                                + {sample}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : modalTab === "csv" ? (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                                            {/* Top info and Template download */}
+                                            <div style={{
+                                                display: "flex", alignItems: "center", justifyContent: "space-between",
+                                                padding: "10px 14px", border: borderLine, background: "rgba(255,255,255,0.02)"
+                                            }}>
+                                                <div>
+                                                    <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, margin: 0 }}>
+                                                        Upload a standard CSV of leads to batch-import into your prospects directory.
+                                                    </p>
+                                                    <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: "2px 0 0" }}>
+                                                        Required columns: <strong style={{ color: T.gold }}>name</strong>, <strong style={{ color: T.gold }}>phone</strong>
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={downloadSampleCSV}
+                                                    style={{
+                                                        display: "flex", alignItems: "center", gap: 6,
+                                                        padding: "5px 10px", background: "transparent",
+                                                        border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                                        fontFamily: T.mono, fontSize: 8, fontWeight: 600,
+                                                        letterSpacing: "0.08em", textTransform: "uppercase",
+                                                        cursor: "pointer", whiteSpace: "nowrap"
+                                                    }}
+                                                    onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; }}
+                                                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+                                                >
+                                                    <Download size={10} />
+                                                    Sample CSV
+                                                </button>
+                                            </div>
+
+                                            {/* Dropzone */}
+                                            <div
+                                                onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
+                                                onDragLeave={() => setIsDragging(false)}
+                                                onDrop={e => {
+                                                    e.preventDefault();
+                                                    setIsDragging(false);
+                                                    const file = e.dataTransfer.files?.[0];
+                                                    if (file) {
+                                                        setCsvFileName(file.name);
+                                                        const reader = new FileReader();
+                                                        reader.onload = evt => parseCSVText(evt.target?.result as string);
+                                                        reader.readAsText(file);
+                                                    }
+                                                }}
+                                                style={{
+                                                    border: `1px dashed ${isDragging ? T.gold : csvFileName ? T.up : T.border}`,
+                                                    background: isDragging ? T.goldMuted : csvFileName ? T.upBg : "transparent",
+                                                    padding: "28px 20px", textAlign: "center", cursor: "pointer",
+                                                    position: "relative", transition: "all 0.15s"
+                                                }}
+                                            >
+                                                <input
+                                                    type="file"
+                                                    accept=".csv"
+                                                    onChange={handleFileChange}
+                                                    style={{
+                                                        position: "absolute", inset: 0, opacity: 0,
+                                                        cursor: "pointer", width: "100%", height: "100%"
+                                                    }}
+                                                />
+                                                <UploadCloud size={24} style={{ margin: "0 auto 8px", color: isDragging ? T.gold : csvFileName ? T.up : T.textDim }} />
+                                                <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: csvFileName ? T.up : T.text, margin: "0 0 4px" }}>
+                                                    {csvFileName ? `Selected: ${csvFileName}` : "Click or drag & drop CSV file"}
+                                                </p>
+                                                <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: 0 }}>
+                                                    Supported headers: name, phone, company, email, industry, location, stage, size, website, details
+                                                </p>
+                                            </div>
+
+                                            {/* CSV Error */}
+                                            {csvError && (
+                                                <div style={{
+                                                    display: "flex", alignItems: "center", gap: 8,
+                                                    padding: "8px 12px", border: "1px solid #C46A6A40",
+                                                    background: "rgba(196,106,106,0.06)", color: "#C46A6A"
+                                                }}>
+                                                    <AlertCircle size={12} style={{ flexShrink: 0 }} />
+                                                    <span style={{ fontFamily: T.mono, fontSize: 9 }}>{csvError}</span>
+                                                </div>
+                                            )}
+
+                                            {/* Parsed Rows Preview */}
+                                            {csvParsedRows.length > 0 && (
+                                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                                        <span style={{ fontFamily: T.mono, fontSize: 9, color: T.up, fontWeight: 600, letterSpacing: "0.06em" }}>
+                                                            ✓ {csvParsedRows.length} valid lead(s) ready to import
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setCsvParsedRows([]);
+                                                                setCsvFileName("");
+                                                            }}
+                                                            style={{
+                                                                background: "transparent", border: "none",
+                                                                color: T.textDim, fontFamily: T.mono, fontSize: 8,
+                                                                cursor: "pointer", textDecoration: "underline"
+                                                            }}
+                                                        >
+                                                            Clear file
+                                                        </button>
+                                                    </div>
+                                                    <div style={{
+                                                        maxHeight: 160, overflowY: "auto",
+                                                        border: borderLine, background: "rgba(0,0,0,0.3)"
+                                                    }}>
+                                                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 9, fontFamily: T.mono }}>
+                                                            <thead>
+                                                                <tr style={{ borderBottom: borderLine, color: T.textDim }}>
+                                                                    <th style={{ padding: "6px 10px", textAlign: "left" }}>Name</th>
+                                                                    <th style={{ padding: "6px 10px", textAlign: "left" }}>Phone</th>
+                                                                    <th style={{ padding: "6px 10px", textAlign: "left" }}>Company</th>
+                                                                    <th style={{ padding: "6px 10px", textAlign: "left" }}>Email</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {csvParsedRows.slice(0, 5).map((row, idx) => (
+                                                                    <tr key={idx} style={{ borderBottom: "1px solid var(--border-default)" }}>
+                                                                        <td style={{ padding: "6px 10px", color: T.text }}>{row.name}</td>
+                                                                        <td style={{ padding: "6px 10px", color: T.textMuted }}>{row.phone}</td>
+                                                                        <td style={{ padding: "6px 10px", color: T.textMuted }}>{row.company || "—"}</td>
+                                                                        <td style={{ padding: "6px 10px", color: T.textDim }}>{row.email || "—"}</td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    {csvParsedRows.length > 5 && (
+                                                        <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textAlign: "right" }}>
+                                                            + {csvParsedRows.length - 5} more rows...
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {/* Action Buttons */}
+                                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowAddModal(false)}
+                                                    disabled={isSubmitting}
+                                                    style={{
+                                                        padding: "7px 16px", background: "transparent",
+                                                        border: borderLine, color: T.textMuted,
+                                                        fontFamily: T.mono, fontSize: 9, fontWeight: 600,
+                                                        letterSpacing: "0.1em", textTransform: "uppercase",
+                                                        cursor: isSubmitting ? "not-allowed" : "pointer"
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleUploadCsv}
+                                                    disabled={isSubmitting || csvParsedRows.length === 0}
+                                                    style={{
+                                                        display: "flex", alignItems: "center", gap: 7,
+                                                        padding: "7px 20px", background: csvParsedRows.length ? T.gold : "transparent",
+                                                        border: `1px solid ${csvParsedRows.length ? T.gold : T.border}`,
+                                                        color: csvParsedRows.length ? "#000" : T.textDim,
+                                                        fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                                        letterSpacing: "0.12em", textTransform: "uppercase",
+                                                        cursor: isSubmitting || csvParsedRows.length === 0 ? "not-allowed" : "pointer",
+                                                        opacity: isSubmitting ? 0.6 : 1
+                                                    }}
+                                                >
+                                                    {isSubmitting ? <Loader2 size={11} className="animate-spin" /> : <UploadCloud size={11} />}
+                                                    {isSubmitting ? "Importing..." : `Import ${csvParsedRows.length || ""} Leads`}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <form onSubmit={handleAddSingleLead} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Full Name <span style={{ color: T.gold }}>*</span>
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        required
+                                                        placeholder="e.g. Arjun Patel"
+                                                        value={singleName}
+                                                        onChange={e => setSingleName(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Phone Number <span style={{ color: T.gold }}>*</span>
+                                                    </label>
+                                                    <input
+                                                        type="tel"
+                                                        required
+                                                        placeholder="e.g. +91 98765 43210"
+                                                        value={singlePhone}
+                                                        onChange={e => setSinglePhone(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Company Name
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="e.g. ZetaTech AI"
+                                                        value={singleCompany}
+                                                        onChange={e => setSingleCompany(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Email Address
+                                                    </label>
+                                                    <input
+                                                        type="email"
+                                                        placeholder="e.g. arjun@zetatech.ai"
+                                                        value={singleEmail}
+                                                        onChange={e => setSingleEmail(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Industry / Sector
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="e.g. AI & DeepTech"
+                                                        value={singleIndustry}
+                                                        onChange={e => setSingleIndustry(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Location / Country
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="e.g. Bengaluru, India"
+                                                        value={singleLocation}
+                                                        onChange={e => setSingleLocation(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Stage
+                                                    </label>
+                                                    <select
+                                                        value={singleStage}
+                                                        onChange={e => setSingleStage(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "var(--card-bg)", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    >
+                                                        <option value="">Select Stage...</option>
+                                                        <option value="Idea">Idea</option>
+                                                        <option value="Pre-Seed">Pre-Seed</option>
+                                                        <option value="Seed">Seed</option>
+                                                        <option value="Series A">Series A</option>
+                                                        <option value="Series B+">Series B+</option>
+                                                        <option value="Bootstrapped">Bootstrapped</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Team Size
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="e.g. 10"
+                                                        value={singleSize}
+                                                        onChange={e => setSingleSize(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                        Website URL
+                                                    </label>
+                                                    <input
+                                                        type="url"
+                                                        placeholder="https://..."
+                                                        value={singleWebsite}
+                                                        onChange={e => setSingleWebsite(e.target.value)}
+                                                        style={{
+                                                            width: "100%", padding: "7px 10px",
+                                                            background: "transparent", border: borderLine,
+                                                            color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textMuted, textTransform: "uppercase", marginBottom: 4 }}>
+                                                    Prospect Notes / Pitch Context
+                                                </label>
+                                                <textarea
+                                                    rows={3}
+                                                    placeholder="Brief description of the lead, pain points, or outreach strategy..."
+                                                    value={singleDetails}
+                                                    onChange={e => setSingleDetails(e.target.value)}
+                                                    style={{
+                                                        width: "100%", padding: "7px 10px",
+                                                        background: "transparent", border: borderLine,
+                                                        color: T.text, fontFamily: T.mono, fontSize: 10,
+                                                        outline: "none", resize: "vertical"
+                                                    }}
+                                                />
+                                            </div>
+
+                                            {/* Form Actions */}
+                                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowAddModal(false)}
+                                                    disabled={isSubmitting}
+                                                    style={{
+                                                        padding: "7px 16px", background: "transparent",
+                                                        border: borderLine, color: T.textMuted,
+                                                        fontFamily: T.mono, fontSize: 9, fontWeight: 600,
+                                                        letterSpacing: "0.1em", textTransform: "uppercase",
+                                                        cursor: isSubmitting ? "not-allowed" : "pointer"
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    disabled={isSubmitting}
+                                                    style={{
+                                                        display: "flex", alignItems: "center", gap: 7,
+                                                        padding: "7px 20px", background: T.gold,
+                                                        border: `1px solid ${T.gold}`, color: "#000",
+                                                        fontFamily: T.mono, fontSize: 9, fontWeight: 700,
+                                                        letterSpacing: "0.12em", textTransform: "uppercase",
+                                                        cursor: isSubmitting ? "not-allowed" : "pointer",
+                                                        opacity: isSubmitting ? 0.6 : 1
+                                                    }}
+                                                >
+                                                    {isSubmitting ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
+                                                    {isSubmitting ? "Saving..." : "Save Prospect Lead"}
+                                                </button>
+                                            </div>
+                                        </form>
+                                    )}
+                                </div>
+                            </motion.div>
+                        </div>
+                    </>
+                )}
+            </AnimatePresence>
         </DashboardLayout>
     );
 }

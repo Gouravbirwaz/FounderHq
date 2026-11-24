@@ -24,12 +24,14 @@ services:
       FUNDRAISE_WS_URL: http://fundraise-ws:5002
       RECOMMENDATION_SERVICE_URL: http://recommendation-service:8003
       AGENTIC_SERVICE_URL: http://agentic-service:8004
+      REDIS_URL: redis://redis:6379
     volumes:
       - ./backend-python:/app
       - ./firebase.json:/app/firebase-service-key.json
     depends_on:
       - mongodb
       - agentic-service
+      - redis
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
   frontend:

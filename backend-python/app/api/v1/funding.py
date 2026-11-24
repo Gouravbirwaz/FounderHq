@@ -8,6 +8,7 @@ from app.models.campaign import Campaign
 from app.models.allocation import RoundAllocation
 from app.models.deal_room import DealRoom
 from app.services.ai_diligence_service import generate_ai_diligence_report
+from app.services.cache_service import cache_service
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
@@ -67,6 +68,11 @@ class MilestoneReleaseRequest(BaseModel):
 
 @router.get("/stats")
 async def get_funding_stats(user: User = Depends(get_current_user)):
+    cache_key = "funding:stats"
+    cached = await cache_service.get(cache_key)
+    if cached is not None:
+        return cached
+
     from app.models.poc import POC
     campaigns = await Campaign.find_all().to_list()
     poc_count = await POC.count()
@@ -87,7 +93,7 @@ async def get_funding_stats(user: User = Depends(get_current_user)):
     direct_deals = total_raised * 0.10
     total_volume = vault_pools + poc_funding + direct_deals
 
-    return {
+    stats = {
         "capital_raised": total_raised,
         "founders_allocation": founders_alloc,
         "available_vault_funding": available_funding,
@@ -96,6 +102,9 @@ async def get_funding_stats(user: User = Depends(get_current_user)):
         "direct_deals": direct_deals,
         "total_volume": total_volume
     }
+    # Cache funding stats for 5 minutes
+    await cache_service.set(cache_key, stats, ttl_seconds=300)
+    return stats
 
 @router.post("/cap-table")
 async def cap_table(body: CapTableRequest, user: User = Depends(get_current_user)):

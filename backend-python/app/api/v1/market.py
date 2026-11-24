@@ -10,6 +10,7 @@ from app.auth import get_current_user
 from app.services.market_service import get_market_snapshot, get_stocks_list
 from app.services.news_scraper import get_cached_news
 from app.services.sentiment_service import get_market_sentiment_score
+from app.services.cache_service import cache_service
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -27,6 +28,12 @@ async def stocks():
 
 @router.get("/news")
 async def news(limit: int = 20, current_user: User = Depends(get_current_user)):
+    user_id = str(current_user.id)
+    cache_key = f"market:news:feed:{user_id}:{limit}"
+    cached_feed = await cache_service.get(cache_key)
+    if cached_feed is not None:
+        return cached_feed
+
     articles = await get_cached_news()
     
     # 1. Prepare news items for recommendation microservice
@@ -105,11 +112,19 @@ async def news(limit: int = 20, current_user: User = Depends(get_current_user)):
             
     # Sort news based on similarity score (descending)
     result.sort(key=lambda x: x["similarity_score"], reverse=True)
+    # Cache user-personalized news feed for 10 minutes
+    await cache_service.set(cache_key, result, ttl_seconds=600)
     return result
 
 
 @router.get("/news/{article_id}")
 async def get_news_detail(article_id: str, current_user: User = Depends(get_current_user)):
+    user_id = str(current_user.id)
+    cache_key = f"market:news:detail:{article_id}:{user_id}"
+    cached_detail = await cache_service.get(cache_key)
+    if cached_detail is not None:
+        return cached_detail
+
     # Try fetching from database by ID
     article = await NewsArticle.get(article_id)
     if not article:
@@ -175,7 +190,7 @@ async def get_news_detail(article_id: str, current_user: User = Depends(get_curr
         )
 
     # Return full detail
-    return {
+    detail = {
         "id": article_id,
         "title": title,
         "summary": summary,
@@ -187,10 +202,18 @@ async def get_news_detail(article_id: str, current_user: User = Depends(get_curr
         "published_at": published_at,
         "ai_note": ai_note
     }
+    # Cache article detail + AI advisory note for 24 hours
+    await cache_service.set(cache_key, detail, ttl_seconds=86400)
+    return detail
 
 
 @router.get("/sentiment")
 async def sentiment():
+    cache_key = "market:sentiment"
+    cached = await cache_service.get(cache_key)
+    if cached is not None:
+        return cached
+
     score = await get_market_sentiment_score()
     label = "bullish" if score > 0.2 else "bearish" if score < -0.2 else "neutral"
     advice = (
@@ -200,7 +223,10 @@ async def sentiment():
         if score < -0.2
         else "Mixed signals — evaluate carefully before making moves."
     )
-    return {"score": score, "label": label, "advice": advice}
+    result = {"score": score, "label": label, "advice": advice}
+    # Cache sentiment for 10 minutes
+    await cache_service.set(cache_key, result, ttl_seconds=600)
+    return result
 
 
 @router.post("/alerts")
@@ -267,6 +293,15 @@ async def execute_trade(body: TradeRequest, user: User = Depends(get_current_use
 @router.get("/stocks/{ticker}/analysis")
 async def get_stock_analysis(ticker: str, user: User = Depends(get_current_user)):
     ticker = ticker.upper().strip()
+    cache_key = f"market:stocks:analysis:{ticker}"
+    cached = await cache_service.get(cache_key)
+    if cached is not None:
+        from app.services.market_service import get_price
+        current_price = get_price(ticker)
+        if current_price is not None:
+            cached["price"] = current_price
+        return cached
+
     from app.services.market_service import ASSET_CLASSES, get_price
     
     asset_name = None
@@ -334,11 +369,14 @@ async def get_stock_analysis(ticker: str, user: User = Depends(get_current_user)
             "competitor_index": 90
         }
         
-    return {
+    result = {
         "ticker": ticker,
         "name": asset_name,
         "category": category,
         "price": current_price,
         "analysis": analysis
     }
+    # Cache static analysis for 30 minutes
+    await cache_service.set(cache_key, result, ttl_seconds=1800)
+    return result
 

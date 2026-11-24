@@ -5,7 +5,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { ToastProvider } from "@/components/ui/Toast";
 import { toast } from "@/components/ui/Toast";
 import {
-    Phone, Play, Pause, UploadCloud, Trash2, Settings, Database,
+    Phone, Play, Pause, Trash2, Settings, Database,
     RefreshCw, Loader2, ChevronDown, Search
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -206,16 +206,8 @@ export default function CallsPage() {
     const [callDuration, setCallDuration] = useState(600);
 
     const [campaignActive, setCampaignActive]   = useState(false);
-    const [showUploadModal, setShowUploadModal] = useState(false);
     const [showSettings, setShowSettings]       = useState(false);
-    const [modalTab, setModalTab]               = useState<"csv" | "single">("csv");
     const [isLaunching, setIsLaunching]         = useState(false);
-
-    const [singleName, setSingleName]       = useState("");
-    const [singleEmail, setSingleEmail]     = useState("");
-    const [singlePhone, setSinglePhone]     = useState("");
-    const [singleCompany, setSingleCompany] = useState("");
-    const [singleInfo, setSingleInfo]       = useState("");
 
     const [showDbModal, setShowDbModal]           = useState(false);
     const [dbLeads, setDbLeads]                   = useState<any[]>([]);
@@ -335,49 +327,6 @@ export default function CallsPage() {
             toast("success", "Database Cleared", "All leads removed.");
             setDbLeads([]); setSelectedDbLeads(new Set());
         } catch (err: any) { toast("error", "Clear Failed", err.message); }
-    };
-
-    // ── CSV Upload ────────────────────────────────────────────────────────────
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (evt) => {
-            const text = evt.target?.result as string;
-            if (!text) { toast("error", "Empty File", "The CSV file is empty."); return; }
-            const lines = text.split(/\r?\n/);
-            const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/^["']|["']$/g, ""));
-            const ni = headers.indexOf("name"), pi = headers.indexOf("phone");
-            const ei = headers.indexOf("email");
-            const ci = headers.findIndex(h => h.includes("company") || h.includes("organization"));
-            const ii = headers.findIndex(h => h.includes("info") || h.includes("note") || h.includes("detail"));
-            if (ni === -1 || pi === -1) { toast("error", "Format Error", "CSV must include 'name' and 'phone' columns."); return; }
-            const payload: any[] = [];
-            for (let i = 1; i < lines.length; i++) {
-                const line = lines[i].trim(); if (!line) continue;
-                const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.trim().replace(/^["']|["']$/g, ""));
-                if (cols[ni] && cols[pi]) payload.push({ name: cols[ni], phone: cols[pi], company: ci !== -1 && cols[ci] ? cols[ci] : "Unknown", email: ei !== -1 && cols[ei] ? cols[ei] : null, details: ii !== -1 && cols[ii] ? cols[ii] : null });
-            }
-            if (!payload.length) { toast("error", "No Valid Rows", "No rows with name and phone found."); return; }
-            try {
-                await apiFetch("/prospects/leads/bulk", { method: "POST", body: JSON.stringify({ leads: payload }) });
-                toast("success", "Upload Complete", `${payload.length} leads saved.`);
-                setShowUploadModal(false); fetchDbLeads(); setShowDbModal(true);
-            } catch (err: any) { toast("error", "Upload Failed", err.message); }
-        };
-        reader.readAsText(file);
-    };
-
-    // ── Single Lead ───────────────────────────────────────────────────────────
-    const handleAddSingleLead = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!singleName.trim() || !singlePhone.trim()) { toast("error", "Required Fields", "Name and phone are required."); return; }
-        try {
-            await apiFetch("/prospects/leads", { method: "POST", body: JSON.stringify({ name: singleName.trim(), phone: singlePhone.trim(), company: singleCompany.trim() || "Unknown", email: singleEmail.trim() || null, details: singleInfo.trim() || null }) });
-            toast("success", "Lead Saved", `${singleName} added to database.`);
-            setSingleName(""); setSingleEmail(""); setSinglePhone(""); setSingleCompany(""); setSingleInfo("");
-            setShowUploadModal(false); fetchDbLeads(); setShowDbModal(true);
-        } catch (err: any) { toast("error", "Failed", err.message); }
     };
 
     // ── Campaign ──────────────────────────────────────────────────────────────
@@ -513,7 +462,7 @@ export default function CallsPage() {
                                     {isLaunching ? "Launching..." : "Launch Campaign"}
                                 </button>
                             )}
-                            <button onClick={() => setShowUploadModal(true)}
+                            <button onClick={() => router.push("/prospects")}
                                 style={{
                                     display: "flex", alignItems: "center", gap: 7,
                                     padding: "7px 16px", background: "transparent",
@@ -526,8 +475,8 @@ export default function CallsPage() {
                                 onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(255,255,255,0.04)"; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                             >
-                                <UploadCloud size={11} />
-                                Upload CSV
+                                <Search size={11} />
+                                Prospects Pool
                             </button>
                             <button onClick={() => { fetchDbLeads(); setShowDbModal(true); }}
                                 style={{
@@ -926,163 +875,7 @@ export default function CallsPage() {
                 </div>
             </div>
 
-            {/* ── Upload Leads Modal ── */}
-            <AnimatePresence>
-                {showUploadModal && (
-                    <>
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowUploadModal(false)}
-                            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", backdropFilter: "blur(4px)", zIndex: 100 }} />
-                        <div style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 101, pointerEvents: "none" }}>
-                            <motion.div initial={{ opacity: 0, scale: 0.97, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 12 }} transition={{ type: "spring", duration: 0.3 }}
-                                style={{
-                                    pointerEvents: "auto",
-                                    width: "90%", maxWidth: 440, padding: 24, background: T.card, border: borderStrong,
-                                    boxShadow: "0 20px 40px rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", gap: 20,
-                                    borderRadius: "0px"
-                                }}
-                            >
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 12 }}>
-                                <div>
-                                    <SectionLabel>Lead Ingestion</SectionLabel>
-                                    <h3 style={{ fontSize: 16, fontWeight: 600, color: T.text, margin: "4px 0 0" }}>
-                                        Add Leads
-                                    </h3>
-                                </div>
-                                <button type="button" onClick={() => setShowUploadModal(false)}
-                                    style={{ background: "transparent", border: "none", color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer", borderRadius: "0px" }}
-                                    onMouseEnter={e => { e.currentTarget.style.color = T.text; }}
-                                    onMouseLeave={e => { e.currentTarget.style.color = T.textDim; }}
-                                >
-                                    CLOSE
-                                </button>
-                            </div>
 
-                            <div style={{ display: "flex", borderBottom: borderLine, gap: 4 }}>
-                                {([
-                                    { key: "csv", label: "Import CSV" },
-                                    { key: "single", label: "Single Lead" }
-                                ] as const).map(tab => (
-                                    <button key={tab.key} type="button" onClick={() => setModalTab(tab.key)}
-                                        style={{
-                                            padding: "8px 16px", background: "transparent", border: "none",
-                                            borderBottom: modalTab === tab.key ? `1px solid ${T.gold}` : "1px solid transparent",
-                                            marginBottom: -1, cursor: "pointer",
-                                            fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                            letterSpacing: "0.1em", textTransform: "uppercase",
-                                            color: modalTab === tab.key ? T.gold : T.textDim,
-                                            borderRadius: "0px"
-                                        }}>
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {modalTab === "csv" ? (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                                    <div style={{ padding: 12, border: `1px solid ${T.warn}30`, background: T.warnBg, color: T.warn, fontFamily: T.mono, fontSize: 9, lineHeight: 1.6 }}>
-                                        <p style={{ fontWeight: 600, margin: "0 0 4px" }}>FORMAT REQUIREMENTS</p>
-                                        <p style={{ margin: 0 }}>Required columns: <strong>name</strong>, <strong>phone</strong> (with country code).</p>
-                                        <p style={{ margin: "2px 0 0" }}>Optional: <strong>email</strong>, <strong>company</strong>, additional details.</p>
-                                    </div>
-                                    <label style={{
-                                        border: `2px dashed ${T.border}`, padding: "32px 16px",
-                                        textAlign: "center", cursor: "pointer", display: "flex", flexDirection: "column",
-                                        alignItems: "center", gap: 8, background: "rgba(255,255,255,0.01)", transition: "border-color 0.2s",
-                                        borderRadius: "0px"
-                                    }}
-                                        onMouseEnter={e => { e.currentTarget.style.borderColor = T.gold; }}
-                                        onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; }}
-                                    >
-                                        <UploadCloud size={20} style={{ color: T.textDim }} />
-                                        <span style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted }}>Drop CSV file or click to browse</span>
-                                        <input type="file" accept=".csv" onChange={handleFileChange} style={{ display: "none" }} />
-                                    </label>
-                                </div>
-                            ) : (
-                                <form onSubmit={handleAddSingleLead} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.textDim, textTransform: "uppercase" }}>Full Name *</span>
-                                        <input type="text" required value={singleName} onChange={e => setSingleName(e.target.value)}
-                                            placeholder="Rahul Sharma"
-                                            style={{
-                                                width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                borderRadius: "0px"
-                                            }} />
-                                    </div>
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.textDim, textTransform: "uppercase" }}>Phone *</span>
-                                            <input type="text" required value={singlePhone} onChange={e => setSinglePhone(e.target.value)}
-                                                placeholder="+91 99999 88888"
-                                                style={{
-                                                    width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                    fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                    borderRadius: "0px"
-                                                }} />
-                                        </div>
-                                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.textDim, textTransform: "uppercase" }}>Email</span>
-                                            <input type="email" value={singleEmail} onChange={e => setSingleEmail(e.target.value)}
-                                                placeholder="email@domain.com"
-                                                style={{
-                                                    width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                    fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                    borderRadius: "0px"
-                                                }} />
-                                        </div>
-                                    </div>
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.textDim, textTransform: "uppercase" }}>Company</span>
-                                        <input type="text" value={singleCompany} onChange={e => setSingleCompany(e.target.value)}
-                                            placeholder="ZetaTech Laboratories"
-                                            style={{
-                                                width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                borderRadius: "0px"
-                                            }} />
-                                    </div>
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.textDim, textTransform: "uppercase" }}>Additional Notes</span>
-                                        <textarea rows={2} value={singleInfo} onChange={e => setSingleInfo(e.target.value)}
-                                            placeholder="Raising seed round, warm intro from..."
-                                            style={{
-                                                width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none", resize: "none",
-                                                borderRadius: "0px"
-                                            }} />
-                                    </div>
-                                    <div style={{ display: "flex", gap: 10, justifyItems: "flex-end", justifyContent: "flex-end", marginTop: 12, paddingTop: 12, borderTop: borderLine }}>
-                                        <button type="button" onClick={() => setShowUploadModal(false)}
-                                            style={{
-                                                padding: "6px 14px", background: "transparent", border: borderLine,
-                                                color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer",
-                                                borderRadius: "0px"
-                                            }}
-                                            onMouseEnter={e => { e.currentTarget.style.color = T.text; }}
-                                            onMouseLeave={e => { e.currentTarget.style.color = T.textDim; }}
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button type="submit"
-                                            style={{
-                                                padding: "6px 14px", background: "transparent", border: `1px solid ${T.goldBorder}`,
-                                                color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer",
-                                                borderRadius: "0px"
-                                            }}
-                                            onMouseEnter={e => { e.currentTarget.style.background = T.goldMuted; }}
-                                            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                                        >
-                                            Save Lead
-                                        </button>
-                                    </div>
-                                </form>
-                            )}
-                        </motion.div>
-                    </div>
-                    </>
-                )}
-            </AnimatePresence>
 
             {/* ── Database Manager Modal ── */}
             <AnimatePresence>
@@ -1150,9 +943,20 @@ export default function CallsPage() {
                                             <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>Loading database…</span>
                                         </div>
                                     ) : dbLeads.length === 0 ? (
-                                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 0", gap: 6 }}>
+                                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 16px", gap: 10 }}>
                                             <Database size={16} style={{ color: T.textDim }} />
-                                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, margin: 0 }}>Database is empty</p>
+                                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, margin: 0 }}>No leads in prospects pool</p>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setShowDbModal(false); router.push("/prospects"); }}
+                                                style={{
+                                                    marginTop: 4, padding: "6px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                                    color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer",
+                                                    letterSpacing: "0.08em", textTransform: "uppercase", borderRadius: "0px"
+                                                }}
+                                            >
+                                                Add Leads in Prospects →
+                                            </button>
                                         </div>
                                     ) : (() => {
                                         const filtered = dbLeads.filter(l =>
