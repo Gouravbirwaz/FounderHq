@@ -127,18 +127,19 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
     });
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         automaticallyImplyLeading: false,
-        leadingWidth: 64,
-        leading: const SizedBox.shrink(),
+        leadingWidth: MediaQuery.of(context).size.width < 800 ? 56 : 0,
+        leading: MediaQuery.of(context).size.width < 800 ? const SizedBox.shrink() : null,
+        titleSpacing: MediaQuery.of(context).size.width < 800 ? 4 : 20,
         centerTitle: false,
         title: Text(
           'My Portfolio',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 21),
         ),
       ),
       body: GlowingBackground(
@@ -497,32 +498,41 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: AppTheme.techBlue.withOpacity(0.15),
-                  child: Text(
-                    s['ticker'].toString().substring(0, min(3, s['ticker'].toString().length)),
-                    style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold, fontSize: 9),
+            Expanded(
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Colors.white.withOpacity(0.1),
+                    child: Text(
+                      s['ticker'].toString().substring(0, min(3, s['ticker'].toString().length)),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 9),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s['ticker'],
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s['ticker'],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                        ),
+                        Text(
+                          '${s['shares']} shares · Avg ₹${s['avgBuyPrice'].toStringAsFixed(1)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                        ),
+                      ],
                     ),
-                    Text(
-                      '${s['shares']} shares · Avg ₹${s['avgBuyPrice'].toStringAsFixed(1)}',
-                      style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -560,33 +570,42 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppTheme.successGreen.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: AppTheme.successGreen.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.shield, color: AppTheme.successGreen, size: 16),
                 ),
-                child: const Icon(Icons.shield, color: AppTheme.successGreen, size: 16),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    i['title'],
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        i['title']?.toString() ?? 'Venture Round',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                      ),
+                      const Text(
+                        'Escrow Segregated Ledger',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                      ),
+                    ],
                   ),
-                  const Text(
-                    'Escrow Segregated Ledger',
-                    style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -629,33 +648,42 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.purple.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.business_center_outlined, color: Colors.white, size: 16),
                 ),
-                child: const Icon(Icons.business_center_outlined, color: Colors.purpleAccent, size: 16),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    c['title'],
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c['title']?.toString() ?? 'Venture Holding',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                      ),
+                      Text(
+                        c['role']?.toString() ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                      ),
+                    ],
                   ),
-                  Text(
-                    c['role'],
-                    style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [

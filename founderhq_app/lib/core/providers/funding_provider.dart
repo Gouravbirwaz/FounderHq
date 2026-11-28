@@ -1,11 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
-import 'market_provider.dart';
 
-final fundingVettingProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, companyName) async {
-  if (companyName.isEmpty) return {'verified': false, 'message': 'Company name required'};
-  
+/// Fetches live/cached capital markets telemetry from the real funding stats endpoint.
+final fundingOverviewStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final client = ref.watch(apiClientProvider);
-  final response = await client.dio.get('/api/v1/funding/vetting/$companyName');
-  return response.data as Map<String, dynamic>;
+  final response = await client.dio.get('/api/v1/funding/stats');
+  return Map<String, dynamic>.from(response.data as Map);
 });

@@ -22,6 +22,12 @@ final marketNewsProvider = FutureProvider((ref) async {
   return response.data as List<dynamic>;
 });
 
+final dailyBriefProvider = FutureProvider((ref) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.dio.get('/api/v1/market/daily-brief');
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
 final marketLiveSnapshotProvider = StreamProvider<Map<String, dynamic>>((ref) {
   final baseUrl = ref.watch(apiClientProvider).dio.options.baseUrl;
   final wsUrl = baseUrl.replaceAll('http', 'ws') + '/ws/market';

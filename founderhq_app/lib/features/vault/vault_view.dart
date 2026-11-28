@@ -217,33 +217,42 @@ class _VaultViewState extends ConsumerState<VaultView> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: isPositive ? AppTheme.successGreen.withOpacity(0.15) : Colors.redAccent.withOpacity(0.15),
-                child: Icon(
-                  isPositive ? Icons.arrow_upward : Icons.arrow_downward,
-                  color: isPositive ? AppTheme.successGreen : Colors.redAccent,
-                  size: 16,
+          Expanded(
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: isPositive ? AppTheme.successGreen.withOpacity(0.15) : Colors.redAccent.withOpacity(0.15),
+                  child: Icon(
+                    isPositive ? Icons.arrow_upward : Icons.arrow_downward,
+                    color: isPositive ? AppTheme.successGreen : Colors.redAccent,
+                    size: 16,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    typeLabel,
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        typeLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                      ),
+                      Text(
+                        '${tx.receiptNumber} · $methodLabel',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${tx.receiptNumber} · $methodLabel',
-                    style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [

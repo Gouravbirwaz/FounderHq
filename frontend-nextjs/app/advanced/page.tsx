@@ -15,6 +15,7 @@ import {
     Lock,
     ExternalLink,
     Zap,
+    Brain,
 } from "lucide-react";
 
 // ─── Design Tokens (matches billing, news/[id], and prospects/[id]) ──────────
@@ -103,6 +104,24 @@ export default function AdvancedFeaturesDashboard() {
             primary: true,
         },
         {
+            id: "rnd",
+            icon: Brain,
+            badge: "Multi-Agent Engine",
+            badgeStyle: { color: T.up, background: T.upBg, border: `1px solid ${T.upBorder}` },
+            title: "R&D Multi-Agent Research Intelligence",
+            tagline: "Asynchronous supervisor-led market, competitor, financial & validation agents.",
+            description: "Submit a natural-language business problem and watch specialized AI agents plan, investigate in parallel, cross-validate claims, and synthesize actionable founder reports in real time.",
+            capabilities: [
+                "Dynamic supervisor planning across 9 specialized research agents",
+                "Real-time SSE streaming with progressive preliminary & validated findings",
+                "Centralized evidence ledger, claim validation & confidence scoring",
+                "One-click conversion of execution plans into workspace tasks",
+            ],
+            route: "/rnd",
+            cta: "Launch Research Studio",
+            primary: false,
+        },
+        {
             id: "email",
             icon: Mail,
             badge: "Pro Engine",
@@ -183,8 +202,8 @@ export default function AdvancedFeaturesDashboard() {
                     </div>
                 </div>
 
-                {/* ── Main Agent Suites Grid (3 Columns) ────────────────── */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" style={{ gap: 24, marginBottom: 32 }}>
+                {/* ── Main Agent Suites Grid (2x2 Columns) ───────────────── */}
+                <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 24, marginBottom: 32 }}>
                     {agentSuites.map((suite) => {
                         const Icon = suite.icon;
 

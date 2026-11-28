@@ -26,7 +26,21 @@ async def send_notification(
     1. In-app & FCM Push notifications (via send_fcm_notification publishing app/push events)
     2. Email notification (via email_func publishing raw_email events)
     """
-    # 1. Send In-App & FCM Push notifications (delegated to RabbitMQ)
+    # 0. Always persist in-app Notification in database directly
+    try:
+        notif = Notification(
+            user_id=str(user_id),
+            title=title,
+            content=content,
+            type=notification_type,
+            link=link
+        )
+        await notif.insert()
+        print(f"💾 Saved in-app DB notification for user {user_id}: {title}")
+    except Exception as db_err:
+        print(f"⚠️ Failed to persist DB notification for {user_id}: {db_err}")
+
+    # 1. Send In-App & FCM Push notifications (delegated to RabbitMQ / FCM)
     try:
         data = {"type": notification_type}
         if link:

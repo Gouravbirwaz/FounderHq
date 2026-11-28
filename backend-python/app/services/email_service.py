@@ -426,20 +426,20 @@ async def send_recharge_receipt_email(email: str, name: str, amount: float, meth
 
 
 async def send_huddle_proposal_email(recipient_email: str, recipient_name: str, requester_name: str, proposed_time: str, booking_id: str):
-    """Sends a huddle call proposal invitation to the recipient."""
-    subject = f"Huddle Request from {requester_name}"
+    """Sends a huddle call invitation to the recipient."""
+    subject = f"Huddle Invitation from {requester_name}"
     base_url = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
     accept_link = f"{base_url}/api/v1/vault/huddle/{booking_id}/respond?status=accepted"
     reject_link = f"{base_url}/api/v1/vault/huddle/{booking_id}/respond?status=rejected"
-    
+
     content = f"""
-    <h1>Huddle Request Invitation</h1>
+    <h1>Huddle Invitation</h1>
     <p>Hello <span class="accent">{recipient_name}</span>,</p>
-    <p><span class="accent">{requester_name}</span> wants to schedule a paid huddle consultation call with you.</p>
-    
+    <p><span class="accent">{requester_name}</span> invited you to a Huddle consultation call.</p>
+
     <div class="data-card">
       <div class="data-row">
-        <div class="data-label">Proposed By</div>
+        <div class="data-label">Invited By</div>
         <div class="data-value">{requester_name}</div>
       </div>
       <div class="data-row">
@@ -447,29 +447,29 @@ async def send_huddle_proposal_email(recipient_email: str, recipient_name: str, 
         <div class="data-value">{proposed_time}</div>
       </div>
       <div class="data-row">
-        <div class="data-label">Call Type</div>
-        <div class="data-value">PAID HUDDLE (₹100/min)</div>
+        <div class="data-label">Access</div>
+        <div class="data-value">Covered by FounderHQ Plan</div>
       </div>
     </div>
-    
-    <p>Please review this invitation and let us know if this works for you:</p>
-    
+
+    <p>Accepting will immediately provision your Huddle room:</p>
+
     <div style="margin-top: 30px; text-align: center;">
-      <a href="{accept_link}" class="btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; margin-right: 10px; display: inline-block;">Accept & Okay</a>
-      <a href="{reject_link}" class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important; display: inline-block;">Decline / Reject</a>
+      <a href="{accept_link}" class="btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; margin-right: 10px; display: inline-block;">Accept &amp; Provision Room</a>
+      <a href="{reject_link}" class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important; display: inline-block;">Decline</a>
     </div>
     """
     save_and_log_email(recipient_email, subject, content)
 
 
 async def send_huddle_confirmation_email(email: str, name: str, counterparty_name: str, proposed_time: str, duration: int, cost: float, link: str):
-    """Sends confirmation for a scheduled paid huddle call."""
-    subject = f"Huddle Call Confirmed: Meeting Room Link Inside"
+    """Sends confirmation for a scheduled huddle call."""
+    subject = "Huddle Call Confirmed: Meeting Room Link Inside"
     content = f"""
     <h1>Huddle Call Confirmed</h1>
     <p>Dear <span class="accent">{name}</span>,</p>
-    <p>Your huddle call with <span class="accent">{counterparty_name}</span> has been confirmed and paid successfully from the vault.</p>
-    
+    <p>Your Huddle call with <span class="accent">{counterparty_name}</span> is confirmed under your FounderHQ plan and ready to join.</p>
+
     <div class="data-card">
       <div class="data-row">
         <div class="data-label">Meeting Partner</div>
@@ -484,16 +484,16 @@ async def send_huddle_confirmation_email(email: str, name: str, counterparty_nam
         <div class="data-value">{duration} minutes</div>
       </div>
       <div class="data-row">
-        <div class="data-label">Total Cost Debited</div>
-        <div class="data-value">₹{cost:,.2f}</div>
+        <div class="data-label">Billing</div>
+        <div class="data-value" style="color: #10b981;">Included in Plan</div>
       </div>
       <div class="data-row">
         <div class="data-label">Call Link</div>
-        <div class="data-value" style="color: #06b6d4;">Secured in App</div>
+        <div class="data-value" style="color: #06b6d4;">Ready in Huddle</div>
       </div>
     </div>
-    
-    <p>You will receive a notification 30 minutes before the call starts. To join the huddle directly at the scheduled time, click the button below:</p>
+
+    <p>You will receive a reminder 30 minutes before the call starts. Click below to open the Huddle room:</p>
     <div style="margin-top: 30px; text-align: center;">
       <a href="{link}" class="btn">Join Huddle Room</a>
     </div>
@@ -507,7 +507,7 @@ async def send_huddle_reminder_email(email: str, name: str, counterparty_name: s
     content = f"""
     <h1>Huddle Call Starting Soon</h1>
     <p>Hello <span class="accent">{name}</span>,</p>
-    <p>This is a reminder that your paid huddle call with <span class="accent">{counterparty_name}</span> is scheduled to begin in <span class="accent">30 minutes</span>.</p>
+    <p>This is a reminder that your Huddle call with <span class="accent">{counterparty_name}</span> is scheduled to begin in <span class="accent">30 minutes</span>.</p>
     
     <div class="data-card">
       <div class="data-row">
@@ -893,5 +893,301 @@ async def send_fundraise_round_failed_email(email: str, name: str, company_name:
     <p>As per our funding terms, your pledge authorization has been released and cancelled. Your card has NOT been charged, and no funds were captured.</p>
     """
     save_and_log_email(email, subject, content)
+
+
+# ─── Institutional SAFE & Deal Desk Email Dispatches ─────────────────────────
+
+async def send_safe_created_email(
+    email: str,
+    investor_name: str,
+    company_name: str,
+    amount: float,
+    currency: str,
+    valuation_cap: float,
+    safe_link: str
+):
+    """Fired when founder drafts a SAFE agreement pending investor signature."""
+    subject = f"Action Required: SAFE Agreement for {company_name} Ready for Execution"
+    symbol = "₹" if currency == "INR" else "$"
+    content = f"""
+    <h1>SAFE Agreement Ready For Signature</h1>
+    <p>Hello <span class="accent">{investor_name}</span>,</p>
+    <p><span class="accent">{company_name}</span> has issued a standard Y Combinator Post-Money SAFE note for your review and digital execution.</p>
+    
+    <div class="data-card">
+      <div class="data-row">
+        <div class="data-label">Venture</div>
+        <div class="data-value">{company_name}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Investment Amount</div>
+        <div class="data-value" style="color: #10b981;">{symbol}{amount:,.2f} {currency}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Post-Money Cap</div>
+        <div class="data-value" style="color: #f5c563;">{symbol}{valuation_cap:,.2f}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Agreement Type</div>
+        <div class="data-value">YC POST-MONEY SAFE (MFN + PRO-RATA)</div>
+      </div>
+    </div>
+    
+    <p>You can review the full legal provisions and execute your electronic signature directly inside the FounderHQ Deal Desk:</p>
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="{safe_link}" class="btn">Review & Execute SAFE Note</a>
+    </p>
+    """
+    save_and_log_email(email, subject, content)
+
+
+async def send_safe_signed_email(
+    email: str,
+    recipient_name: str,
+    company_name: str,
+    signer_name: str,
+    signer_role: str,
+    signature_hash: str,
+    safe_link: str
+):
+    """Fired when one party affixes their verified electronic signature."""
+    subject = f"Signature Affixed: {company_name} SAFE Note Signed by {signer_name}"
+    content = f"""
+    <h1>Electronic Signature Affixed</h1>
+    <p>Hello <span class="accent">{recipient_name}</span>,</p>
+    <p><span class="accent">{signer_name}</span> ({signer_role.capitalize()}) has officially executed their electronic signature on the SAFE agreement for <span class="accent">{company_name}</span>.</p>
+    
+    <div class="data-card">
+      <div class="data-row">
+        <div class="data-label">Signatory</div>
+        <div class="data-value">{signer_name} ({signer_role.upper()})</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Signature Hash</div>
+        <div class="data-value" style="font-family: monospace; color: #10b981;">{signature_hash}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Verification Standard</div>
+        <div class="data-value">ESIGN & UETA CRYPTOGRAPHIC AUDIT</div>
+      </div>
+    </div>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="{safe_link}" class="btn">View Updated Agreement</a>
+    </p>
+    """
+    save_and_log_email(email, subject, content)
+
+
+async def send_safe_executed_email(
+    email: str,
+    recipient_name: str,
+    company_name: str,
+    amount: float,
+    currency: str,
+    valuation_cap: float,
+    founder_name: str,
+    investor_name: str,
+    safe_link: str
+):
+    """Fired when both signatures are affixed and the SAFE is fully executed."""
+    subject = f"Executed & Binding: {company_name} SAFE Agreement Closed"
+    symbol = "₹" if currency == "INR" else "$"
+    content = f"""
+    <h1 style="color: #10b981;">SAFE Agreement Fully Executed</h1>
+    <p>Hello <span class="accent">{recipient_name}</span>,</p>
+    <p>All required signatures have been affixed. The Y Combinator Post-Money SAFE agreement for <span class="accent">{company_name}</span> is now <strong>legally binding and fully executed</strong>.</p>
+    
+    <div class="data-card">
+      <div class="data-row">
+        <div class="data-label">Company</div>
+        <div class="data-value">{company_name}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Purchase Amount</div>
+        <div class="data-value" style="color: #10b981;">{symbol}{amount:,.2f}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Valuation Cap</div>
+        <div class="data-value" style="color: #f5c563;">{symbol}{valuation_cap:,.2f}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Founder Signatory</div>
+        <div class="data-value">{founder_name} ✓</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Investor Signatory</div>
+        <div class="data-value">{investor_name} ✓</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Legal Status</div>
+        <div class="data-value" style="color: #10b981; font-weight: 800;">FULLY EXECUTED & SEALED</div>
+      </div>
+    </div>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="{safe_link}" class="btn">Download Executed Contract</a>
+    </p>
+    """
+    save_and_log_email(email, subject, content)
+
+
+# ─── Monthly Investor Updates Email Dispatch ─────────────────────────────────
+
+async def send_investor_update_email(
+    email: str,
+    recipient_name: str,
+    company_name: str,
+    month_year: str,
+    mrr: float,
+    cash_in_bank: float,
+    net_burn: float,
+    runway_months: float,
+    highlights: list,
+    asks: list,
+    update_link: str
+):
+    """Fired when founder broadcasts a monthly investor update."""
+    subject = f"Investor Update: {company_name} — {month_year}"
+    highlights_html = "".join([f"<li style='margin-bottom: 8px;'>{h}</li>" for h in highlights[:4]])
+    asks_html = "".join([f"<li style='margin-bottom: 8px;'>★ {a}</li>" for a in asks[:3]])
+    
+    content = f"""
+    <h1>Monthly Update: {month_year}</h1>
+    <p>Hello <span class="accent">{recipient_name}</span>,</p>
+    <p><span class="accent">{company_name}</span> has published their monthly investor update and financial vitals scorecard.</p>
+    
+    <div class="data-card">
+      <div class="data-row">
+        <div class="data-label">Current MRR</div>
+        <div class="data-value" style="color: #10b981;">${mrr:,.2f}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Cash In Bank</div>
+        <div class="data-value">${cash_in_bank:,.2f}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Monthly Net Burn</div>
+        <div class="data-value" style="color: #ef4444;">${net_burn:,.2f}/mo</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Runway</div>
+        <div class="data-value" style="color: #f5c563; font-weight: 800;">{runway_months} Months</div>
+      </div>
+    </div>
+    
+    <h3 style="color: #ffffff; font-size: 16px; margin: 20px 0 10px;">🚀 Highlights & Wins</h3>
+    <ul style="color: #a1a1aa; font-size: 14px; line-height: 1.6; padding-left: 20px;">
+      {highlights_html}
+    </ul>
+    
+    <h3 style="color: #f5c563; font-size: 16px; margin: 20px 0 10px;">🤝 How Angels Can Help</h3>
+    <ul style="color: #ffffff; font-size: 14px; line-height: 1.6; padding-left: 20px;">
+      {asks_html}
+    </ul>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="{update_link}" class="btn">View Full Report & Respond</a>
+    </p>
+    """
+    save_and_log_email(email, subject, content)
+
+
+# ─── DocSend Pitch Deck View Alert ───────────────────────────────────────────
+
+async def send_docsend_view_alert_email(
+    email: str,
+    founder_name: str,
+    document_title: str,
+    viewer_email: str,
+    viewer_firm: str,
+    duration_seconds: int,
+    completion_percent: float,
+    vault_link: str
+):
+    """Fired when an investor opens and views a pitch deck in Document Vault."""
+    subject = f"Pitch Deck Alert: {viewer_email} viewed '{document_title}'"
+    mins = duration_seconds // 60
+    secs = duration_seconds % 60
+    time_str = f"{mins}m {secs}s" if mins > 0 else f"{secs}s"
+    
+    content = f"""
+    <h1 style="color: #06b6d4;">Pitch Deck Viewer Activity</h1>
+    <p>Hello <span class="accent">{founder_name}</span>,</p>
+    <p>An investor is currently reviewing your pitch deck <span class="accent">'{document_title}'</span>.</p>
+    
+    <div class="data-card">
+      <div class="data-row">
+        <div class="data-label">Viewer Email</div>
+        <div class="data-value" style="color: #f5c563;">{viewer_email}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Affiliated Firm</div>
+        <div class="data-value">{viewer_firm or 'Angel / Syndicate'}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Time Spent Reading</div>
+        <div class="data-value" style="color: #10b981;">{time_str}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Deck Completion</div>
+        <div class="data-value">{completion_percent}%</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Dynamic Watermark</div>
+        <div class="data-value" style="color: #10b981;">ENABLED (Anti-Leak)</div>
+      </div>
+    </div>
+    
+    <p>You can inspect slide-by-slide drop-off analytics or manage link permissions in your Document Vault:</p>
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="{vault_link}" class="btn">Open DocSend Telemetry</a>
+    </p>
+    """
+    save_and_log_email(email, subject, content)
+
+
+# ─── AI Deal Memo Alert ───────────────────────────────────────────────────────
+
+async def send_deal_memo_alert_email(
+    email: str,
+    founder_name: str,
+    company_name: str,
+    score: int,
+    tier: str,
+    memo_link: str
+):
+    """Fired when an institutional deal memo is generated for a venture."""
+    subject = f"Diligence Alert: Institutional Deal Memo Synthesized for {company_name}"
+    content = f"""
+    <h1 style="color: #f5c563;">Venture Audit Scorecard Ready</h1>
+    <p>Hello <span class="accent">{founder_name}</span>,</p>
+    <p>FounderHQ's Autonomous Venture Diligence Engine has synthesized an institutional 1-page investment memo for <span class="accent">{company_name}</span>.</p>
+    
+    <div class="data-card">
+      <div class="data-row">
+        <div class="data-label">Company</div>
+        <div class="data-value">{company_name}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Venture Conviction Score</div>
+        <div class="data-value" style="color: #f5c563; font-size: 18px;">{score} / 100</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">Syndicate Tier</div>
+        <div class="data-value" style="color: #10b981;">{tier}</div>
+      </div>
+      <div class="data-row">
+        <div class="data-label">5-Axis Audit</div>
+        <div class="data-value">TAM, MOAT, TRACTION, TEAM, VELOCITY</div>
+      </div>
+    </div>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="{memo_link}" class="btn">View 1-Page Deal Memo</a>
+    </p>
+    """
+    save_and_log_email(email, subject, content)
+
 
 

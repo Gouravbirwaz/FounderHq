@@ -1,37 +1,78 @@
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../api_client.dart';
-import 'market_provider.dart';
 
 final fundingStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final client = ref.watch(apiClientProvider);
   final response = await client.dio.get('/api/v1/funding/stats');
-  return response.data as Map<String, dynamic>;
+  return Map<String, dynamic>.from(response.data as Map);
 });
 
 final campaignsListProvider = FutureProvider<List<dynamic>>((ref) async {
   final client = ref.watch(apiClientProvider);
-  try {
-    final response = await client.dio.get('/api/v1/funding/campaigns');
-    return response.data as List<dynamic>;
-  } on DioException catch (e) {
-    if (e.response?.statusCode == 403) {
-      return [];
-    }
-    rethrow;
-  }
+  final response = await client.dio.get('/api/v1/funding/campaigns');
+  return response.data as List<dynamic>;
+});
+
+final campaignDetailProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, campaignId) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.dio.get('/api/v1/funding/campaigns/$campaignId');
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
+final dealRoomProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, campaignId) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.dio.get('/api/v1/funding/campaigns/$campaignId/deal-room');
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
+final dealRoomAiReportProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, campaignId) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.dio.get('/api/v1/funding/campaigns/$campaignId/deal-room/ai-report');
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
+final allocationsProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, campaignId) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.dio.get('/api/v1/funding/campaigns/$campaignId/allocations');
+  return Map<String, dynamic>.from(response.data as Map);
 });
 
 class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
   @override
-  AsyncValue<void> build() {
-    return const AsyncValue.data(null);
+  AsyncValue<void> build() => const AsyncValue.data(null);
+
+  Future<String?> uploadFileToS3(File file, {String contentType = 'application/pdf'}) async {
+    final client = ref.read(apiClientProvider);
+    final fileName = file.path.split(Platform.pathSeparator).last;
+    final presignResp = await client.dio.post(
+      '/api/v1/funding/upload-url',
+      data: {
+        'file_name': fileName,
+        'content_type': contentType,
+      },
+    );
+    final data = presignResp.data as Map<String, dynamic>;
+    final String uploadUrl = data['url'];
+    final Map<String, dynamic> fields = Map<String, dynamic>.from(data['fields']);
+
+    final formData = FormData.fromMap({
+      ...fields,
+      'file': await MultipartFile.fromFile(file.path, filename: fileName),
+    });
+
+    final s3Dio = Dio();
+    await s3Dio.post(uploadUrl, data: formData);
+    return data['public_url']?.toString();
   }
 
   Future<bool> runVetting({
     required String companyName,
     required String regNumber,
     required String regCountry,
+    required String selfieUrl,
+    required String photoIdUrl,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -42,8 +83,8 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
           'company_name': companyName,
           'reg_number': regNumber,
           'reg_country': regCountry,
-          'selfie_url': 'verified_biometric_selfie.png',
-          'photo_id_url': 'verified_gov_passport.png',
+          'selfie_url': selfieUrl,
+          'photo_id_url': photoIdUrl,
         },
       );
       state = const AsyncValue.data(null);
@@ -56,33 +97,16 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<bool> checkAccredited({
-    required double netWorth,
-    required double annualIncome,
-  }) async {
-    state = const AsyncValue.loading();
-    try {
-      final client = ref.read(apiClientProvider);
-      await client.dio.post(
-        '/api/v1/funding/accredited-check',
-        data: {
-          'net_worth': netWorth,
-          'annual_income': annualIncome,
-          'proof_file': 'income_proof.pdf',
-        },
-      );
-      state = const AsyncValue.data(null);
-      ref.invalidate(campaignsListProvider);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
   Future<bool> createCampaign({
+    String? companyName,
     required String title,
     required String description,
+    String sector = 'Technology',
+    String stage = 'Seed',
+    String instrumentType = 'safe',
+    double valuation = 50000000.0,
+    double minInvestment = 100000.0,
+    double maxInvestment = 1000000.0,
     required double fundingGoal,
     required double minThresholdPct,
     required double equityOffered,
@@ -95,11 +119,18 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     state = const AsyncValue.loading();
     try {
       final client = ref.read(apiClientProvider);
-      final response = await client.dio.post(
+      await client.dio.post(
         '/api/v1/funding/campaigns',
         data: {
+          if (companyName != null) 'company_name': companyName,
           'title': title,
           'description': description,
+          'sector': sector,
+          'stage': stage,
+          'instrument_type': instrumentType,
+          'valuation': valuation,
+          'min_investment': minInvestment,
+          'max_investment': maxInvestment,
           'funding_goal': fundingGoal,
           'min_threshold_percentage': minThresholdPct,
           'equity_offered': equityOffered,
@@ -110,11 +141,6 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
           'shareholders': shareholders ?? [],
         },
       );
-      final campaignId = response.data['id'];
-      
-      // Auto-approve campaign for demo ease
-      await client.dio.post('/api/v1/funding/campaigns/$campaignId/approve');
-      
       state = const AsyncValue.data(null);
       ref.invalidate(campaignsListProvider);
       ref.invalidate(fundingStatsProvider);
@@ -125,18 +151,37 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<bool> invest({required String campaignId, required double amount}) async {
+  Future<bool> signNda({required String campaignId, required String fullName}) async {
     state = const AsyncValue.loading();
     try {
       final client = ref.read(apiClientProvider);
       await client.dio.post(
-        '/api/v1/funding/campaigns/$campaignId/invest',
+        '/api/v1/funding/campaigns/$campaignId/deal-room/sign-nda',
+        data: {'confirm_full_name': fullName},
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(dealRoomProvider(campaignId));
+      ref.invalidate(dealRoomAiReportProvider(campaignId));
+      ref.invalidate(allocationsProvider(campaignId));
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<bool> reserveAllocation({required String campaignId, required double amount}) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/allocation',
         data: {'amount': amount},
       );
       state = const AsyncValue.data(null);
+      ref.invalidate(allocationsProvider(campaignId));
       ref.invalidate(campaignsListProvider);
       ref.invalidate(fundingStatsProvider);
-      ref.invalidate(userHoldingsProvider);
       return true;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -144,15 +189,13 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<bool> connectIntegration({required String campaignId, required String provider}) async {
+  Future<bool> cancelAllocation({required String campaignId, required String allocationId}) async {
     state = const AsyncValue.loading();
     try {
       final client = ref.read(apiClientProvider);
-      await client.dio.post(
-        '/api/v1/funding/campaigns/$campaignId/connect-integration',
-        data: {'provider': provider},
-      );
+      await client.dio.delete('/api/v1/funding/campaigns/$campaignId/allocation/$allocationId');
       state = const AsyncValue.data(null);
+      ref.invalidate(allocationsProvider(campaignId));
       ref.invalidate(campaignsListProvider);
       return true;
     } catch (e, st) {
@@ -161,27 +204,88 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<bool> addOfflineCommitment({
+  Future<bool> submitWireSettlement({
     required String campaignId,
-    required double amount,
-    required String description,
+    required String allocationId,
+    required String utrReference,
+    required double transferredAmount,
+    required String paymentProofUrl,
+    String? notes,
   }) async {
     state = const AsyncValue.loading();
     try {
       final client = ref.read(apiClientProvider);
-      final response = await client.dio.post(
-        '/api/v1/funding/campaigns/$campaignId/offline-commitment',
-        data: {'amount': amount, 'description': description},
+      await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/allocation/$allocationId/submit-wire',
+        data: {
+          'utr_reference': utrReference,
+          'transferred_amount': transferredAmount,
+          'payment_proof_url': paymentProofUrl,
+          if (notes != null && notes.isNotEmpty) 'notes': notes,
+        },
       );
-      final List commitments = response.data['offline_commitments'] ?? [];
-      final int newIndex = commitments.length - 1;
-      
-      // Auto-approve commitment for demo simulation
-      await client.dio.post('/api/v1/funding/campaigns/$campaignId/offline-commitment/$newIndex/approve');
-      
       state = const AsyncValue.data(null);
-      ref.invalidate(campaignsListProvider);
-      ref.invalidate(fundingStatsProvider);
+      ref.invalidate(allocationsProvider(campaignId));
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<bool> askQuestion({required String campaignId, required String question}) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/deal-room/ask',
+        data: {'question': question},
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(dealRoomProvider(campaignId));
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<bool> answerQuestion({
+    required String campaignId,
+    required String qId,
+    required String answer,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/deal-room/answer/$qId',
+        data: {'answer': answer},
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(dealRoomProvider(campaignId));
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<bool> shareDocument({
+    required String campaignId,
+    required String name,
+    required String url,
+    String category = 'diligence',
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/deal-room/document',
+        data: {'name': name, 'url': url, 'category': category},
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(dealRoomProvider(campaignId));
       return true;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -193,21 +297,21 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     required String campaignId,
     required int index,
     required String proofDetails,
+    String? proofUrl,
   }) async {
     state = const AsyncValue.loading();
     try {
       final client = ref.read(apiClientProvider);
       await client.dio.post(
         '/api/v1/funding/campaigns/$campaignId/milestone/$index/request-release',
-        data: {'proof_details': proofDetails},
+        data: {
+          'proof_details': proofDetails,
+          if (proofUrl != null && proofUrl.isNotEmpty) 'proof_url': proofUrl,
+        },
       );
-      // Auto-approve release for simulation ease
-      await client.dio.post('/api/v1/funding/campaigns/$campaignId/milestone/$index/approve');
-      
       state = const AsyncValue.data(null);
+      ref.invalidate(campaignDetailProvider(campaignId));
       ref.invalidate(campaignsListProvider);
-      ref.invalidate(fundingStatsProvider);
-      ref.invalidate(userHoldingsProvider);
       return true;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -215,23 +319,11 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<bool> simulateExpiry({required String campaignId}) async {
-    state = const AsyncValue.loading();
-    try {
-      final client = ref.read(apiClientProvider);
-      await client.dio.post('/api/v1/funding/campaigns/$campaignId/simulate-expiry');
-      state = const AsyncValue.data(null);
-      ref.invalidate(campaignsListProvider);
-      ref.invalidate(fundingStatsProvider);
-      ref.invalidate(userHoldingsProvider);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
-  Future<bool> flagCampaign({required String campaignId, required String reason, required String detail}) async {
+  Future<bool> flagCampaign({
+    required String campaignId,
+    required String reason,
+    required String detail,
+  }) async {
     state = const AsyncValue.loading();
     try {
       final client = ref.read(apiClientProvider);
@@ -240,6 +332,54 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
         data: {'reason': reason, 'detail': detail},
       );
       state = const AsyncValue.data(null);
+      ref.invalidate(campaignsListProvider);
+      ref.invalidate(fundingStatsProvider);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> createAllocationRazorpayOrder({
+    required String campaignId,
+    required String allocationId,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      final res = await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/allocation/$allocationId/razorpay-order',
+      );
+      state = const AsyncValue.data(null);
+      return Map<String, dynamic>.from(res.data as Map);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return null;
+    }
+  }
+
+  Future<bool> verifyAllocationRazorpay({
+    required String campaignId,
+    required String allocationId,
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/allocation/$allocationId/verify-razorpay',
+        data: {
+          'razorpay_order_id': orderId,
+          'razorpay_payment_id': paymentId,
+          'razorpay_signature': signature,
+        },
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(allocationsProvider(campaignId));
+      ref.invalidate(campaignDetailProvider(campaignId));
       ref.invalidate(campaignsListProvider);
       ref.invalidate(fundingStatsProvider);
       return true;

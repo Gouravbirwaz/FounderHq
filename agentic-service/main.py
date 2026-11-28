@@ -1,4 +1,5 @@
 import os
+import threading
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -13,12 +14,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.database import init_db
-from app.api import griller, health, ai_endpoints, admin, cold_email, copilot
+from app.api import griller, health, ai_endpoints, admin, cold_email, copilot, research, calling
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     print("[Agentic Service] MongoDB initialized")
+    if os.getenv("RESEARCH_WORKER_ENABLED", "true").lower() != "false":
+        from app.workers.research_worker import start_worker
+        threading.Thread(target=start_worker, daemon=True, name="research-worker").start()
+        print("[Agentic Service] Research RabbitMQ worker thread started")
     yield
     print("[Agentic Service] Shutting down")
 
@@ -46,6 +51,8 @@ for prefix in ["/server/api/v1", "/api/v1"]:
     app.include_router(admin.router, prefix=prefix)
     app.include_router(cold_email.router, prefix=prefix)
     app.include_router(copilot.router, prefix=prefix)
+    app.include_router(research.router, prefix=prefix)
+    app.include_router(calling.router, prefix=prefix)
 
 if __name__ == "__main__":
     import uvicorn

@@ -27,20 +27,23 @@ class HuddleRequest(BaseModel):
     recipient_id: str
     proposed_time: datetime
     type: str = "video"  # "voice" | "video"
+    duration_minutes: int = 30
 
-class PayHuddleRequest(BaseModel):
-    duration_minutes: int
-    method: str  # "upi" | "razorpay"
-    reference_id: str
+class HuddleRespondRequest(BaseModel):
+    status: str  # "accepted" | "rejected"
 
-class HuddleCheckoutRequest(BaseModel):
-    duration_minutes: int
+class HuddleConfirmRequest(BaseModel):
+    duration_minutes: int = 30
 
-class HuddleVerifyRequest(BaseModel):
-    razorpay_order_id: str
-    razorpay_payment_id: str
-    razorpay_signature: str
-    duration_minutes: int
+class HuddleQuotaResponse(BaseModel):
+    plan: str
+    plan_name: str
+    used_calls: int
+    monthly_limit: Optional[int] = None
+    remaining_calls: Optional[int] = None
+    duration_cap_minutes: Optional[int] = None
+    is_unlimited: bool
+    vault_balance: float = 0.0
 
 class BookingResponse(BaseModel):
     id: str
@@ -82,25 +85,36 @@ async def create_db_room(creator_id: str, room_code: str, room_type: str = "vide
 
 # Endpoints
 @router.post("/request", response_model=BookingResponse)
-async def request_huddle(payload: HuddleRequest, current_user: User = Depends(get_current_user)):
+async def request_huddle(
+    payload: HuddleRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db),
+):
     recipient = await User.get(payload.recipient_id)
     if not recipient:
         raise HTTPException(status_code=404, detail="Recipient user not found")
-        
+
     if str(recipient.id) == str(current_user.id):
         raise HTTPException(status_code=400, detail="You cannot schedule a huddle with yourself")
-        
+
+    duration = max(15, min(180, payload.duration_minutes or 30))
+    allowance = await evaluate_huddle_allowance(current_user, duration, db)
+    if not allowance["allowed"]:
+        raise HTTPException(status_code=403, detail=allowance["reason"])
+
     booking = HuddleBooking(
         requester_id=str(current_user.id),
         requester_name=current_user.name,
         recipient_id=str(recipient.id),
         recipient_name=recipient.name,
         proposed_time=payload.proposed_time,
+        duration_minutes=duration,
+        cost=0.0,
         status="proposed",
         type=payload.type
     )
     await booking.insert()
-    
+
     time_str = payload.proposed_time.strftime("%d-%m-%Y %I:%M %p UTC")
     try:
         await send_huddle_proposal_email(
@@ -112,17 +126,29 @@ async def request_huddle(payload: HuddleRequest, current_user: User = Depends(ge
         )
     except Exception as e:
         print(f"Failed to send huddle proposal email: {e}")
-        
+
     try:
         await send_fcm_notification(
             user_id=str(recipient.id),
-            title="New Huddle Proposal",
-            body=f"{current_user.name} proposed a huddle call with you on {time_str}.",
+            title="New Huddle Invitation",
+            body=f"{current_user.name} invited you to a {duration}m {payload.type} huddle on {time_str}.",
             notification_type="huddle"
         )
     except Exception as e:
         print(f"Failed to send huddle proposal FCM notification: {e}")
-        
+
+    try:
+        from app.services.notification_service import send_notification
+        await send_notification(
+            user_id=str(recipient.id),
+            title=f"Huddle Invitation from {current_user.name}",
+            content=f"{current_user.name} invited you to a {duration}m {payload.type} huddle on {time_str}. Accept in Huddle to start.",
+            notification_type="huddle",
+            link="/huddle",
+        )
+    except Exception as e:
+        print(f"Failed to send in-app huddle invitation notification: {e}")
+
     return BookingResponse(
         id=str(booking.id),
         requester_id=booking.requester_id,
@@ -130,8 +156,8 @@ async def request_huddle(payload: HuddleRequest, current_user: User = Depends(ge
         recipient_id=booking.recipient_id,
         recipient_name=booking.recipient_name or "Unknown",
         proposed_time=booking.proposed_time,
-        duration_minutes=booking.duration_minutes or 0,
-        cost=booking.cost or 0.0,
+        duration_minutes=booking.duration_minutes or duration,
+        cost=0.0,
         status=booking.status or "proposed",
         meeting_code=booking.meeting_code,
         meeting_link=booking.meeting_link,
@@ -140,10 +166,108 @@ async def request_huddle(payload: HuddleRequest, current_user: User = Depends(ge
     )
 
 
+async def _finalize_huddle_acceptance(booking: HuddleBooking, requester: Optional[User], db: Session) -> BookingResponse:
+    """Provision the huddle room immediately on invitation acceptance based on the requester's plan."""
+    duration = booking.duration_minutes or 30
+    if requester is not None:
+        allowance = await evaluate_huddle_allowance(requester, duration, db)
+        if not allowance["allowed"]:
+            raise HTTPException(status_code=403, detail=allowance["reason"])
+
+    room_code = booking.meeting_code or generate_room_code()
+    meeting_link = f"/huddle/{room_code}"
+
+    booking.duration_minutes = duration
+    booking.cost = 0.0
+    booking.status = "confirmed"
+    booking.meeting_code = room_code
+    booking.meeting_link = meeting_link
+    await booking.save()
+
+    await create_db_room(
+        creator_id=str(booking.requester_id),
+        room_code=room_code,
+        room_type=booking.type if hasattr(booking, "type") and booking.type else "video",
+        duration_minutes=duration,
+    )
+
+    if requester:
+        await _send_huddle_notifications(booking, requester, 0.0, room_code)
+
+    return BookingResponse(
+        id=str(booking.id),
+        requester_id=booking.requester_id,
+        requester_name=booking.requester_name or "Unknown",
+        recipient_id=booking.recipient_id,
+        recipient_name=booking.recipient_name or "Unknown",
+        proposed_time=booking.proposed_time,
+        duration_minutes=booking.duration_minutes or duration,
+        cost=0.0,
+        status=booking.status,
+        meeting_code=booking.meeting_code,
+        meeting_link=booking.meeting_link,
+        type=getattr(booking, "type", "video"),
+        created_at=booking.created_at or datetime.utcnow(),
+    )
+
+
+@router.post("/{booking_id}/respond", response_model=BookingResponse)
+async def respond_huddle_in_app(
+    booking_id: str,
+    body: HuddleRespondRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db),
+):
+    """In-app invitation response: recipient accepts (creates room immediately) or declines."""
+    if body.status not in ("accepted", "rejected"):
+        raise HTTPException(status_code=400, detail="status must be 'accepted' or 'rejected'")
+
+    booking = await HuddleBooking.get(booking_id)
+    if not booking:
+        raise HTTPException(status_code=404, detail="Huddle invitation not found")
+    if str(booking.recipient_id) != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Only the invited recipient can respond to this invitation")
+    if booking.status != "proposed":
+        raise HTTPException(status_code=400, detail=f"Invitation already processed ({booking.status})")
+
+    requester = await User.get(booking.requester_id)
+    if body.status == "accepted":
+        return await _finalize_huddle_acceptance(booking, requester, db)
+
+    booking.status = "rejected"
+    await booking.save()
+    if requester:
+        try:
+            await send_fcm_notification(
+                user_id=str(requester.id),
+                title="Huddle invitation declined",
+                body=f"{booking.recipient_name} declined your huddle invitation.",
+                notification_type="huddle",
+            )
+        except Exception:
+            pass
+    return BookingResponse(
+        id=str(booking.id),
+        requester_id=booking.requester_id,
+        requester_name=booking.requester_name or "Unknown",
+        recipient_id=booking.recipient_id,
+        recipient_name=booking.recipient_name or "Unknown",
+        proposed_time=booking.proposed_time,
+        duration_minutes=booking.duration_minutes or 0,
+        cost=0.0,
+        status=booking.status,
+        meeting_code=booking.meeting_code,
+        meeting_link=booking.meeting_link,
+        type=getattr(booking, "type", "video"),
+        created_at=booking.created_at or datetime.utcnow(),
+    )
+
+
 @router.get("/{booking_id}/respond", response_class=HTMLResponse)
 async def respond_huddle_proposal(
     booking_id: str,
-    status: str = Query(..., regex="^(accepted|rejected)$")
+    status: str = Query(..., regex="^(accepted|rejected)$"),
+    db: Session = Depends(get_sql_db),
 ):
     booking = await HuddleBooking.get(booking_id)
     if not booking:
@@ -151,66 +275,45 @@ async def respond_huddle_proposal(
             content="<html><body><h1 style='color:red;'>Huddle Booking not found</h1></body></html>",
             status_code=404
         )
-        
+
     if booking.status != "proposed":
         return HTMLResponse(
-            content=f"<html><body><h1>Booking already processed. Current status: {booking.status.upper()}</h1></body></html>",
+            content=f"<html><body><h1>Invitation already processed. Current status: {booking.status.upper()}</h1></body></html>",
             status_code=400
         )
-        
-    booking.status = status
-    await booking.save()
-    
+
     requester = await User.get(booking.requester_id)
     base_url = os.getenv("BASE_URL", "http://localhost:3000").rstrip("/")
-    
-    if requester:
-        subject = f"Huddle Request Response: {status.upper()}"
-        if status == "accepted":
-            content = f"""
-            <h1>Huddle Call Proposal Accepted!</h1>
-            <p>Dear <span class="accent">{requester.name}</span>,</p>
-            <p><span class="accent">{booking.recipient_name}</span> has accepted your huddle request proposed for {booking.proposed_time.strftime("%d-%m-%Y %I:%M %p UTC")}.</p>
-            <p>Please log in to your Huddle Desk to select the call duration and complete standard checkout to lock in the appointment.</p>
-            <div style="margin-top: 30px; text-align: center;">
-              <a href="{base_url}/huddle" class="btn">Proceed to Payment</a>
-            </div>
-            """
+
+    if status == "accepted":
+        try:
+            res = await _finalize_huddle_acceptance(booking, requester, db)
+            room_url = f"{base_url}{res.meeting_link}"
+            message = f"Invitation accepted! Your Huddle room ({res.meeting_code}) is ready to join."
+        except HTTPException as exc:
+            return HTMLResponse(
+                content=f"<html><body><h1 style='color:orange;'>Plan Limit Reached</h1><p>{exc.detail}</p></body></html>",
+                status_code=exc.status_code,
+            )
+    else:
+        booking.status = "rejected"
+        await booking.save()
+        room_url = f"{base_url}/huddle"
+        if requester:
             try:
                 await send_fcm_notification(
                     user_id=str(requester.id),
-                    title="Huddle proposal accepted",
-                    body=f"{booking.recipient_name} accepted your call request. Please complete payment.",
-                    notification_type="huddle"
-                )
-            except Exception as e:
-                print(f"Failed to send acceptance FCM notification: {e}")
-        else:
-            content = f"""
-            <h1>Huddle Call Proposal Declined</h1>
-            <p>Dear <span class="accent">{requester.name}</span>,</p>
-            <p>Unfortunately, <span class="accent">{booking.recipient_name}</span> has declined your huddle call request proposed for {booking.proposed_time.strftime("%d-%m-%Y %I:%M %p UTC")}.</p>
-            <p>Feel free to propose a different time or reach out to other verified peers in the ecosystem.</p>
-            """
-            try:
-                await send_fcm_notification(
-                    user_id=str(requester.id),
-                    title="Huddle proposal declined",
-                    body=f"{booking.recipient_name} declined your call request.",
+                    title="Huddle invitation declined",
+                    body=f"{booking.recipient_name} declined your huddle request.",
                     notification_type="huddle"
                 )
             except Exception as e:
                 print(f"Failed to send rejection FCM notification: {e}")
-            
-        from app.services.email_service import save_and_log_email
-        try:
-            save_and_log_email(requester.email, subject, content)
-        except Exception as e:
-            print(f"Failed to email response notification: {e}")
-            
-    message = "Request accepted successfully. Requester has been notified." if status == "accepted" else "Request declined successfully."
+        message = "Invitation declined successfully."
+
     accent_color = "#10b981" if status == "accepted" else "#ef4444"
-    
+    cta_label = "Join Huddle Room" if status == "accepted" else "Open Huddle"
+
     html_content = f"""
     <!DOCTYPE html>
     <html>
@@ -234,7 +337,7 @@ async def respond_huddle_proposal(
           padding: 40px;
           text-align: center;
           box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-          max-width: 400px;
+          max-width: 420px;
         }}
         h1 {{ color: {accent_color}; margin-bottom: 16px; font-size: 24px; }}
         p {{ color: #a1a1aa; line-height: 1.6; font-size: 14px; }}
@@ -255,7 +358,7 @@ async def respond_huddle_proposal(
       <div class="card">
         <h1>{status.upper()}</h1>
         <p>{message}</p>
-        <a href="{base_url}/dashboard" class="btn">Go to Dashboard</a>
+        <a href="{room_url}" class="btn">{cta_label}</a>
       </div>
     </body>
     </html>
@@ -263,183 +366,145 @@ async def respond_huddle_proposal(
     return HTMLResponse(content=html_content)
 
 
-@router.post("/{booking_id}/create-checkout")
-async def create_huddle_checkout(
-    booking_id: str,
-    body: HuddleCheckoutRequest,
-    user: User = Depends(get_current_user)
-):
-    booking = await HuddleBooking.get(booking_id)
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-    if booking.status != "accepted":
-        raise HTTPException(status_code=400, detail=f"Booking is not accepted. Status: {booking.status}")
-    if str(booking.requester_id) != str(user.id):
-        raise HTTPException(status_code=403, detail="Unauthorized")
+# ─── Plan & Quota Allowance Engine ──────────────────────────────────────────
+
+async def evaluate_huddle_allowance(user: User, duration_minutes: int, db: Session) -> dict:
+    from app.models.subscription import Subscription
+    
+    # 1. Determine active plan
+    sub = db.query(Subscription).filter(
+        Subscription.user_id == str(user.id),
+        Subscription.status == "active"
+    ).order_by(Subscription.id.desc()).first()
+    
+    user_plan = "free"
+    if sub and sub.plan:
+        user_plan = sub.plan.lower()
+    elif getattr(user, "is_pro", False):
+        user_plan = "pro"
+    elif getattr(user, "plan", None):
+        user_plan = str(user.plan).lower()
         
-    cost = float(body.duration_minutes * 100)
-    
-    from app.services.razorpay_service import create_razorpay_order
-    order = await create_razorpay_order(
-        amount=cost,
-        receipt=booking_id,
-        notes={"type": "huddle_payment", "booking_id": booking_id, "duration_minutes": body.duration_minutes}
+    now = datetime.utcnow()
+    start_of_month = datetime(now.year, now.month, 1)
+    used_count = await HuddleBooking.find(
+        {"requester_id": str(user.id), "status": {"$in": ["confirmed", "paid", "completed"]}, "created_at": {"$gte": start_of_month}}
+    ).count()
+
+    # Scale plan: unlimited calls, no duration cap
+    if user_plan == "scale":
+        return {
+            "allowed": True,
+            "covered_by_plan": True,
+            "plan": "scale",
+            "plan_name": "Startup Scale",
+            "cost": 0.0,
+            "duration_cap": None,
+            "used_calls": used_count,
+            "monthly_limit": None,
+            "remaining_calls": None,
+            "reason": "Included in Startup Scale (Unlimited Huddles, no duration cap)"
+        }
+
+    # Pro plan: unlimited calls, 60m cap
+    if user_plan == "pro":
+        if duration_minutes <= 60:
+            return {
+                "allowed": True,
+                "covered_by_plan": True,
+                "plan": "pro",
+                "plan_name": "Founder Pro",
+                "cost": 0.0,
+                "duration_cap": 60,
+                "used_calls": used_count,
+                "monthly_limit": None,
+                "remaining_calls": None,
+                "reason": "Included in Founder Pro (Unlimited Huddles, 60m cap)"
+            }
+        return {
+            "allowed": False,
+            "covered_by_plan": False,
+            "plan": "pro",
+            "plan_name": "Founder Pro",
+            "cost": 0.0,
+            "duration_cap": 60,
+            "used_calls": used_count,
+            "monthly_limit": None,
+            "remaining_calls": None,
+            "reason": f"Requested duration ({duration_minutes}m) exceeds Founder Pro's 60-minute cap. Select up to 60m or upgrade to Startup Scale."
+        }
+
+    # Free plan: 3 calls / month, 30m cap
+    if used_count < 3 and duration_minutes <= 30:
+        return {
+            "allowed": True,
+            "covered_by_plan": True,
+            "plan": "free",
+            "plan_name": "Starter",
+            "cost": 0.0,
+            "duration_cap": 30,
+            "used_calls": used_count,
+            "monthly_limit": 3,
+            "remaining_calls": max(0, 3 - used_count),
+            "reason": f"Included in Starter plan ({used_count}/3 monthly calls used, 30m cap)"
+        }
+
+    reason = (
+        "Starter monthly Huddle limit reached (3 of 3 calls used). Upgrade to Founder Pro for unlimited Huddles."
+        if used_count >= 3
+        else f"Requested duration ({duration_minutes}m) exceeds Starter plan's 30-minute cap. Select up to 30m or upgrade to Founder Pro."
     )
-    
     return {
-        "gateway": "razorpay",
-        "order_id": order["id"],
-        "amount": order["amount"],
-        "key_id": order["key_id"],
-        "company_name": f"Huddle Call with {booking.recipient_name}",
-        "simulated": False
+        "allowed": False,
+        "covered_by_plan": False,
+        "plan": "free",
+        "plan_name": "Starter",
+        "cost": 0.0,
+        "duration_cap": 30,
+        "used_calls": used_count,
+        "monthly_limit": 3,
+        "remaining_calls": max(0, 3 - used_count),
+        "reason": reason
     }
 
 
-@router.post("/{booking_id}/verify-payment", response_model=BookingResponse)
-async def verify_huddle_payment(
-    booking_id: str,
-    body: HuddleVerifyRequest,
+@router.get("/quota", response_model=HuddleQuotaResponse)
+async def get_huddle_quota(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_sql_db)
 ):
+    """Retrieve current user's monthly huddle quota and remaining plan allowance."""
+    allowance = await evaluate_huddle_allowance(current_user, 30, db)
+    return HuddleQuotaResponse(
+        plan=allowance["plan"],
+        plan_name=allowance["plan_name"],
+        used_calls=allowance["used_calls"],
+        monthly_limit=allowance["monthly_limit"],
+        remaining_calls=allowance["remaining_calls"],
+        duration_cap_minutes=allowance["duration_cap"],
+        is_unlimited=(allowance["plan"] in ["pro", "scale"]),
+        vault_balance=0.0,
+    )
+
+
+@router.post("/{booking_id}/confirm", response_model=BookingResponse)
+async def confirm_huddle_under_plan(
+    booking_id: str,
+    body: HuddleConfirmRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db)
+):
+    """Confirm any legacy accepted booking under the user's active subscription plan."""
     booking = await HuddleBooking.get(booking_id)
     if not booking:
         raise HTTPException(status_code=404, detail="Booking not found")
-    if booking.status != "accepted":
-        raise HTTPException(status_code=400, detail=f"Booking is not accepted. Status: {booking.status}")
+    if booking.status not in ("accepted", "proposed"):
+        raise HTTPException(status_code=400, detail=f"Booking cannot be confirmed. Current status: {booking.status}")
     if str(booking.requester_id) != str(current_user.id):
         raise HTTPException(status_code=403, detail="Unauthorized")
-        
-    from app.services.razorpay_service import verify_razorpay_signature
-    is_valid = verify_razorpay_signature(
-        razorpay_order_id=body.razorpay_order_id,
-        razorpay_payment_id=body.razorpay_payment_id,
-        razorpay_signature=body.razorpay_signature
-    )
-    if not is_valid:
-        raise HTTPException(status_code=400, detail="Invalid signature. Payment verification failed.")
-        
-    cost = float(body.duration_minutes * 100)
-    room_code = generate_room_code()
-    meeting_link = f"/huddle/{room_code}"
-    
-    booking.duration_minutes = body.duration_minutes
-    booking.cost = cost
-    booking.status = "paid"
-    booking.meeting_code = room_code
-    booking.meeting_link = meeting_link
-    await booking.save()
-    
-    await create_db_room(
-        creator_id=str(current_user.id),
-        room_code=room_code,
-        room_type=booking.type if hasattr(booking, "type") and booking.type else "video",
-        duration_minutes=body.duration_minutes
-    )
-    
-    tx = Transaction(
-        user_id=str(current_user.id),
-        amount=-cost,
-        type="huddle_payment",
-        method="razorpay",
-        reference_id=body.razorpay_payment_id,
-        status="success"
-    )
-    db.add(tx)
-    db.commit()
-    db.refresh(tx)
-    
-    # Notify both users via confirmation emails
-    await _send_huddle_notifications(booking, current_user, cost, room_code)
-    
-    return BookingResponse(
-        id=str(booking.id),
-        requester_id=booking.requester_id,
-        requester_name=booking.requester_name or "Unknown",
-        recipient_id=booking.recipient_id,
-        recipient_name=booking.recipient_name or "Unknown",
-        proposed_time=booking.proposed_time,
-        duration_minutes=booking.duration_minutes or 0,
-        cost=booking.cost or 0.0,
-        status=booking.status or "paid",
-        meeting_code=booking.meeting_code,
-        meeting_link=booking.meeting_link,
-        type=booking.type if hasattr(booking, "type") and booking.type else "video",
-        created_at=booking.created_at or datetime.utcnow()
-    )
 
-
-@router.post("/{booking_id}/pay", response_model=BookingResponse)
-async def pay_huddle_booking(
-    booking_id: str,
-    payload: PayHuddleRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_sql_db)
-):
-    """Fallback payment endpoint for mobile apps supporting direct UPI."""
-    booking = await HuddleBooking.get(booking_id)
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-        
-    if booking.status != "accepted":
-        raise HTTPException(status_code=400, detail=f"Booking cannot be paid. Status is: {booking.status}")
-        
-    if str(booking.requester_id) != str(current_user.id):
-        raise HTTPException(status_code=403, detail="You can only pay for bookings you requested")
-        
-    if payload.duration_minutes <= 0:
-        raise HTTPException(status_code=400, detail="Duration must be positive")
-        
-    cost = float(payload.duration_minutes * 100)
-    
-    # Direct UPI payment from mobile app
-    tx = Transaction(
-        user_id=str(current_user.id),
-        amount=-cost,
-        type="huddle_payment",
-        method=payload.method,
-        reference_id=payload.reference_id,
-        status="success"
-    )
-    db.add(tx)
-    db.commit()
-    db.refresh(tx)
-    
-    room_code = generate_room_code()
-    meeting_link = f"/huddle/{room_code}"
-    
-    booking.duration_minutes = payload.duration_minutes
-    booking.cost = cost
-    booking.status = "paid"
-    booking.meeting_code = room_code
-    booking.meeting_link = meeting_link
-    await booking.save()
-    
-    await create_db_room(
-        creator_id=str(current_user.id),
-        room_code=room_code,
-        room_type=booking.type if hasattr(booking, "type") and booking.type else "video",
-        duration_minutes=payload.duration_minutes
-    )
-    
-    await _send_huddle_notifications(booking, current_user, cost, room_code)
-    
-    return BookingResponse(
-        id=str(booking.id),
-        requester_id=booking.requester_id,
-        requester_name=booking.requester_name or "Unknown",
-        recipient_id=booking.recipient_id,
-        recipient_name=booking.recipient_name or "Unknown",
-        proposed_time=booking.proposed_time,
-        duration_minutes=booking.duration_minutes or 0,
-        cost=booking.cost or 0.0,
-        status=booking.status or "paid",
-        meeting_code=booking.meeting_code,
-        meeting_link=booking.meeting_link,
-        type=booking.type if hasattr(booking, "type") and booking.type else "video",
-        created_at=booking.created_at or datetime.utcnow()
-    )
+    booking.duration_minutes = body.duration_minutes or booking.duration_minutes or 30
+    return await _finalize_huddle_acceptance(booking, current_user, db)
 
 
 @router.get("/bookings", response_model=List[BookingResponse])
@@ -454,7 +519,7 @@ async def get_huddle_bookings(current_user: User = Depends(get_current_user)):
     filtered_bookings = []
     
     for b in bookings:
-        if b.status == "paid" and b.meeting_code:
+        if b.status in ("confirmed", "paid") and b.meeting_code:
             try:
                 room = await db["huddlerooms"].find_one({"roomCode": b.meeting_code})
                 if room:
@@ -562,20 +627,41 @@ async def _send_huddle_notifications(booking, requester, cost, room_code):
                 await send_fcm_notification(
                     user_id=str(recipient.id),
                     title="Huddle confirmed",
-                    body=f"Your call with {requester.name} is paid and confirmed.",
+                    body=f"Your call with {requester.name} is confirmed and ready to join.",
                     notification_type="huddle"
                 )
             except Exception as e:
                 print(f"Failed to send recipient FCM: {e}")
-                
+
             try:
                 await send_fcm_notification(
                     user_id=str(requester.id),
                     title="Huddle confirmed",
-                    body=f"Your call with {booking.recipient_name} is paid and confirmed.",
+                    body=f"Your call with {booking.recipient_name} is confirmed and ready to join.",
                     notification_type="huddle"
                 )
             except Exception as e:
                 print(f"Failed to send requester FCM: {e}")
+
+        # Dispatch In-App DB Notifications for TopBar
+        try:
+            from app.services.notification_service import send_notification
+            await send_notification(
+                user_id=str(requester.id),
+                title=f"Huddle Confirmed: {booking.recipient_name}",
+                content=f"Your {booking.duration_minutes}m meeting with {booking.recipient_name} is confirmed for {time_str}.",
+                notification_type="huddle",
+                link=f"/huddle/{room_code}"
+            )
+            if recipient:
+                await send_notification(
+                    user_id=str(recipient.id),
+                    title=f"Huddle Confirmed: {requester.name}",
+                    content=f"Your {booking.duration_minutes}m meeting with {requester.name} is confirmed for {time_str}.",
+                    notification_type="huddle",
+                    link=f"/huddle/{room_code}"
+                )
+        except Exception as notif_err:
+            print(f"Failed to record in-app huddle DB notifications: {notif_err}")
     except Exception as e:
         print(f"Failed to send confirmation emails: {e}")

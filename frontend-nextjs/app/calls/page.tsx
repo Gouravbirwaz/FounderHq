@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { ToastProvider } from "@/components/ui/Toast";
-import { toast } from "@/components/ui/Toast";
+import { ToastProvider, toast } from "@/components/ui/Toast";
 import {
-    Phone, Play, Pause, Trash2, Settings, Database,
-    RefreshCw, Loader2, ChevronDown, Search
+    Phone, Play, Pause, Trash2, Database, RefreshCw, Loader2,
+    Search, Cpu, Mic, Sparkles, UserPlus, Calendar, Activity,
+    Zap, ShieldCheck, Radio, Sliders, CheckCircle2, ArrowUpRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -30,13 +30,22 @@ interface CallResult {
     lead_email?: string;
     lead_company?: string;
     call_status: "queued" | "in-progress" | "completed" | "failed";
+    agent_stage?: string;
+    execution_mode?: string;
+    agent_persona?: string;
+    voice_profile?: string;
     interest_score?: number;
     interest_level?: string;
+    sentiment_label?: string;
+    sentiment_score?: number;
+    duration_seconds?: number;
+    bant_scores?: Record<string, { score?: number; status?: string; evidence?: string }>;
     meeting_scheduled?: boolean;
     meeting_link?: string;
     summary_bullets?: string[];
     objections?: string[];
     next_steps?: string[];
+    follow_up_email?: { subject?: string; body?: string };
     recording_url?: string;
     transcript?: string;
     campaign_id?: string;
@@ -44,196 +53,186 @@ interface CallResult {
     updated_at?: string;
 }
 
-// ─── Design Tokens (matches ProspectsPage) ───────────────────────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
-    warnBg:     "rgba(196,160,58,0.08)",
-    neutral:    "#6B7280",
-    neutralBg:  "rgba(107,114,128,0.08)",
-    text:       "var(--text-primary, #F0EDE6)",
-    textMuted:  "var(--text-secondary, #8A8F9E)",
-    textDim:    "var(--text-tertiary, #4D5265)",
-    border:     "var(--border-subtle, rgba(255,255,255,0.07))",
-    borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:    "var(--surface-1, #10141F)",
-    card:       "var(--card-bg, #0E1219)",
-    mono:       "'DM Mono', monospace",
+    gold:         "#F5C563",
+    goldMuted:    "rgba(245, 197, 99, 0.12)",
+    goldBorder:   "rgba(245, 197, 99, 0.3)",
+    up:           "#10b981",
+    upBg:         "rgba(16, 185, 129, 0.08)",
+    cyan:         "#06b6d4",
+    cyanBg:       "rgba(6, 182, 212, 0.08)",
+    warn:         "#C4A03A",
+    warnBg:       "rgba(196, 160, 58, 0.08)",
+    danger:       "#ef4444",
+    dangerBg:     "rgba(239, 68, 68, 0.08)",
+    purple:       "#a855f7",
+    purpleBg:     "rgba(168, 85, 247, 0.08)",
+    text:         "var(--text-primary, #F0EDE6)",
+    textMuted:    "var(--text-secondary, #8A8F9E)",
+    textDim:      "var(--text-tertiary, #4D5265)",
+    border:       "var(--border-subtle, rgba(255,255,255,0.07))",
+    borderStrong: "var(--border-default, rgba(255,255,255,0.14))",
+    surface:      "var(--surface-1, #10141F)",
+    card:         "var(--card-bg, #0E1219)",
+    mono:         "'DM Mono', monospace",
 };
 
-// ─── Format Details Helper ───────────────────────────────────────────────────
-const formatDetails = (details?: string): string => {
-    if (!details) return "—";
-    if (details.trim().startsWith("{")) {
-        try {
-            const parsed = JSON.parse(details);
-            return parsed.description || parsed.ai_insight || details;
-        } catch (e) {
-            return details;
-        }
-    }
-    return details;
-};
+const PLAYBOOK_PRESETS = [
+    {
+        label: "B2B SaaS Discovery",
+        persona: "founder_direct",
+        pitch: "We help lean operations and engineering teams automate manual cross-system workflows using autonomous AI agents—cutting turnaround time by 60% in under 48 hours of onboarding.",
+        objectives: "Qualify workflow pain (BANT) and book a 20-minute founder discovery walkthrough.",
+    },
+    {
+        label: "Enterprise Design Partner",
+        persona: "executive_ae",
+        pitch: "We are onboarding 5 enterprise design partners for our AI compliance & revenue intelligence copilot with white-glove integration and dedicated SLA.",
+        objectives: "Identify budget owner, confirm Q1/Q2 evaluation timeline, and lock a technical demo.",
+    },
+    {
+        label: "Investor Warm Follow-Up",
+        persona: "investor_relations",
+        pitch: "Following up on our seed round momentum—we are seeing strong MoM net revenue retention and expanding across Indian & US mid-market logos.",
+        objectives: "Gauge thesis fit and schedule a 25-minute partner briefing.",
+    },
+];
 
-// ─── Score Meter ──────────────────────────────────────────────────────────────
-function ScoreMeter({ score }: { score: number }) {
-    const pct = score * 10;
-    const color = score >= 7 ? T.up : score >= 4 ? T.warn : "#C46A6A";
-    const bg    = score >= 7 ? T.upBg : score >= 4 ? T.warnBg : "rgba(196,106,106,0.08)";
-    return (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 56 }}>
-            <span style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 500, color }}>{score}/10</span>
-            <div style={{ width: 48, height: 3, background: T.border, position: "relative" }}>
-                <div style={{ position: "absolute", inset: 0, width: `${pct}%`, background: color, transition: "width 0.4s ease" }} />
-            </div>
-            <span style={{ fontFamily: T.mono, fontSize: 8, letterSpacing: "0.1em", color: T.textDim, textTransform: "uppercase" }}>
-                {score >= 7 ? "High" : score >= 4 ? "Medium" : "Low"}
-            </span>
-        </div>
-    );
-}
+const AGENT_PERSONAS = [
+    { id: "founder_direct", label: "Founder Direct", desc: "Peer-to-peer candid ROI pitch" },
+    { id: "executive_ae", label: "Enterprise AE", desc: "Consultative BANT & outcomes" },
+    { id: "technical_sdr", label: "Technical SDR", desc: "API, security & integration depth" },
+    { id: "investor_relations", label: "Investor Relations", desc: "Traction & round thesis brief" },
+];
 
-// ─── Interest Badge ───────────────────────────────────────────────────────────
-function InterestBadge({ level }: { level?: string }) {
-    const map: Record<string, { color: string; bg: string }> = {
-        High:   { color: T.up, bg: T.upBg },
-        Medium: { color: T.warn, bg: T.warnBg },
-        Low:    { color: "#C46A6A", bg: "rgba(196,106,106,0.08)" },
-        None:   { color: T.textDim, bg: T.neutralBg },
-    };
-    const c = map[level || "None"] ?? map.None;
-    return (
-        <span style={{
-            display: "inline-flex", alignItems: "center", gap: 4,
-            padding: "2px 8px", border: `1px solid ${c.color}28`,
-            background: c.bg, color: c.color,
-            fontFamily: T.mono, fontSize: 9, fontWeight: 500, letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            borderRadius: "0px"
-        }}>
-            {level ?? "N/A"}
-        </span>
-    );
-}
+const VOICE_PROFILES = [
+    { id: "alloy_confident", label: "Alloy · Confident" },
+    { id: "nova_warm", label: "Nova · Consultative" },
+    { id: "echo_analytical", label: "Echo · Analytical" },
+];
 
-// ─── Status Pill ──────────────────────────────────────────────────────────────
-function StatusPill({ status }: { status: CallResult["call_status"] }) {
-    const map = {
-        queued:      { label: "Queued",     color: T.warn, bg: T.warnBg },
-        "in-progress":{ label: "Live",      color: "#5B8FE8", bg: "rgba(91,143,232,0.08)" },
-        completed:   { label: "Completed",  color: T.up, bg: T.upBg },
-        failed:      { label: "Failed",     color: "#C46A6A", bg: "rgba(196,106,106,0.08)" },
-    };
-    const c = map[status] || { label: status, color: T.textDim, bg: T.neutralBg };
-    return (
-        <span style={{
-            display: "inline-flex", alignItems: "center",
-            padding: "2px 8px", border: `1px solid ${c.color}28`,
-            background: c.bg, color: c.color,
-            fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            borderRadius: "0px"
-        }}>
-            {status === "in-progress" && (
-                <span className="animate-pulse" style={{ display: "inline-block", width: 6, height: 6, marginRight: 6, background: c.color }} />
-            )}
-            {c.label}
-        </span>
-    );
-}
+const cleanPhone = (p?: string): string => (p ? p.replace(/\D/g, "").slice(-10) : "");
 
-// ─── Section Label ────────────────────────────────────────────────────────────
 function SectionLabel({ children }: { children: React.ReactNode }) {
     return (
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ width: 2, height: 10, background: T.gold, display: "inline-block", flexShrink: 0 }} />
-            <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.14em", color: T.textMuted, textTransform: "uppercase" as const }}>
+            <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.14em", color: T.textMuted, textTransform: "uppercase" }}>
                 {children}
             </span>
         </div>
     );
 }
 
-// ─── Col Header ──────────────────────────────────────────────────────────────
-function ColHeader({ children, align = "left" }: { children: React.ReactNode; align?: "left" | "right" | "center" }) {
+function StatusPill({ status, stage }: { status: CallResult["call_status"]; stage?: string }) {
+    const label = status === "in-progress" && stage ? stage.toUpperCase() : status.toUpperCase();
+    const map: Record<string, { color: string; bg: string }> = {
+        queued:        { color: T.warn,   bg: T.warnBg },
+        "in-progress": { color: T.cyan,   bg: T.cyanBg },
+        completed:     { color: T.up,     bg: T.upBg },
+        failed:        { color: T.danger, bg: T.dangerBg },
+    };
+    const c = map[status] || { color: T.textDim, bg: "rgba(255,255,255,0.04)" };
     return (
-        <th style={{
-            padding: "10px 16px", textAlign: align as any,
-            fontFamily: T.mono, fontSize: 8, fontWeight: 600,
-            letterSpacing: "0.14em", textTransform: "uppercase",
-            color: T.textDim, borderBottom: `1px solid ${T.border}`,
-            whiteSpace: "nowrap",
+        <span style={{
+            display: "inline-flex", alignItems: "center", gap: 5,
+            padding: "2px 8px", border: `1px solid ${c.color}35`,
+            background: c.bg, color: c.color,
+            fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.06em",
         }}>
-            {children}
-        </th>
+            {status === "in-progress" && (
+                <span className="animate-pulse" style={{ width: 6, height: 6, borderRadius: "50%", background: c.color, display: "inline-block" }} />
+            )}
+            {label}
+        </span>
     );
 }
 
-// ─── Suffix phone normaliser ──────────────────────────────────────────────────
-const cleanPhone = (p?: string): string => {
-    if (!p) return "";
-    return p.replace(/\D/g, "").slice(-10);
-};
+function BantMiniStrip({ bant }: { bant?: CallResult["bant_scores"] }) {
+    if (!bant) return <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>—</span>;
+    const keys = ["budget", "authority", "need", "timeline"];
+    return (
+        <div style={{ display: "flex", gap: 4 }}>
+            {keys.map(k => {
+                const entry = bant[k];
+                const qualified = entry?.status === "qualified" || (entry?.score ?? 0) >= 7;
+                const blocked = entry?.status === "blocked";
+                const color = qualified ? T.up : blocked ? T.danger : T.gold;
+                return (
+                    <span
+                        key={k}
+                        title={`${k.toUpperCase()}: ${entry?.score ?? "?"}/10 — ${entry?.evidence || entry?.status || ""}`}
+                        style={{
+                            width: 18, height: 18, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                            fontFamily: T.mono, fontSize: 8.5, fontWeight: 700,
+                            border: `1px solid ${color}50`, color, background: `${color}15`,
+                        }}
+                    >
+                        {k[0].toUpperCase()}
+                    </span>
+                );
+            })}
+        </div>
+    );
+}
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
+function ScoreMeter({ score }: { score: number }) {
+    const pct = score * 10;
+    const color = score >= 7 ? T.up : score >= 4 ? T.warn : T.danger;
+    return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 54 }}>
+            <span style={{ fontFamily: T.mono, fontSize: 12.5, fontWeight: 700, color }}>{score}/10</span>
+            <div style={{ width: 46, height: 3, background: T.border, position: "relative" }}>
+                <div style={{ position: "absolute", inset: 0, width: `${pct}%`, background: color }} />
+            </div>
+        </div>
+    );
+}
+
 export default function CallsPage() {
     const router = useRouter();
-    const { user, refreshUser } = useAuth();
-    const callCredits = user?.call_credits ?? 0;
+    const { user } = useAuth();
 
-    const handleTopUp = async () => {
-        try {
-            await apiFetch("/auth/topup", {
-                method: "POST",
-                body: JSON.stringify({ amount: 100 })
-            });
-            await refreshUser();
-            toast("success", "Credits Top-Up Successful", "100 calling minutes added to your account!");
-        } catch (err: any) {
-            toast("error", "Top-Up Failed", err.message);
-        }
-    };
+    // Queue & Leads
+    const [leads, setLeads] = useState<Lead[]>([]);
+    const [dbLeads, setDbLeads] = useState<any[]>([]);
+    const [selectedDbLeads, setSelectedDbLeads] = useState<Set<string>>(new Set());
+    const [showDbModal, setShowDbModal] = useState(false);
+    const [showQuickAdd, setShowQuickAdd] = useState(false);
+    const [isLoadingDb, setIsLoadingDb] = useState(false);
+    const [dbSearchQuery, setDbSearchQuery] = useState("");
 
-    const [leads, setLeads]               = useState<Lead[]>([]);
-    const [webhookUrl, setWebhookUrl]     = useState("");
-    const [searchQuery, setSearchQuery]   = useState("");
-    const [pitch, setPitch]               = useState("");
-    const [objectives, setObjectives]     = useState("");
+    // Inline Quick Add Lead
+    const [newName, setNewName] = useState("");
+    const [newCompany, setNewCompany] = useState("");
+    const [newPhone, setNewPhone] = useState("");
+    const [newEmail, setNewEmail] = useState("");
+    const [newDetails, setNewDetails] = useState("");
+    const [addingLead, setAddingLead] = useState(false);
+
+    // Agentic Mission Config (n8n Batch Engine primary + optional dry-run simulation)
+    const [executionMode, setExecutionMode] = useState<"n8n_batch" | "autonomous_ai">("n8n_batch");
+    const [agentPersona, setAgentPersona] = useState("founder_direct");
+    const [voiceProfile, setVoiceProfile] = useState("alloy_confident");
+    const [autoSchedule, setAutoSchedule] = useState(true);
+    const [maxRetries, setMaxRetries] = useState(2);
+    const [enableVoicemail, setEnableVoicemail] = useState(true);
+    const [enableFollowUpEmail, setEnableFollowUpEmail] = useState(true);
+    const [pitch, setPitch] = useState("");
+    const [objectives, setObjectives] = useState("");
     const [callDuration, setCallDuration] = useState(600);
+    const [webhookUrl, setWebhookUrl] = useState("http://localhost:5678/webhook/cold-call-leads");
+    const [showConfig, setShowConfig] = useState(true);
 
-    const [campaignActive, setCampaignActive]   = useState(false);
-    const [showSettings, setShowSettings]       = useState(false);
-    const [isLaunching, setIsLaunching]         = useState(false);
-
-    const [showDbModal, setShowDbModal]           = useState(false);
-    const [dbLeads, setDbLeads]                   = useState<any[]>([]);
-    const [selectedDbLeads, setSelectedDbLeads]   = useState<Set<string>>(new Set());
-    const [isLoadingDb, setIsLoadingDb]           = useState(false);
-    const [dbSearchQuery, setDbSearchQuery]       = useState("");
-
-    const [callResults, setCallResults]         = useState<CallResult[]>([]);
+    // Operations & Results
+    const [callResults, setCallResults] = useState<CallResult[]>([]);
     const [isLoadingResults, setIsLoadingResults] = useState(false);
+    const [campaignActive, setCampaignActive] = useState(false);
+    const [isLaunching, setIsLaunching] = useState(false);
     const [isClearingHistory, setIsClearingHistory] = useState(false);
-    const pollRef = useRef<NodeJS.Timeout | null>(null);
-
-    // ── Load ──────────────────────────────────────────────────────────────────
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            setWebhookUrl(localStorage.getItem("founderhq_webhook_v3") || "");
-            setPitch(localStorage.getItem("founderhq_pitch") || "");
-            setObjectives(localStorage.getItem("founderhq_objectives") || "");
-            const d = localStorage.getItem("founderhq_call_duration");
-            if (d) setCallDuration(parseInt(d));
-            const q = localStorage.getItem("founderhq_dialer_queue");
-            if (q) setLeads(JSON.parse(q));
-        }
-        fetchDbLeads();
-        fetchCallResults();
-    }, []);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [filterTab, setFilterTab] = useState<"all" | "active" | "high" | "booked">("all");
+    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const fetchDbLeads = async () => {
         setIsLoadingDb(true);
@@ -244,55 +243,82 @@ export default function CallsPage() {
 
     const fetchCallResults = useCallback(async () => {
         setIsLoadingResults(true);
-        try { setCallResults(await apiFetch("/prospects/leads/call-results")); }
-        catch (e) { console.error(e); }
-        finally { setIsLoadingResults(false); }
+        try {
+            const data = await apiFetch("/prospects/leads/call-results");
+            if (Array.isArray(data)) {
+                setCallResults(data);
+                const hasRunning = data.some(r => r.call_status === "queued" || r.call_status === "in-progress");
+                setCampaignActive(hasRunning);
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setIsLoadingResults(false);
+        }
     }, []);
 
-    const handleClearHistory = async () => {
-        if (!confirm("Keep only the 5 most recent calls and delete the rest?")) return;
-        setIsClearingHistory(true);
-        try {
-            const data = await apiFetch("/prospects/leads/call-results/clear-keep-top-5", { method: "DELETE" });
-            toast("success", "History Cleared", `Removed ${data.deleted_count} older records.`);
-            fetchCallResults();
-        } catch (err: any) {
-            toast("error", "Failed to Clear", err.message);
-        } finally { setIsClearingHistory(false); }
-    };
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            setWebhookUrl(localStorage.getItem("founderhq_webhook_v3") || "http://localhost:5678/webhook/cold-call-leads");
+            setPitch(localStorage.getItem("founderhq_pitch") || PLAYBOOK_PRESETS[0].pitch);
+            setObjectives(localStorage.getItem("founderhq_objectives") || PLAYBOOK_PRESETS[0].objectives);
+            const d = localStorage.getItem("founderhq_call_duration");
+            if (d) setCallDuration(parseInt(d));
+            const q = localStorage.getItem("founderhq_dialer_queue");
+            if (q) setLeads(JSON.parse(q));
+        }
+        fetchDbLeads();
+        fetchCallResults();
+    }, [fetchCallResults]);
 
     useEffect(() => {
         if (campaignActive) {
-            pollRef.current = setInterval(fetchCallResults, 15000);
+            pollRef.current = setInterval(fetchCallResults, 2500);
         }
         return () => { if (pollRef.current) clearInterval(pollRef.current); };
     }, [campaignActive, fetchCallResults]);
 
-    useEffect(() => {
-        if (!campaignActive || callResults.length === 0) return;
-        const phones = new Set(leads.map(l => cleanPhone(l.phone)));
-        const matching = callResults.filter(r => phones.has(cleanPhone(r.lead_phone)));
-        if (matching.length > 0 && matching.every(r => r.call_status === "completed" || r.call_status === "failed") && matching.length >= leads.length) {
-            setCampaignActive(false);
-            toast("success", "Campaign Complete", "All calls have been processed.");
-        }
-    }, [callResults, campaignActive, leads]);
-
-    // ── Persist ───────────────────────────────────────────────────────────────
     const saveDialerQueue = (u: Lead[]) => {
         setLeads(u);
         localStorage.setItem("founderhq_dialer_queue", JSON.stringify(u));
     };
-    const handleWebhookChange   = (v: string) => { setWebhookUrl(v);   localStorage.setItem("founderhq_webhook_v3", v); };
-    const handlePitchChange     = (v: string) => { setPitch(v);        localStorage.setItem("founderhq_pitch", v); };
-    const handleObjectivesChange= (v: string) => { setObjectives(v);   localStorage.setItem("founderhq_objectives", v); };
-    const handleDurationChange  = (v: number) => { setCallDuration(v); localStorage.setItem("founderhq_call_duration", v.toString()); };
 
-    // ── DB ────────────────────────────────────────────────────────────────────
-    const toggleLeadSelection = (id: string) => {
-        const s = new Set(selectedDbLeads);
-        s.has(id) ? s.delete(id) : s.add(id);
-        setSelectedDbLeads(s);
+    const handleQuickAddLead = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newName.trim() || !newPhone.trim()) {
+            toast("error", "Missing Fields", "Name and phone number are required.");
+            return;
+        }
+        setAddingLead(true);
+        try {
+            const created = await apiFetch("/prospects/leads", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: newName.trim(),
+                    phone: newPhone.trim(),
+                    email: newEmail.trim() || undefined,
+                    company: newCompany.trim() || "Target Account",
+                    details: newDetails.trim() || undefined,
+                }),
+            });
+            const newLead: Lead = {
+                id: created.id,
+                name: newName.trim(),
+                phone: newPhone.trim(),
+                email: newEmail.trim() || undefined,
+                company: newCompany.trim() || "Target Account",
+                details: newDetails.trim() || undefined,
+            };
+            saveDialerQueue([...leads, newLead]);
+            setNewName(""); setNewCompany(""); setNewPhone(""); setNewEmail(""); setNewDetails("");
+            setShowQuickAdd(false);
+            toast("success", "Prospect Queued", `${newLead.name} saved and added to AI calling queue.`);
+            fetchDbLeads();
+        } catch (err: any) {
+            toast("error", "Add Lead Failed", err.message);
+        } finally {
+            setAddingLead(false);
+        }
     };
 
     const pullSelectedLeads = () => {
@@ -303,762 +329,755 @@ export default function CallsPage() {
         }));
         const existing = new Set(leads.map(l => l.phone));
         const fresh = pulled.filter(l => !existing.has(l.phone));
-        if (!fresh.length) { toast("info", "No New Leads", "All selected leads are already queued."); return; }
+        if (!fresh.length) { toast("info", "Already Queued", "All selected leads are already in queue."); return; }
         saveDialerQueue([...leads, ...fresh]);
-        toast("success", "Leads Added", `${fresh.length} leads moved to dialer queue.`);
+        toast("success", "Leads Queued", `${fresh.length} targets added to AI voice queue.`);
         setSelectedDbLeads(new Set());
         setShowDbModal(false);
     };
 
-    const deleteDbLead = async (id: string) => {
-        if (!confirm("Permanently delete this lead?")) return;
-        try {
-            await apiFetch(`/prospects/leads/${id}`, { method: "DELETE" });
-            toast("success", "Deleted", "Lead removed.");
-            setDbLeads(p => p.filter(l => l.id !== id));
-            const s = new Set(selectedDbLeads); s.delete(id); setSelectedDbLeads(s);
-        } catch (err: any) { toast("error", "Delete Failed", err.message); }
-    };
-
-    const clearDbLeads = async () => {
-        if (!confirm("Delete ALL leads from the database? This cannot be undone.")) return;
-        try {
-            await apiFetch("/prospects/leads", { method: "DELETE" });
-            toast("success", "Database Cleared", "All leads removed.");
-            setDbLeads([]); setSelectedDbLeads(new Set());
-        } catch (err: any) { toast("error", "Clear Failed", err.message); }
-    };
-
-    // ── Campaign ──────────────────────────────────────────────────────────────
     const launchCampaign = async () => {
-        if (!leads.length)        { toast("error", "No Leads",     "Add leads to the queue first."); return; }
-        if (callCredits <= 0)     { toast("error", "Insufficient Credits", "Please buy more calling minutes to start campaigns."); return; }
-        if (!webhookUrl.trim())   { toast("error", "Webhook Missing", "Set your n8n webhook URL in settings."); setShowSettings(true); return; }
-        if (!pitch.trim())        { toast("error", "Pitch Missing",   "Define the agent pitch in settings."); setShowSettings(true); return; }
-        if (!objectives.trim())   { toast("error", "Objectives Missing", "Set campaign objectives in settings."); setShowSettings(true); return; }
+        if (!leads.length) { toast("error", "Queue Empty", "Add or pull target leads into the calling queue first."); return; }
+        if (!pitch.trim() || !objectives.trim()) {
+            toast("error", "Playbook Incomplete", "Define your agent pitch and primary qualification objective.");
+            setShowConfig(true);
+            return;
+        }
+        if (executionMode === "n8n_batch" && !webhookUrl.trim()) {
+            toast("error", "n8n Webhook Required", "Provide your n8n cold-call-leads webhook URL (e.g. http://localhost:5678/webhook/cold-call-leads).");
+            return;
+        }
+
         setIsLaunching(true);
         try {
-            const res = await apiFetch("/prospects/leads/call-campaign", { method: "POST", body: JSON.stringify({ pitch: pitch.trim(), objectives: objectives.trim(), callDuration, webhookUrl: webhookUrl.trim(), leadIds: leads.map(l => l.id) }) });
-            if (res.status === "success") {
-                setCampaignActive(true);
-                toast("success", "Campaign Live", `${res.leads_queued} calls dispatched via n8n.`);
-                fetchCallResults();
-            } else { toast("error", "Launch Failed", "n8n returned an error."); }
-        } catch (err: any) { toast("error", "Error", err.message); }
-        finally { setIsLaunching(false); }
+            const res = await apiFetch("/prospects/leads/call-campaign", {
+                method: "POST",
+                body: JSON.stringify({
+                    pitch: pitch.trim(),
+                    objectives: objectives.trim(),
+                    callDuration,
+                    webhookUrl: executionMode === "n8n_batch" ? webhookUrl.trim() : null,
+                    leadIds: leads.map(l => l.id),
+                    execution_mode: executionMode,
+                    agent_persona: agentPersona,
+                    voice_profile: voiceProfile,
+                    auto_schedule_meetings: autoSchedule,
+                    maxRetries,
+                    enableVoicemail,
+                    enableFollowUpEmail,
+                }),
+            });
+            setCampaignActive(true);
+            toast(
+                "success",
+                res.execution_mode === "autonomous_ai" ? "Sandbox AI Dry-Run Dispatched" : "n8n Batch Campaign Dispatched",
+                res.execution_mode === "autonomous_ai"
+                    ? `${res.leads_queued} simulated call session(s) running.`
+                    : `${res.leads_queued} lead(s) enriched & queued in n8n batch pipeline.`
+            );
+            await fetchCallResults();
+        } catch (err: any) {
+            toast("error", "Launch Failed", err.message);
+        } finally {
+            setIsLaunching(false);
+        }
     };
 
-    const stopCampaign = () => {
-        setCampaignActive(false);
-        if (pollRef.current) clearInterval(pollRef.current);
-        toast("info", "Monitoring Paused", "Active calls will complete independently.");
+    const handleClearHistory = async () => {
+        if (!confirm("Keep only the 5 most recent call sessions?")) return;
+        setIsClearingHistory(true);
+        try {
+            const data = await apiFetch("/prospects/leads/call-results/clear-keep-top-5", { method: "DELETE" });
+            toast("success", "History Trimmed", `Removed ${data.deleted_count} older sessions.`);
+            fetchCallResults();
+        } catch (err: any) {
+            toast("error", "Clear Failed", err.message);
+        } finally {
+            setIsClearingHistory(false);
+        }
     };
 
-    const clearQueue = () => {
-        if (confirm("Clear the entire dialer queue?")) { saveDialerQueue([]); toast("success", "Queue Cleared", ""); }
-    };
-
-    // ── Stats ─────────────────────────────────────────────────────────────────
+    const activeCalls = callResults.filter(r => r.call_status === "queued" || r.call_status === "in-progress");
     const completedResults = callResults.filter(r => r.call_status === "completed");
-    const meetingsBooked   = callResults.filter(r => r.meeting_scheduled).length;
-    const highInterest     = callResults.filter(r => r.interest_level === "High").length;
+    const meetingsBooked = callResults.filter(r => r.meeting_scheduled).length;
+    const highInterest = callResults.filter(r => r.interest_level === "High").length;
     const avgScore = completedResults.length
         ? Math.round(completedResults.reduce((s, r) => s + (r.interest_score || 0), 0) / completedResults.length * 10) / 10
         : 0;
 
-    const filteredResults = callResults.filter(r =>
-        r.lead_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (r.lead_company || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-        r.lead_phone.includes(searchQuery)
-    );
+    const filteredResults = callResults.filter(r => {
+        const matchesSearch =
+            r.lead_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (r.lead_company || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+            r.lead_phone.includes(searchQuery);
+        if (!matchesSearch) return false;
+        if (filterTab === "active") return r.call_status === "queued" || r.call_status === "in-progress";
+        if (filterTab === "high") return r.interest_level === "High" || (r.interest_score ?? 0) >= 7;
+        if (filterTab === "booked") return Boolean(r.meeting_scheduled);
+        return true;
+    });
 
-    const borderLine  = `1px solid ${T.border}`;
+    const borderLine = `1px solid ${T.border}`;
     const borderStrong = `1px solid ${T.borderStrong}`;
 
     return (
         <DashboardLayout>
             <ToastProvider />
-            {/* DM Mono font — same as ProspectsPage */}
-            <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');`}</style>
+            <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600;700&display=swap');`}</style>
 
-            <div style={{ maxWidth: 1400, margin: "0 auto", padding: "28px 24px 80px" }}>
+            <div style={{ maxWidth: 1440, margin: "0 auto", padding: "28px 24px 80px" }}>
 
-                {/* ── Page Header ── */}
-                <div style={{ borderBottom: borderLine, paddingBottom: 20, marginBottom: 32 }}>
-                    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+                {/* ── Header ── */}
+                <div style={{ borderBottom: borderLine, paddingBottom: 20, marginBottom: 24 }}>
+                    <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 14 }}>
                         <div>
-                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 6 }}>
-                                FOUNDERHQ · OUTREACH
-                            </p>
-                            <h1 style={{ fontSize: 22, fontWeight: 600, color: T.text, margin: 0, letterSpacing: "-0.02em" }}>
-                                AI Dialer Command
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                                <span style={{ width: 3, height: 12, background: T.cyan, display: "inline-block" }} />
+                                <p style={{ fontFamily: T.mono, fontSize: 10, color: T.cyan, letterSpacing: "0.14em", textTransform: "uppercase", margin: 0, fontWeight: 700 }}>
+                                    FOUNDERHQ // AUTONOMOUS VOICE AGENTIC SUITE
+                                </p>
+                            </div>
+                            <h1 style={{ fontSize: 24, fontWeight: 700, color: T.text, margin: 0, letterSpacing: "-0.02em" }}>
+                                AI Calling &amp; Qualification Command Center
                             </h1>
+                            <p style={{ fontFamily: T.mono, fontSize: 11, color: T.textMuted, margin: "6px 0 0" }}>
+                                Pre-Call Strategist → n8n Batch Workflow (VAPI Dialer + Retries + Voicemail) → Gemini BANT Analysis &amp; Auto-Follow-Up
+                            </p>
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                            {/* Dialer Credits indicator */}
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: 12, borderRight: `1px solid ${T.border}`, paddingRight: 16 }}>
-                                <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, letterSpacing: "0.08em" }}>
-                                    CALL CREDITS: <strong style={{ color: callCredits > 0 ? T.gold : "#C46A6A" }}>{callCredits.toFixed(1)} MIN</strong>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            <div style={{
+                                padding: "6px 12px",
+                                background: campaignActive ? T.cyanBg : T.upBg,
+                                border: `1px solid ${campaignActive ? "rgba(6,182,212,0.35)" : "rgba(16,185,129,0.28)"}`,
+                                display: "flex", alignItems: "center", gap: 6
+                            }}>
+                                <Radio size={12} className={campaignActive ? "animate-pulse" : ""} style={{ color: campaignActive ? T.cyan : T.up }} />
+                                <span style={{ fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, color: campaignActive ? T.cyan : T.up }}>
+                                    {campaignActive ? `${activeCalls.length} AGENT(S) LIVE` : "VOICE AGENTS STANDBY"}
                                 </span>
-                                <button
-                                    onClick={handleTopUp}
-                                    style={{
-                                        background: "transparent",
-                                        border: `1px solid ${T.gold}50`,
-                                        color: T.gold,
-                                        fontFamily: T.mono,
-                                        fontSize: 8,
-                                        fontWeight: 600,
-                                        padding: "3px 8px",
-                                        cursor: "pointer",
-                                        textTransform: "uppercase",
-                                        letterSpacing: "0.06em",
-                                        borderRadius: "0px",
-                                        transition: "all 0.15s"
-                                    }}
-                                    onMouseEnter={e => e.currentTarget.style.background = T.goldMuted}
-                                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                >
-                                    Top Up
-                                </button>
                             </div>
 
-                            <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, letterSpacing: "0.1em" }}>
-                                {campaignActive ? "MONITORING ACTIVE" : "IDLE"}
-                            </span>
-                            {campaignActive ? (
-                                <button onClick={stopCampaign}
-                                    style={{
-                                        display: "flex", alignItems: "center", gap: 7,
-                                        padding: "7px 16px", background: "transparent",
-                                        border: `1px solid #C46A6A50`, color: "#C46A6A",
-                                        fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                        letterSpacing: "0.12em", textTransform: "uppercase",
-                                        cursor: "pointer", transition: "all 0.15s",
-                                        borderRadius: "0px"
-                                    }}
-                                    onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(196,106,106,0.08)"; }}
-                                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-                                >
-                                    <Pause size={11} />
-                                    Pause Monitoring
-                                </button>
-                            ) : (
-                                <button onClick={launchCampaign} disabled={isLaunching}
-                                    style={{
-                                        display: "flex", alignItems: "center", gap: 7,
-                                        padding: "7px 16px", background: "transparent",
-                                        border: `1px solid ${T.up}50`, color: T.up,
-                                        fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                        letterSpacing: "0.12em", textTransform: "uppercase",
-                                        cursor: isLaunching ? "not-allowed" : "pointer",
-                                        opacity: isLaunching ? 0.35 : 1, transition: "all 0.15s",
-                                        borderRadius: "0px"
-                                    }}
-                                    onMouseEnter={e => { if (!isLaunching) (e.currentTarget as HTMLButtonElement).style.background = T.upBg; }}
-                                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-                                >
-                                    {isLaunching ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />}
-                                    {isLaunching ? "Launching..." : "Launch Campaign"}
-                                </button>
-                            )}
-                            <button onClick={() => router.push("/prospects")}
+                            <button
+                                onClick={() => setShowQuickAdd(true)}
                                 style={{
-                                    display: "flex", alignItems: "center", gap: 7,
-                                    padding: "7px 16px", background: "transparent",
-                                    border: `1px solid ${T.borderStrong}`, color: T.textMuted,
-                                    fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                    letterSpacing: "0.12em", textTransform: "uppercase",
-                                    cursor: "pointer", transition: "all 0.15s",
-                                    borderRadius: "0px"
+                                    padding: "7px 14px", background: "transparent", border: borderStrong,
+                                    color: T.text, fontFamily: T.mono, fontSize: 9.5, fontWeight: 600,
+                                    cursor: "pointer", display: "flex", alignItems: "center", gap: 6, textTransform: "uppercase"
                                 }}
-                                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(255,255,255,0.04)"; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                             >
-                                <Search size={11} />
-                                Prospects Pool
+                                <UserPlus size={12} style={{ color: T.cyan }} /> Quick Add Lead
                             </button>
-                            <button onClick={() => { fetchDbLeads(); setShowDbModal(true); }}
+
+                            <button
+                                onClick={() => { fetchDbLeads(); setShowDbModal(true); }}
                                 style={{
-                                    display: "flex", alignItems: "center", gap: 7,
-                                    padding: "7px 16px", background: "transparent",
-                                    border: `1px solid ${T.goldBorder}`, color: T.gold,
-                                    fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                    letterSpacing: "0.12em", textTransform: "uppercase",
-                                    cursor: "pointer", transition: "all 0.15s",
-                                    borderRadius: "0px"
+                                    padding: "7px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                    color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 600,
+                                    cursor: "pointer", display: "flex", alignItems: "center", gap: 6, textTransform: "uppercase"
                                 }}
-                                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                             >
-                                <Database size={11} />
-                                Pull from DB
+                                <Database size={12} /> Pull from CRM ({dbLeads.length})
+                            </button>
+
+                            <button
+                                onClick={launchCampaign}
+                                disabled={isLaunching}
+                                style={{
+                                    padding: "8px 18px", background: T.upBg, border: "1px solid rgba(16,185,129,0.45)",
+                                    color: T.up, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                                    cursor: isLaunching ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 7,
+                                    textTransform: "uppercase", letterSpacing: "0.08em"
+                                }}
+                            >
+                                {isLaunching ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
+                                {isLaunching ? "Dispatching..." : `Launch AI Agents (${leads.length})`}
                             </button>
                         </div>
                     </div>
                 </div>
 
-                {/* ── Mission Status Bar ── */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 1, background: T.border, border: borderLine, marginBottom: 20 }}>
+                {/* ── KPI Command Strip ── */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 1, background: T.border, border: borderLine, marginBottom: 24 }}>
                     {[
-                        { label: "Queued", value: leads.length, sub: `${callResults.filter(r => r.call_status === "queued").length} pending in n8n`, color: T.gold },
-                        { label: "Completed", value: completedResults.length, sub: "Across all campaigns", color: "#5B8FE8" },
-                        { label: "Meetings Booked", value: meetingsBooked, sub: "Auto-scheduled via Calendar", color: T.up },
-                        { label: "Avg. Interest", value: `${avgScore}/10`, sub: `${highInterest} high-intent prospects`, color: T.warn },
-                    ].map((stat, i) => (
-                        <div key={i} style={{ background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 6 }}>
-                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
+                        { label: "Target Queue", value: leads.length, sub: `${activeCalls.length} active right now`, color: T.gold },
+                        { label: "Sessions Analyzed", value: completedResults.length, sub: "Full transcript + BANT scored", color: T.cyan },
+                        { label: "Meetings Booked", value: meetingsBooked, sub: "Qualified & auto-provisioned", color: T.up },
+                        { label: "Avg BANT / Intent", value: `${avgScore}/10`, sub: `${highInterest} high-conviction leads`, color: T.purple },
+                    ].map((stat, idx) => (
+                        <div key={idx} style={{ background: T.card, padding: "18px 22px", display: "flex", flexDirection: "column", gap: 4 }}>
+                            <span style={{ fontFamily: T.mono, fontSize: 8.5, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
                                 {stat.label}
                             </span>
-                            <p style={{ fontSize: 24, fontWeight: 600, color: stat.color, margin: "4px 0 2px" }}>
+                            <p style={{ fontSize: 24, fontWeight: 700, color: stat.color, margin: "4px 0 2px", fontFamily: T.mono }}>
                                 {stat.value}
                             </p>
-                            <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted }}>
-                                {stat.sub}
-                            </span>
+                            <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.textMuted }}>{stat.sub}</span>
                         </div>
                     ))}
                 </div>
 
-                {/* ── Toolbar ── */}
-                <div style={{ border: borderLine, padding: 20, marginBottom: 20 }}>
-                    <div style={{ display: "flex", gap: 8 }}>
-                        <div style={{ flex: 1, position: "relative" }}>
-                            <Search size={13} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textDim, pointerEvents: "none" }} />
-                            <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                                placeholder="Search by name, company, or phone…"
-                                style={{
-                                    width: "100%", paddingLeft: 36, paddingRight: 14, paddingTop: 9, paddingBottom: 9,
-                                    background: "transparent", border: borderLine,
-                                    fontFamily: T.mono, fontSize: 11, color: T.text,
-                                    outline: "none", letterSpacing: "0.02em",
-                                    borderRadius: "0px"
-                                }} />
+                {/* ── Split Command Console: Agent Config + Queue ── */}
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(340px, 1.15fr) minmax(320px, 0.85fr)", gap: 20, marginBottom: 24, alignItems: "start" }}>
+
+                    {/* Left: Multi-Agent Voice Mission Configurator */}
+                    <div style={{ border: borderLine, background: T.card, padding: 20 }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 12, marginBottom: 16 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <Cpu size={14} style={{ color: T.cyan }} />
+                                <SectionLabel>Autonomous Agent Mission Configurator</SectionLabel>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowConfig(c => !c)}
+                                style={{ background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, padding: "3px 8px", cursor: "pointer" }}
+                            >
+                                {showConfig ? "Collapse" : "Expand"}
+                            </button>
                         </div>
-                        <button onClick={() => fetchCallResults()} disabled={isLoadingResults}
-                            style={{
-                                padding: "9px 16px", background: "transparent", border: borderLine,
-                                color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                letterSpacing: "0.12em", textTransform: "uppercase",
-                                cursor: isLoadingResults ? "not-allowed" : "pointer", opacity: isLoadingResults ? 0.5 : 1,
-                                display: "flex", alignItems: "center", gap: 6, transition: "all 0.15s",
-                                borderRadius: "0px"
-                            }}
-                            onMouseEnter={e => { if (!isLoadingResults) (e.currentTarget as HTMLButtonElement).style.borderColor = T.borderStrong; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; }}
-                        >
-                            <RefreshCw size={11} className={isLoadingResults ? "animate-spin" : ""} />
-                            Refresh
-                        </button>
-                        <button onClick={() => setShowSettings(!showSettings)}
-                            style={{
-                                padding: "9px 16px",
-                                background: showSettings ? T.goldMuted : "transparent",
-                                border: `1px solid ${showSettings ? T.gold : T.border}`,
-                                color: showSettings ? T.gold : T.textMuted,
-                                fontFamily: T.mono, fontSize: 9, fontWeight: 600,
-                                letterSpacing: "0.12em", textTransform: "uppercase",
-                                cursor: "pointer", transition: "all 0.15s",
-                                borderRadius: "0px"
-                            }}
-                            onMouseEnter={e => { if (!showSettings) (e.currentTarget as HTMLButtonElement).style.borderColor = T.gold; }}
-                            onMouseLeave={e => { if (!showSettings) (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; }}
-                        >
-                            {showSettings ? "Close Settings" : "Settings"}
-                        </button>
-                    </div>
-                </div>
 
-                {/* ── Campaign Settings ── */}
-                <AnimatePresence>
-                    {showSettings && (
-                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                            <div style={{ border: borderLine, borderTop: "none", padding: 20, background: T.card, marginBottom: 20 }}>
-                                <div style={{ marginBottom: 16 }}>
-                                    <SectionLabel>Campaign Configuration</SectionLabel>
-                                </div>
-                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
-                                            Agent Pitch Script
-                                        </span>
-                                        <textarea rows={5} value={pitch} onChange={e => handlePitchChange(e.target.value)}
-                                            placeholder="You are Alex, an AI representative for FounderHQ..."
-                                            style={{
-                                                width: "100%", padding: "10px 12px", background: "transparent", border: borderLine,
-                                                fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none", resize: "none", lineHeight: 1.5,
-                                                borderRadius: "0px"
-                                            }} />
-                                    </div>
-
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
-                                                Primary Objective
-                                            </span>
-                                            <input type="text" value={objectives} onChange={e => handleObjectivesChange(e.target.value)}
-                                                placeholder="e.g. Schedule a discovery call with the founder"
-                                                style={{
-                                                    width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                    fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                    borderRadius: "0px"
-                                                }} />
+                        {showConfig && (
+                            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                                {/* Execution Mode */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setExecutionMode("n8n_batch")}
+                                        style={{
+                                            padding: "10px 12px", textAlign: "left",
+                                            background: executionMode === "n8n_batch" ? T.cyanBg : T.surface,
+                                            border: executionMode === "n8n_batch" ? "1px solid rgba(6,182,212,0.45)" : borderLine,
+                                            cursor: "pointer"
+                                        }}
+                                    >
+                                        <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: executionMode === "n8n_batch" ? T.cyan : T.text }}>
+                                            ● n8n + VAPI Batch Engine (Live)
                                         </div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, marginTop: 2 }}>
+                                            Pre-Call Agent Brief → n8n Batch Split &amp; Real Calls
+                                        </div>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setExecutionMode("autonomous_ai")}
+                                        style={{
+                                            padding: "10px 12px", textAlign: "left",
+                                            background: executionMode === "autonomous_ai" ? T.goldMuted : T.surface,
+                                            border: executionMode === "autonomous_ai" ? `1px solid ${T.goldBorder}` : borderLine,
+                                            cursor: "pointer"
+                                        }}
+                                    >
+                                        <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: executionMode === "autonomous_ai" ? T.gold : T.text }}>
+                                            ● Dry-Run AI Simulator (Sandbox)
+                                        </div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, marginTop: 2 }}>
+                                            Simulate call turns locally without placing PSTN calls
+                                        </div>
+                                    </button>
+                                </div>
 
-                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                                            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                                <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
-                                                    Max Duration
-                                                </span>
-                                                <div style={{ position: "relative" }}>
-                                                    <select value={callDuration} onChange={e => handleDurationChange(parseInt(e.target.value))}
-                                                        style={{
-                                                            width: "100%", appearance: "none", WebkitAppearance: "none",
-                                                            background: "transparent", border: borderLine,
-                                                            color: T.text, fontFamily: T.mono, fontSize: 10, fontWeight: 500,
-                                                            padding: "8px 28px 8px 10px", outline: "none", cursor: "pointer",
-                                                            borderRadius: "0px"
-                                                        }}>
-                                                        <option value={300} style={{ background: "var(--card-bg, #0E1219)", color: "var(--text-primary)" }}>5 minutes</option>
-                                                        <option value={600} style={{ background: "var(--card-bg, #0E1219)", color: "var(--text-primary)" }}>10 minutes</option>
-                                                        <option value={900} style={{ background: "var(--card-bg, #0E1219)", color: "var(--text-primary)" }}>15 minutes</option>
-                                                        <option value={1200} style={{ background: "var(--card-bg, #0E1219)", color: "var(--text-primary)" }}>20 minutes</option>
-                                                    </select>
-                                                    <ChevronDown size={10} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: T.textDim, pointerEvents: "none" }} />
+                                {/* Playbook Presets */}
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                    <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, textTransform: "uppercase" }}>Playbooks:</span>
+                                    {PLAYBOOK_PRESETS.map((p, i) => (
+                                        <button
+                                            key={i}
+                                            type="button"
+                                            onClick={() => {
+                                                setAgentPersona(p.persona);
+                                                setPitch(p.pitch);
+                                                setObjectives(p.objectives);
+                                                localStorage.setItem("founderhq_pitch", p.pitch);
+                                                localStorage.setItem("founderhq_objectives", p.objectives);
+                                            }}
+                                            style={{
+                                                padding: "4px 9px", background: T.surface, border: borderLine,
+                                                color: T.textMuted, fontFamily: T.mono, fontSize: 9, cursor: "pointer",
+                                                display: "flex", alignItems: "center", gap: 4
+                                            }}
+                                        >
+                                            <Zap size={9} style={{ color: T.gold }} /> {p.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Persona & Voice */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, textTransform: "uppercase" }}>Agent Persona</span>
+                                        <select
+                                            value={agentPersona}
+                                            onChange={e => setAgentPersona(e.target.value)}
+                                            style={{
+                                                padding: "8px 10px", background: T.surface, border: borderLine,
+                                                color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
+                                            }}
+                                        >
+                                            {AGENT_PERSONAS.map(p => (
+                                                <option key={p.id} value={p.id}>{p.label} — {p.desc}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, textTransform: "uppercase" }}>Voice Profile</span>
+                                        <select
+                                            value={voiceProfile}
+                                            onChange={e => setVoiceProfile(e.target.value)}
+                                            style={{
+                                                padding: "8px 10px", background: T.surface, border: borderLine,
+                                                color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
+                                            }}
+                                        >
+                                            {VOICE_PROFILES.map(v => (
+                                                <option key={v.id} value={v.id}>{v.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* Pitch & Objective */}
+                                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                    <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, textTransform: "uppercase" }}>Core Agent Pitch</span>
+                                    <textarea
+                                        rows={3}
+                                        value={pitch}
+                                        onChange={e => { setPitch(e.target.value); localStorage.setItem("founderhq_pitch", e.target.value); }}
+                                        style={{
+                                            width: "100%", padding: "9px 12px", background: T.surface, border: borderLine,
+                                            color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none", resize: "vertical"
+                                        }}
+                                    />
+                                </div>
+
+                                <div style={{ display: "grid", gridTemplateColumns: "1.4fr 0.6fr", gap: 12 }}>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, textTransform: "uppercase" }}>Qualification Objective</span>
+                                        <input
+                                            type="text"
+                                            value={objectives}
+                                            onChange={e => { setObjectives(e.target.value); localStorage.setItem("founderhq_objectives", e.target.value); }}
+                                            style={{
+                                                padding: "8px 10px", background: T.surface, border: borderLine,
+                                                color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
+                                            }}
+                                        />
+                                    </div>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.textDim, textTransform: "uppercase" }}>Auto-Book Meeting</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAutoSchedule(a => !a)}
+                                            style={{
+                                                padding: "8px 10px",
+                                                background: autoSchedule ? T.upBg : T.surface,
+                                                border: `1px solid ${autoSchedule ? "rgba(16,185,129,0.35)" : T.border}`,
+                                                color: autoSchedule ? T.up : T.textMuted,
+                                                fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer"
+                                            }}
+                                        >
+                                            {autoSchedule ? "✓ ENABLED" : "DISABLED"}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {executionMode === "n8n_batch" && (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 12, background: T.surface, border: borderLine }}>
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.cyan, textTransform: "uppercase" }}>n8n Batch Webhook Endpoint (/webhook/cold-call-leads)</span>
+                                            <input
+                                                type="url"
+                                                value={webhookUrl}
+                                                onChange={e => { setWebhookUrl(e.target.value); localStorage.setItem("founderhq_webhook_v3", e.target.value); }}
+                                                placeholder="http://localhost:5678/webhook/cold-call-leads"
+                                                style={{
+                                                    padding: "8px 10px", background: T.card, border: `1px solid rgba(6,182,212,0.35)`,
+                                                    color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
+                                                }}
+                                            />
+                                        </div>
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Max Retries</span>
+                                                <select
+                                                    value={maxRetries}
+                                                    onChange={e => setMaxRetries(Number(e.target.value))}
+                                                    style={{ padding: "6px 8px", background: T.card, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10 }}
+                                                >
+                                                    <option value={0}>0 Retries</option>
+                                                    <option value={1}>1 Retry</option>
+                                                    <option value={2}>2 Retries (30m)</option>
+                                                    <option value={3}>3 Retries</option>
+                                                </select>
+                                            </div>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Voicemail Drop</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEnableVoicemail(v => !v)}
+                                                    style={{
+                                                        padding: "6px 8px",
+                                                        background: enableVoicemail ? T.upBg : T.card,
+                                                        border: `1px solid ${enableVoicemail ? "rgba(16,185,129,0.35)" : T.border}`,
+                                                        color: enableVoicemail ? T.up : T.textMuted,
+                                                        fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
+                                                    }}
+                                                >
+                                                    {enableVoicemail ? "✓ ON" : "OFF"}
+                                                </button>
+                                            </div>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Auto Follow-Up</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEnableFollowUpEmail(v => !v)}
+                                                    style={{
+                                                        padding: "6px 8px",
+                                                        background: enableFollowUpEmail ? T.upBg : T.card,
+                                                        border: `1px solid ${enableFollowUpEmail ? "rgba(16,185,129,0.35)" : T.border}`,
+                                                        color: enableFollowUpEmail ? T.up : T.textMuted,
+                                                        fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
+                                                    }}
+                                                >
+                                                    {enableFollowUpEmail ? "✓ GMAIL" : "OFF"}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Right: Target Dialer Queue + Live Active Agent Stream */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                        {/* Queue Card */}
+                        <div style={{ border: borderLine, background: T.card, padding: 20 }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 10, marginBottom: 12 }}>
+                                <SectionLabel>Target Dialer Queue ({leads.length})</SectionLabel>
+                                {leads.length > 0 && (
+                                    <button
+                                        onClick={() => saveDialerQueue([])}
+                                        style={{ background: "transparent", border: "none", color: T.danger, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}
+                                    >
+                                        Clear Queue
+                                    </button>
+                                )}
+                            </div>
+
+                            {leads.length === 0 ? (
+                                <div style={{ padding: "24px 12px", textAlign: "center" }}>
+                                    <p style={{ fontFamily: T.mono, fontSize: 10.5, color: T.textMuted, margin: "0 0 10px" }}>
+                                        Queue is empty. Add a prospect or pull from your CRM pool.
+                                    </p>
+                                    <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                                        <button
+                                            onClick={() => setShowQuickAdd(true)}
+                                            style={{
+                                                padding: "6px 12px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.35)",
+                                                color: T.cyan, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
+                                            }}
+                                        >
+                                            + Add Target
+                                        </button>
+                                        <button
+                                            onClick={() => { fetchDbLeads(); setShowDbModal(true); }}
+                                            style={{
+                                                padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                                color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
+                                            }}
+                                        >
+                                            Pull from CRM
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 220, overflowY: "auto" }}>
+                                    {leads.map(lead => {
+                                        const latest = callResults.find(r => cleanPhone(r.lead_phone) === cleanPhone(lead.phone));
+                                        return (
+                                            <div key={lead.id} style={{
+                                                display: "flex", justifyContent: "space-between", alignItems: "center",
+                                                padding: "9px 12px", background: T.surface, border: borderLine
+                                            }}>
+                                                <div style={{ minWidth: 0 }}>
+                                                    <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>{lead.name}</div>
+                                                    <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
+                                                        {lead.company} · {lead.phone}
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                    {latest && <StatusPill status={latest.call_status} stage={latest.agent_stage} />}
+                                                    <button
+                                                        onClick={() => saveDialerQueue(leads.filter(l => l.id !== lead.id))}
+                                                        style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer" }}
+                                                    >
+                                                        <Trash2 size={12} />
+                                                    </button>
                                                 </div>
                                             </div>
-                                            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                                <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.14em", color: T.textDim, textTransform: "uppercase" }}>
-                                                    Webhook URL
-                                                </span>
-                                                <input type="url" value={webhookUrl} onChange={e => handleWebhookChange(e.target.value)}
-                                                    placeholder="https://n8n.example.com/webhook/..."
-                                                    style={{
-                                                        width: "100%", padding: "8px 12px", background: "transparent", border: borderLine,
-                                                        fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                        borderRadius: "0px"
-                                                    }} />
-                                            </div>
-                                        </div>
-                                    </div>
+                                        );
+                                    })}
                                 </div>
+                            )}
+                        </div>
 
-                                <div style={{ display: "flex", gap: 16, marginTop: 16, paddingTop: 16, borderTop: borderLine }}>
-                                    {[
-                                        { label: "Webhook", ok: !!webhookUrl },
-                                        { label: "Pitch",   ok: !!pitch },
-                                        { label: "Objective", ok: !!objectives },
-                                    ].map(({ label, ok }) => (
-                                        <div key={label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                            <span style={{ width: 6, height: 6, background: ok ? T.up : "#C46A6A" }} />
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", color: T.textDim, textTransform: "uppercase" }}>
-                                                {label}: {ok ? "Ready" : "Missing"}
-                                            </span>
+                        {/* Live Active Operations Monitor */}
+                        {activeCalls.length > 0 && (
+                            <div style={{ border: "1px solid rgba(6,182,212,0.35)", background: "rgba(6,182,212,0.04)", padding: 16 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                                    <Activity size={13} className="animate-pulse" style={{ color: T.cyan }} />
+                                    <span style={{ fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, color: T.cyan, textTransform: "uppercase" }}>
+                                        Live Agent Execution Stream ({activeCalls.length})
+                                    </span>
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                    {activeCalls.slice(0, 4).map(ac => (
+                                        <div
+                                            key={ac.id}
+                                            onClick={() => router.push(`/calls/${ac.id}`)}
+                                            style={{
+                                                padding: "10px 12px", background: T.card, border: borderLine,
+                                                cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center"
+                                            }}
+                                        >
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>{ac.lead_name} · {ac.lead_company || "Target"}</div>
+                                                <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, marginTop: 2 }}>
+                                                    Stage: {(ac.agent_stage || ac.call_status).toUpperCase()} · Click to inspect live dialogue
+                                                </div>
+                                            </div>
+                                            <ArrowUpRight size={14} style={{ color: T.cyan }} />
                                         </div>
                                     ))}
                                 </div>
                             </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* ── Dialer Queue ── */}
-                {leads.length > 0 && (
-                    <div style={{ border: borderLine, padding: 20, background: T.card, marginBottom: 20 }}>
-                        <div style={{ display: "flex", justifyItems: "center", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 12, marginBottom: 16 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                <SectionLabel>Dialer Queue</SectionLabel>
-                                <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, background: T.border, padding: "2px 8px" }}>
-                                    {leads.length} leads
-                                </span>
-                                {campaignActive && (
-                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.gold, background: T.goldMuted, border: `1px solid ${T.goldBorder}`, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                        <Loader2 size={8} className="animate-spin" /> Live via n8n
-                                    </span>
-                                )}
-                            </div>
-                            <button onClick={clearQueue} disabled={campaignActive}
-                                style={{
-                                    padding: "5px 12px", background: "transparent",
-                                    border: `1px solid #C46A6A50`, color: "#C46A6A",
-                                    fontFamily: T.mono, fontSize: 8, fontWeight: 600,
-                                    letterSpacing: "0.1em", textTransform: "uppercase",
-                                    cursor: campaignActive ? "not-allowed" : "pointer",
-                                    opacity: campaignActive ? 0.35 : 1, transition: "all 0.15s",
-                                    borderRadius: "0px"
-                                }}
-                                onMouseEnter={e => { if (!campaignActive) (e.currentTarget as HTMLButtonElement).style.background = "rgba(196,106,106,0.08)"; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-                            >
-                                Clear Queue
-                            </button>
-                        </div>
-
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 10, maxHeight: 200, overflowY: "auto" }}>
-                            {leads.map(lead => {
-                                const result = callResults.find(r => cleanPhone(r.lead_phone) === cleanPhone(lead.phone));
-                                const dotColor = result?.call_status === "completed" ? T.up
-                                    : result?.call_status === "in-progress" ? "#5B8FE8"
-                                    : result?.call_status === "queued" ? T.warn
-                                    : T.textDim;
-                                return (
-                                    <div key={lead.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", border: borderLine, background: "transparent" }}>
-                                        <div style={{ minWidth: 0 }}>
-                                            <p style={{ fontSize: 12, fontWeight: 500, color: T.text, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lead.name}</p>
-                                            <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: "2px 0 0" }}>{lead.company} · {lead.phone}</p>
-                                        </div>
-                                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-                                            <span style={{ width: 6, height: 6, background: dotColor }} />
-                                            <button onClick={() => { saveDialerQueue(leads.filter(l => l.id !== lead.id)); }} disabled={campaignActive}
-                                                style={{
-                                                    width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center",
-                                                    background: "transparent", border: borderLine, color: T.textDim, cursor: campaignActive ? "not-allowed" : "pointer",
-                                                    opacity: campaignActive ? 0.35 : 1, transition: "all 0.15s",
-                                                    borderRadius: "0px"
-                                                }}
-                                                onMouseEnter={e => { if (!campaignActive) { (e.currentTarget as HTMLButtonElement).style.borderColor = "#C46A6A"; (e.currentTarget as HTMLButtonElement).style.color = "#C46A6A"; } }}
-                                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; (e.currentTarget as HTMLButtonElement).style.color = T.textDim; }}
-                                            >
-                                                <Trash2 size={10} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {/* ── Call Results ── */}
-                <div style={{ border: borderLine, padding: 20, background: T.card, marginBottom: 20 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 12, marginBottom: 16 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <SectionLabel>Call Results</SectionLabel>
-                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, background: T.border, padding: "2px 8px" }}>
-                                {filteredResults.length}
-                            </span>
-                        </div>
-                        {callResults.length > 5 && (
-                            <button onClick={handleClearHistory} disabled={isClearingHistory}
-                                style={{
-                                    padding: "5px 12px", background: "transparent",
-                                    border: `1px solid #C46A6A50`, color: "#C46A6A",
-                                    fontFamily: T.mono, fontSize: 8, fontWeight: 600,
-                                    letterSpacing: "0.1em", textTransform: "uppercase",
-                                    cursor: isClearingHistory ? "not-allowed" : "pointer",
-                                    opacity: isClearingHistory ? 0.35 : 1, transition: "all 0.15s",
-                                    borderRadius: "0px"
-                                }}
-                                onMouseEnter={e => { if (!isClearingHistory) (e.currentTarget as HTMLButtonElement).style.background = "rgba(196,106,106,0.08)"; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-                            >
-                                {isClearingHistory ? <Loader2 size={10} className="animate-spin" /> : "Keep Top 5"}
-                            </button>
                         )}
                     </div>
+                </div>
 
-                    {isLoadingResults && !callResults.length ? (
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0", gap: 14 }}>
-                            <RefreshCw size={20} style={{ color: T.gold }} className="animate-spin" />
-                            <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, letterSpacing: "0.12em", textTransform: "uppercase" }}>
-                                Loading call records…
-                            </span>
+                {/* ── Call Intelligence Ledger ── */}
+                <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, borderBottom: borderLine, paddingBottom: 14, marginBottom: 16 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <SectionLabel>Call Intelligence &amp; BANT Ledger ({filteredResults.length})</SectionLabel>
                         </div>
-                    ) : !filteredResults.length ? (
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0", gap: 12 }}>
-                            <Phone size={22} style={{ color: T.textDim }} />
-                            <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: T.textMuted, letterSpacing: "0.1em", textTransform: "uppercase", margin: 0 }}>
-                                No call results yet
-                            </p>
-                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textAlign: "center", maxWidth: 380, lineHeight: 1.7, margin: 0 }}>
-                                Pull leads from the database, configure your campaign settings, and launch to begin.
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            {(["all", "active", "high", "booked"] as const).map(tab => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setFilterTab(tab)}
+                                    style={{
+                                        padding: "5px 10px",
+                                        background: filterTab === tab ? T.goldMuted : "transparent",
+                                        border: filterTab === tab ? `1px solid ${T.goldBorder}` : borderLine,
+                                        color: filterTab === tab ? T.gold : T.textMuted,
+                                        fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer"
+                                    }}
+                                >
+                                    {tab === "all" ? "All" : tab === "active" ? "Live" : tab === "high" ? "High Intent" : "Booked"}
+                                </button>
+                            ))}
+
+                            <div style={{ position: "relative" }}>
+                                <Search size={12} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: T.textDim }} />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    placeholder="Filter leads..."
+                                    style={{
+                                        padding: "5px 10px 5px 28px", background: T.surface, border: borderLine,
+                                        color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", width: 170
+                                    }}
+                                />
+                            </div>
+
+                            <button
+                                onClick={fetchCallResults}
+                                disabled={isLoadingResults}
+                                style={{
+                                    padding: "5px 10px", background: "transparent", border: borderLine,
+                                    color: T.textMuted, fontFamily: T.mono, fontSize: 9, cursor: "pointer",
+                                    display: "flex", alignItems: "center", gap: 5
+                                }}
+                            >
+                                <RefreshCw size={11} className={isLoadingResults ? "animate-spin" : ""} /> Refresh
+                            </button>
+
+                            {callResults.length > 5 && (
+                                <button
+                                    onClick={handleClearHistory}
+                                    disabled={isClearingHistory}
+                                    style={{
+                                        padding: "5px 10px", background: "transparent", border: `1px solid rgba(239,68,68,0.35)`,
+                                        color: T.danger, fontFamily: T.mono, fontSize: 9, cursor: "pointer"
+                                    }}
+                                >
+                                    Keep Top 5
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {!filteredResults.length ? (
+                        <div style={{ padding: "56px 0", textAlign: "center", color: T.textDim }}>
+                            <Phone size={24} style={{ margin: "0 auto 10px", opacity: 0.4 }} />
+                            <p style={{ fontFamily: T.mono, fontSize: 11, margin: 0 }}>
+                                No call sessions match this filter. Queue a prospect and click Launch AI Agents to start.
                             </p>
                         </div>
                     ) : (
-                        <div style={{ border: borderLine, overflow: "hidden" }}>
-                            <div style={{ overflowX: "auto" }}>
-                                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
-                                    <thead>
-                                        <tr>
-                                            <ColHeader>Lead</ColHeader>
-                                            <ColHeader>Status</ColHeader>
-                                            <ColHeader align="center">Interest Score</ColHeader>
-                                            <ColHeader>Interest Level</ColHeader>
-                                            <ColHeader>Meeting</ColHeader>
-                                            <ColHeader align="right">Action</ColHeader>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {filteredResults.map(result => (
-                                            <tr key={result.id} onClick={() => router.push(`/calls/${result.id}`)}
-                                                style={{ borderBottom: borderLine, cursor: "pointer", transition: "background 0.12s" }}
-                                                onMouseEnter={e => (e.currentTarget.style.background = T.goldMuted)}
-                                                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-                                            >
-                                                {/* Lead info */}
-                                                <td style={{ padding: "14px 16px" }}>
-                                                    <div>
-                                                        <p style={{ fontSize: 12, fontWeight: 500, color: T.text, margin: "0 0 3px" }}>
-                                                            {result.lead_name}
-                                                        </p>
-                                                        <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, margin: 0 }}>
-                                                            {result.lead_company || "Unknown Company"} · {result.lead_phone}
-                                                        </p>
-                                                        {result.summary_bullets?.[0] && (
-                                                            <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, fontStyle: "italic", marginTop: 4, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                                                "{result.summary_bullets[0]}"
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </td>
-
-                                                {/* Call status */}
-                                                <td style={{ padding: "14px 16px" }}>
-                                                    <StatusPill status={result.call_status} />
-                                                </td>
-
-                                                {/* Interest score */}
-                                                <td style={{ padding: "14px 16px", textAlign: "center" }}>
-                                                    {result.interest_score != null ? (
-                                                        <ScoreMeter score={result.interest_score} />
-                                                    ) : (
-                                                        <span style={{ fontFamily: T.mono, fontSize: 10, color: T.textDim }}>–</span>
-                                                    )}
-                                                </td>
-
-                                                {/* Interest level */}
-                                                <td style={{ padding: "14px 16px" }}>
-                                                    <InterestBadge level={result.interest_level} />
-                                                </td>
-
-                                                {/* Meeting Booked */}
-                                                <td style={{ padding: "14px 16px" }}>
-                                                    {result.meeting_scheduled ? (
-                                                        <span style={{
-                                                            display: "inline-flex", alignItems: "center",
-                                                            padding: "2px 8px", border: `1px solid ${T.up}28`,
-                                                            background: T.upBg, color: T.up,
-                                                            fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.06em",
-                                                            textTransform: "uppercase",
-                                                            borderRadius: "0px"
-                                                        }}>
-                                                            Booked
-                                                        </span>
-                                                    ) : (
-                                                        <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>–</span>
-                                                    )}
-                                                </td>
-
-                                                {/* Actions */}
-                                                <td style={{ padding: "14px 16px", textAlign: "right" }} onClick={e => e.stopPropagation()}>
-                                                    <button onClick={() => router.push(`/calls/${result.id}`)}
-                                                        style={{
-                                                            padding: "5px 14px", background: "transparent", border: borderLine,
-                                                            color: T.textMuted, fontFamily: T.mono,
-                                                            fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase",
-                                                            cursor: "pointer", transition: "all 0.15s",
-                                                            borderRadius: "0px"
-                                                        }}
-                                                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.gold; (e.currentTarget as HTMLButtonElement).style.color = T.gold; }}
-                                                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; (e.currentTarget as HTMLButtonElement).style.color = T.textMuted; }}
-                                                    >
-                                                        View Detail
-                                                    </button>
-                                                </td>
-                                            </tr>
+                        <div style={{ overflowX: "auto", border: borderLine }}>
+                            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
+                                <thead>
+                                    <tr style={{ borderBottom: borderLine }}>
+                                        {["Prospect", "Agent Stage", "Interest", "BANT Matrix", "Sentiment", "Meeting", "Inspect"].map((h, i) => (
+                                            <th key={i} style={{
+                                                padding: "10px 14px", textAlign: i === 6 ? "right" : "left",
+                                                fontFamily: T.mono, fontSize: 8.5, fontWeight: 600,
+                                                letterSpacing: "0.12em", textTransform: "uppercase", color: T.textDim
+                                            }}>{h}</th>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredResults.map(r => (
+                                        <tr
+                                            key={r.id}
+                                            onClick={() => router.push(`/calls/${r.id}`)}
+                                            style={{ borderBottom: borderLine, cursor: "pointer" }}
+                                        >
+                                            <td style={{ padding: "13px 14px" }}>
+                                                <div style={{ fontSize: 12.5, fontWeight: 600, color: T.text }}>{r.lead_name}</div>
+                                                <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
+                                                    {r.lead_company || "Unknown"} · {r.lead_phone}
+                                                </div>
+                                                {r.summary_bullets?.[0] && (
+                                                    <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 3 }}>
+                                                        {r.summary_bullets[0]}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: "13px 14px" }}>
+                                                <StatusPill status={r.call_status} stage={r.agent_stage} />
+                                            </td>
+                                            <td style={{ padding: "13px 14px" }}>
+                                                {r.interest_score != null ? <ScoreMeter score={r.interest_score} /> : <span style={{ color: T.textDim, fontFamily: T.mono, fontSize: 10 }}>—</span>}
+                                            </td>
+                                            <td style={{ padding: "13px 14px" }}>
+                                                <BantMiniStrip bant={r.bant_scores} />
+                                            </td>
+                                            <td style={{ padding: "13px 14px" }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.textMuted, textTransform: "uppercase" }}>
+                                                    {r.sentiment_label || "—"}
+                                                </span>
+                                            </td>
+                                            <td style={{ padding: "13px 14px" }}>
+                                                {r.meeting_scheduled ? (
+                                                    <span style={{
+                                                        fontFamily: T.mono, fontSize: 9, fontWeight: 700, padding: "2px 7px",
+                                                        background: T.upBg, border: "1px solid rgba(16,185,129,0.3)", color: T.up
+                                                    }}>BOOKED</span>
+                                                ) : (
+                                                    <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.textDim }}>—</span>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: "13px 14px", textAlign: "right" }}>
+                                                <span style={{
+                                                    padding: "5px 12px", border: borderLine, fontFamily: T.mono, fontSize: 9,
+                                                    color: T.gold, textTransform: "uppercase"
+                                                }}>
+                                                    Inspect →
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     )}
                 </div>
             </div>
 
+            {/* ── Quick Add Lead Modal ── */}
+            <AnimatePresence>
+                {showQuickAdd && (
+                    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+                        <motion.form
+                            initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
+                            onSubmit={handleQuickAddLead}
+                            style={{ width: "100%", maxWidth: 460, background: T.card, border: borderStrong, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}
+                        >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10 }}>
+                                <SectionLabel>Add Target Prospect to AI Queue</SectionLabel>
+                                <button type="button" onClick={() => setShowQuickAdd(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer", fontFamily: T.mono, fontSize: 10 }}>CLOSE</button>
+                            </div>
+                            <input required value={newName} onChange={e => setNewName(e.target.value)} placeholder="Prospect Full Name *" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                            <input required value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="Phone (+91 9876543210) *" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                            <input value={newCompany} onChange={e => setNewCompany(e.target.value)} placeholder="Company Name" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                            <input value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="Email Address" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                            <textarea rows={2} value={newDetails} onChange={e => setNewDetails(e.target.value)} placeholder="Context / Pain points for Pre-Call Strategist..." style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                            <button type="submit" disabled={addingLead} style={{
+                                padding: "10px 16px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.4)",
+                                color: T.cyan, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer"
+                            }}>
+                                {addingLead ? "Saving..." : "Save & Queue Prospect"}
+                            </button>
+                        </motion.form>
+                    </div>
+                )}
+            </AnimatePresence>
 
-
-            {/* ── Database Manager Modal ── */}
+            {/* ── Pull CRM Leads Modal ── */}
             <AnimatePresence>
                 {showDbModal && (
-                    <>
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowDbModal(false)}
-                            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", backdropFilter: "blur(4px)", zIndex: 100 }} />
-                        <div style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 101, pointerEvents: "none" }}>
-                            <motion.div initial={{ opacity: 0, scale: 0.97, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 12 }} transition={{ type: "spring", duration: 0.3 }}
-                                style={{
-                                    pointerEvents: "auto",
-                                    width: "90%", maxWidth: 680, padding: 24, background: T.card, border: borderStrong,
-                                    boxShadow: "0 20px 40px rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", gap: 20,
-                                    borderRadius: "0px"
-                                }}
-                            >
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 12 }}>
-                                <div>
-                                    <SectionLabel>Database</SectionLabel>
-                                    <h3 style={{ fontSize: 16, fontWeight: 600, color: T.text, margin: "4px 0 0" }}>
-                                        Leads Manager
-                                    </h3>
-                                </div>
-                                <button type="button" onClick={() => setShowDbModal(false)}
-                                    style={{ background: "transparent", border: "none", color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer", borderRadius: "0px" }}
-                                    onMouseEnter={e => { e.currentTarget.style.color = T.text; }}
-                                    onMouseLeave={e => { e.currentTarget.style.color = T.textDim; }}
-                                >
-                                    CLOSE
-                                </button>
+                    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
+                            style={{ width: "100%", maxWidth: 680, background: T.card, border: borderStrong, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}
+                        >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10 }}>
+                                <SectionLabel>Select CRM Prospects for AI Calling</SectionLabel>
+                                <button onClick={() => setShowDbModal(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer", fontFamily: T.mono, fontSize: 10 }}>CLOSE</button>
                             </div>
-
-                            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                                <div style={{ display: "flex", gap: 12 }}>
-                                    <div style={{ flex: 1, position: "relative" }}>
-                                        <Search size={12} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: T.textDim, pointerEvents: "none" }} />
-                                        <input type="text" placeholder="Search leads…" value={dbSearchQuery} onChange={e => setDbSearchQuery(e.target.value)}
-                                            style={{
-                                                width: "100%", paddingLeft: 30, paddingRight: 12, paddingTop: 8, paddingBottom: 8,
-                                                background: "transparent", border: borderLine,
-                                                fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none",
-                                                borderRadius: "0px"
-                                            }} />
+                            <input value={dbSearchQuery} onChange={e => setDbSearchQuery(e.target.value)} placeholder="Search CRM leads..." style={{ padding: "8px 12px", background: T.surface, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10.5 }} />
+                            <div style={{ maxHeight: 300, overflowY: "auto", border: borderLine }}>
+                                {isLoadingDb ? (
+                                    <div style={{ padding: 32, textAlign: "center", fontFamily: T.mono, fontSize: 10, color: T.textDim }}>Loading CRM leads...</div>
+                                ) : dbLeads.filter(l =>
+                                    l.name.toLowerCase().includes(dbSearchQuery.toLowerCase()) ||
+                                    (l.company || "").toLowerCase().includes(dbSearchQuery.toLowerCase())
+                                ).map(l => (
+                                    <div
+                                        key={l.id}
+                                        onClick={() => {
+                                            const s = new Set(selectedDbLeads);
+                                            s.has(l.id) ? s.delete(l.id) : s.add(l.id);
+                                            setSelectedDbLeads(s);
+                                        }}
+                                        style={{
+                                            padding: "10px 14px", borderBottom: borderLine, cursor: "pointer",
+                                            display: "flex", justifyContent: "space-between", alignItems: "center",
+                                            background: selectedDbLeads.has(l.id) ? T.goldMuted : "transparent"
+                                        }}
+                                    >
+                                        <div>
+                                            <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>{l.name}</div>
+                                            <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>{l.company || "—"} · {l.phone}</div>
+                                        </div>
+                                        <input type="checkbox" readOnly checked={selectedDbLeads.has(l.id)} />
                                     </div>
-                                    {dbLeads.length > 0 && (
-                                        <button onClick={clearDbLeads}
-                                            style={{
-                                                padding: "8px 14px", background: "transparent", border: "1px solid #C46A6A50",
-                                                color: "#C46A6A", fontFamily: T.mono, fontSize: 8, fontWeight: 600, cursor: "pointer",
-                                                display: "flex", alignItems: "center", gap: 6,
-                                                borderRadius: "0px"
-                                            }}
-                                            onMouseEnter={e => { e.currentTarget.style.background = "rgba(196,106,106,0.08)"; }}
-                                            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                                        >
-                                            <Trash2 size={10} /> Clear All
-                                        </button>
-                                    )}
-                                </div>
-
-                                <div style={{ maxHeight: 300, overflowY: "auto", border: borderLine }}>
-                                    {isLoadingDb ? (
-                                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 0", gap: 10 }}>
-                                            <RefreshCw size={16} style={{ color: T.gold }} className="animate-spin" />
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>Loading database…</span>
-                                        </div>
-                                    ) : dbLeads.length === 0 ? (
-                                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 16px", gap: 10 }}>
-                                            <Database size={16} style={{ color: T.textDim }} />
-                                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, margin: 0 }}>No leads in prospects pool</p>
-                                            <button
-                                                type="button"
-                                                onClick={() => { setShowDbModal(false); router.push("/prospects"); }}
-                                                style={{
-                                                    marginTop: 4, padding: "6px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
-                                                    color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer",
-                                                    letterSpacing: "0.08em", textTransform: "uppercase", borderRadius: "0px"
-                                                }}
-                                            >
-                                                Add Leads in Prospects →
-                                            </button>
-                                        </div>
-                                    ) : (() => {
-                                        const filtered = dbLeads.filter(l =>
-                                            l.name.toLowerCase().includes(dbSearchQuery.toLowerCase()) ||
-                                            (l.company && l.company.toLowerCase().includes(dbSearchQuery.toLowerCase())) ||
-                                            l.phone.includes(dbSearchQuery)
-                                        );
-                                        if (!filtered.length) return (
-                                            <div style={{ padding: 24, textAlign: "center", fontFamily: T.mono, fontSize: 9, color: T.textDim }}>No results found</div>
-                                        );
-                                        return (
-                                            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                                                <thead>
-                                                    <tr style={{ background: T.card, borderBottom: borderLine }}>
-                                                        <th style={{ padding: "8px 12px", width: 30, textAlign: "left" }}>
-                                                            <input type="checkbox"
-                                                                checked={selectedDbLeads.size === filtered.length && filtered.length > 0}
-                                                                onChange={() => setSelectedDbLeads(selectedDbLeads.size === filtered.length ? new Set() : new Set(filtered.map(l => l.id)))}
-                                                                style={{ cursor: "pointer", borderRadius: "0px" }} />
-                                                        </th>
-                                                        <ColHeader>Name & Company</ColHeader>
-                                                        <ColHeader>Phone</ColHeader>
-                                                        <ColHeader>Notes</ColHeader>
-                                                        <th style={{ padding: "8px 12px", width: 40 }} />
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filtered.map(l => (
-                                                        <tr key={l.id} style={{ borderBottom: borderLine }}
-                                                            onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.01)"; }}
-                                                            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                                                        >
-                                                            <td style={{ padding: "10px 12px" }}>
-                                                                 <input type="checkbox" checked={selectedDbLeads.has(l.id)}
-                                                                    onChange={() => toggleLeadSelection(l.id)}
-                                                                    style={{ cursor: "pointer", borderRadius: "0px" }} />
-                                                            </td>
-                                                            <td style={{ padding: "10px 12px" }}>
-                                                                <p style={{ fontSize: 11, fontWeight: 500, color: T.text, margin: 0 }}>{l.name}</p>
-                                                                <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: "2px 0 0" }}>{l.company || "—"}</p>
-                                                            </td>
-                                                            <td style={{ padding: "10px 12px", fontFamily: T.mono, fontSize: 9, color: T.textMuted }}>
-                                                                {l.phone}
-                                                            </td>
-                                                            <td style={{ padding: "10px 12px" }}>
-                                                                <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                                                    {formatDetails(l.details)}
-                                                                </div>
-                                                            </td>
-                                                            <td style={{ padding: "10px 12px", textAlign: "right" }} onClick={e => e.stopPropagation()}>
-                                                                <button onClick={() => deleteDbLead(l.id)}
-                                                                    style={{
-                                                                        width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center",
-                                                                        background: "transparent", border: borderLine, color: T.textDim, cursor: "pointer", transition: "all 0.15s",
-                                                                        borderRadius: "0px"
-                                                                    }}
-                                                                    onMouseEnter={e => { e.currentTarget.style.borderColor = "#C46A6A"; e.currentTarget.style.color = "#C46A6A"; }}
-                                                                    onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textDim; }}
-                                                                >
-                                                                    <Trash2 size={10} />
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        );
-                                    })()}
-                                </div>
-
-                                <div style={{ display: "flex", alignItems: "center", gap: 12, borderTop: borderLine, paddingTop: 16 }}>
-                                    <span style={{ flex: 1, fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>
-                                        {selectedDbLeads.size > 0 ? `${selectedDbLeads.size} selected` : "Select leads to queue"}
-                                    </span>
-                                    <button type="button" onClick={() => setShowDbModal(false)}
-                                        style={{
-                                            padding: "6px 14px", background: "transparent", border: borderLine,
-                                            color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: "pointer",
-                                            borderRadius: "0px"
-                                        }}
-                                        onMouseEnter={e => { e.currentTarget.style.color = T.text; }}
-                                        onMouseLeave={e => { e.currentTarget.style.color = T.textDim; }}
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button type="button" onClick={pullSelectedLeads} disabled={!selectedDbLeads.size}
-                                        style={{
-                                            padding: "6px 14px", background: "transparent", border: `1px solid ${T.goldBorder}`,
-                                            color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600, cursor: selectedDbLeads.size ? "pointer" : "not-allowed",
-                                            opacity: selectedDbLeads.size ? 1 : 0.35, display: "flex", alignItems: "center", gap: 6,
-                                            borderRadius: "0px"
-                                        }}
-                                        onMouseEnter={e => { if (selectedDbLeads.size) e.currentTarget.style.background = T.goldMuted; }}
-                                        onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
-                                    >
-                                        <Play size={8} /> Queue Selected
-                                    </button>
-                                </div>
+                                ))}
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                                <button onClick={() => setShowDbModal(false)} style={{ padding: "7px 14px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9.5, cursor: "pointer" }}>Cancel</button>
+                                <button onClick={pullSelectedLeads} style={{ padding: "7px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer" }}>
+                                    Queue Selected ({selectedDbLeads.size})
+                                </button>
                             </div>
                         </motion.div>
                     </div>
-                    </>
                 )}
             </AnimatePresence>
         </DashboardLayout>

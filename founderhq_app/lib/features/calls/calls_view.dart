@@ -543,7 +543,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                       Text(
                         "Outbound campaign center • ${callCredits.toStringAsFixed(1)}m credits left",
                         style: GoogleFonts.outfit(
-                          color: callCredits > 0 ? const Color(0xFFF5C563) : const Color(0xFFEF4444),
+                          color: callCredits > 0 ? Colors.white70 : const Color(0xFFEF4444),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),

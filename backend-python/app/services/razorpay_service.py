@@ -2,9 +2,9 @@
 Razorpay integration service for FounderHQ.
 
 Handles:
-- Creating Razorpay Orders (for both slot payments and investment round pledges)
+- Creating real Razorpay Orders (for slot payments, campaign commitments, and pledge holds)
 - Verifying Razorpay payment signatures (HMAC-SHA256)
-- Capturing authorized payments (manual capture support)
+- Capturing authorized payments
 - Refunding/cancelling payments
 - Route/Transfer API for transferring funds to linked venture accounts
 """
@@ -12,66 +12,90 @@ Handles:
 import os
 import hmac
 import hashlib
-import uuid
+from pathlib import Path
 from typing import Dict, Any, Optional
 
 from dotenv import load_dotenv
 
-load_dotenv()
+for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
+    env_path = parent / ".env"
+    if env_path.exists():
+        load_dotenv(dotenv_path=env_path)
+        break
 
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
 BASE_URL = os.getenv("BASE_URL", "http://localhost:3000")
 
-# If keys are not present we operate in simulation mode so the app doesn't crash.
-SIMULATED = not (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)
-if SIMULATED:
-    print("⚠️ Razorpay keys not found — running Razorpay simulation mode.")
+_razorpay_client = None
+if RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
+    try:
+        import razorpay
+        _razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+        print(f"✅ Razorpay SDK initialized (Key ID: {RAZORPAY_KEY_ID[:10]}***).")
+    except Exception as exc:
+        print(f"❌ Failed to initialize Razorpay SDK: {exc}")
+        _razorpay_client = None
 else:
-    print(f"✅ Razorpay API initialized successfully (Key ID: {RAZORPAY_KEY_ID[:8]}***).")
+    print("⚠️ RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET missing — Razorpay payments will fail closed.")
+
+
+def _require_client():
+    if _razorpay_client is None or not (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET):
+        raise RuntimeError(
+            "Razorpay payment gateway is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET."
+        )
+    return _razorpay_client
 
 
 async def create_razorpay_order(
     amount: float,
     receipt: str,
     notes: Optional[Dict[str, Any]] = None,
-    manual_capture: bool = False
+    manual_capture: bool = False,
 ) -> Dict[str, Any]:
-    # Simulation: return a mock order object when running without real Razorpay keys.
-    amount_in_paise = int(amount * 100)
-    order_id = f"sim_order_{uuid.uuid4().hex[:12]}"
-    simulated_response = {
-        "id": order_id,
+    client = _require_client()
+    amount_in_paise = int(round(amount * 100))
+    if amount_in_paise < 100:
+        raise ValueError("Order amount must be at least ₹1.00.")
+
+    order_data = {
         "amount": amount_in_paise,
         "currency": "INR",
-        "receipt": receipt,
-        "notes": notes or {},
+        "receipt": str(receipt)[:40],
         "payment_capture": 0 if manual_capture else 1,
-        "simulated": SIMULATED,
-        "key_id": RAZORPAY_KEY_ID if not SIMULATED else "",
+        "notes": {k: str(v)[:250] for k, v in (notes or {}).items()},
     }
-    return simulated_response
+    order = client.order.create(data=order_data)
+    return {
+        "id": order["id"],
+        "amount": order.get("amount", amount_in_paise),
+        "currency": order.get("currency", "INR"),
+        "receipt": order.get("receipt", receipt),
+        "notes": order.get("notes", notes or {}),
+        "payment_capture": 0 if manual_capture else 1,
+        "simulated": False,
+        "key_id": RAZORPAY_KEY_ID,
+    }
 
 
 def verify_razorpay_signature(
     razorpay_order_id: str,
     razorpay_payment_id: str,
-    razorpay_signature: str
+    razorpay_signature: str,
 ) -> bool:
     """
-    Verifies the payment signature returned by the Razorpay checkout.
-    Uses HMAC-SHA256 signature matching.
+    Verifies the payment signature returned by Razorpay checkout using HMAC-SHA256.
+    Fails closed when RAZORPAY_KEY_SECRET is missing.
     """
-    # If running in simulation mode, accept signatures to avoid blocking flows.
-    if SIMULATED or not RAZORPAY_KEY_SECRET:
-        print("⚠️ Razorpay signature verification skipped in simulation mode.")
-        return True
+    if not RAZORPAY_KEY_SECRET:
+        return False
     try:
         msg = f"{razorpay_order_id}|{razorpay_payment_id}".encode()
         generated_sig = hmac.new(
             RAZORPAY_KEY_SECRET.encode(),
             msg,
-            hashlib.sha256
+            hashlib.sha256,
         ).hexdigest()
         return hmac.compare_digest(generated_sig, razorpay_signature)
     except Exception as e:
@@ -79,65 +103,69 @@ def verify_razorpay_signature(
         return False
 
 
+def fetch_order_payments(razorpay_order_id: str) -> list:
+    client = _require_client()
+    res = client.order.payments(razorpay_order_id)
+    return res.get("items", [])
+
+
+def fetch_payment(razorpay_payment_id: str) -> Dict[str, Any]:
+    client = _require_client()
+    return client.payment.fetch(razorpay_payment_id)
+
+
 async def capture_razorpay_payment(
     razorpay_payment_id: str,
-    amount: float
+    amount: float,
 ) -> Dict[str, Any]:
-    # Simulated capture response
-    if SIMULATED:
-        return {
-            "id": razorpay_payment_id,
-            "status": "captured",
-            "amount": int(amount * 100),
-            "simulated": True
-        }
-    # In non-simulated mode a real HTTP capture call would be made.
-    # For safety we currently simulate even when keys exist to avoid adding httpx dependency here.
-    return {
-        "id": razorpay_payment_id,
-        "status": "captured",
-        "amount": int(amount * 100),
-        "simulated": False
-    }
+    client = _require_client()
+    amount_in_paise = int(round(amount * 100))
+    return client.payment.capture(razorpay_payment_id, amount_in_paise, {"currency": "INR"})
 
 
 async def refund_razorpay_payment(
     razorpay_payment_id: str,
-    amount: Optional[float] = None
+    amount: Optional[float] = None,
 ) -> Dict[str, Any]:
-    # Simulated refund
-    return {
-        "id": razorpay_payment_id,
-        "status": "refunded",
-        "amount_refunded": int(amount * 100) if amount is not None else None,
-        "simulated": SIMULATED
-    }
+    client = _require_client()
+    payload: Dict[str, Any] = {}
+    if amount is not None:
+        payload["amount"] = int(round(amount * 100))
+    return client.payment.refund(razorpay_payment_id, payload)
 
 
 async def create_route_transfer(
     razorpay_payment_id: str,
     linked_account_id: str,
-    amount: float
+    amount: float,
 ) -> Dict[str, Any]:
-    # Simulated transfer response
-    return {
-        "payment_id": razorpay_payment_id,
-        "transfers": [{"account": linked_account_id, "amount": int(amount * 100), "currency": "INR"}],
-        "simulated": SIMULATED
-    }
+    client = _require_client()
+    return client.payment.transfer(
+        razorpay_payment_id,
+        {
+            "transfers": [
+                {
+                    "account": linked_account_id,
+                    "amount": int(round(amount * 100)),
+                    "currency": "INR",
+                }
+            ]
+        },
+    )
 
 
 async def create_linked_account(
     email: str,
     phone: str,
-    business_name: str
+    business_name: str,
 ) -> Dict[str, Any]:
-    # Simulate creating a linked account
-    account_id = f"sim_acct_{uuid.uuid4().hex[:10]}"
-    return {
-        "id": account_id,
-        "email": email,
-        "phone": phone,
-        "legal_business_name": business_name,
-        "simulated": SIMULATED
-    }
+    client = _require_client()
+    return client.account.create(
+        {
+            "email": email,
+            "phone": phone,
+            "type": "route",
+            "legal_business_name": business_name,
+            "business_type": "private_limited",
+        }
+    )

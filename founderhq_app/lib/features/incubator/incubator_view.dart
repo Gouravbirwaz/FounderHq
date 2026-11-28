@@ -1,10 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/providers/poc_provider.dart';
-import '../../core/api_client.dart';
+import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import '../../core/api_client.dart';
+import '../../core/providers/auth_provider.dart';
+import '../../core/providers/poc_provider.dart';
+import '../../core/theme/app_theme.dart';
 import 'poc_webview_view.dart';
 
 class IncubatorView extends ConsumerStatefulWidget {
@@ -15,11 +21,12 @@ class IncubatorView extends ConsumerStatefulWidget {
 }
 
 class _IncubatorViewState extends ConsumerState<IncubatorView> {
-  final Set<String> _starredIds = {};
-  late PageController _pageController;
+  final Set<String> _likedOverrides = {};
+  final Set<String> _unlikedOverrides = {};
+  late final PageController _pageController;
   int _currentPage = 0;
 
-  // New POC Form States
+  // Create Reel / POC modal state
   final _formKey = GlobalKey<FormState>();
   String _newTitle = '';
   String _newDesc = '';
@@ -42,25 +49,257 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
     super.dispose();
   }
 
-  void _handleUpvote(String pocId, Map<String, dynamic> poc) async {
+  bool _isLiked(Map<String, dynamic> poc, String currentUserId) {
+    final id = (poc['id'] ?? '').toString();
+    if (_likedOverrides.contains(id)) return true;
+    if (_unlikedOverrides.contains(id)) return false;
+    final upvotedBy = (poc['upvoted_by'] as List<dynamic>?) ?? [];
+    return currentUserId.isNotEmpty && upvotedBy.map((e) => e.toString()).contains(currentUserId);
+  }
+
+  int _likeCount(Map<String, dynamic> poc, String currentUserId) {
+    final base = (poc['upvotes'] as num?)?.toInt() ?? 0;
+    final id = (poc['id'] ?? '').toString();
+    final upvotedBy = (poc['upvoted_by'] as List<dynamic>?) ?? [];
+    final initiallyLiked = currentUserId.isNotEmpty && upvotedBy.map((e) => e.toString()).contains(currentUserId);
+    final nowLiked = _isLiked(poc, currentUserId);
+    if (nowLiked == initiallyLiked) return base;
+    return nowLiked ? base + 1 : (base - 1).clamp(0, 999999);
+  }
+
+  Future<void> _toggleLike(Map<String, dynamic> poc, String currentUserId, {bool onlyIfNotLiked = false}) async {
+    final id = (poc['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    final currentlyLiked = _isLiked(poc, currentUserId);
+    if (onlyIfNotLiked && currentlyLiked) return;
+
     setState(() {
-      if (_starredIds.contains(pocId)) {
-        _starredIds.remove(pocId);
+      if (currentlyLiked) {
+        _likedOverrides.remove(id);
+        _unlikedOverrides.add(id);
       } else {
-        _starredIds.add(pocId);
+        _unlikedOverrides.remove(id);
+        _likedOverrides.add(id);
       }
     });
 
     try {
-      await ref.read(pocActionProvider.notifier).upvotePoc(pocId);
+      await ref.read(pocActionProvider.notifier).upvotePoc(id);
       ref.invalidate(pocListProvider);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to submit support: $e')),
+          SnackBar(content: Text('Unable to update like: $e')),
         );
       }
     }
+  }
+
+  void _showDealMemoSheet(Map<String, dynamic> poc) {
+    final pocId = (poc['id'] ?? '').toString();
+    final title = (poc['title'] ?? 'Venture Reel').toString();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.darkCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => FutureBuilder(
+        future: ref.read(apiClientProvider).dio.get('/api/v1/pocs/$pocId/deal-memo'),
+        builder: (context, snapshot) {
+          final isLoading = snapshot.connectionState == ConnectionState.waiting;
+          final memo = snapshot.hasData && snapshot.data?.data is Map
+              ? Map<String, dynamic>.from(snapshot.data!.data as Map)
+              : null;
+
+          return DraggableScrollableSheet(
+            initialChildSize: 0.65,
+            minChildSize: 0.45,
+            maxChildSize: 0.9,
+            expand: false,
+            builder: (_, scrollCtrl) => ListView(
+              controller: scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.darkBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'DEAL MEMO',
+                  style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(title, style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                if (isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                  )
+                else if (memo == null)
+                  Text(
+                    (poc['description'] ?? 'No memo available.').toString(),
+                    style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 13.5, height: 1.5),
+                  )
+                else ...[
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.darkSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.darkBorder),
+                        ),
+                        child: Text(
+                          'SCORE ${memo['composite_score'] ?? 0}/100',
+                          style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          (memo['tier'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(color: AppTheme.emerald, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    (memo['executive_thesis'] ?? '').toString(),
+                    style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5, height: 1.55),
+                  ),
+                  const SizedBox(height: 16),
+                  if (memo['scorecard'] is Map)
+                    ...(memo['scorecard'] as Map).entries.map((e) {
+                      final m = e.value as Map;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.darkSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.darkBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e.key.toString().replaceAll('_', ' ').toUpperCase(),
+                                    style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    (m['benchmark'] ?? '').toString(),
+                                    style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${m['score'] ?? '-'}',
+                              style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showMoreOptionsSheet(Map<String, dynamic> poc, String currentUserId) {
+    final demoUrl = (poc['demo_url'] ?? '').toString();
+    final githubUrl = (poc['github_url'] ?? '').toString();
+    final isOwner = currentUserId.isNotEmpty && poc['author_id']?.toString() == currentUserId;
+    final pocId = (poc['id'] ?? '').toString();
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.darkCard,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(color: AppTheme.darkBorder, borderRadius: BorderRadius.circular(2)),
+              ),
+              if (demoUrl.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.play_circle_outline, color: Colors.white),
+                  title: Text('Open Fullscreen Demo', style: GoogleFonts.inter(color: Colors.white, fontSize: 14)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PocWebViewView(url: demoUrl, title: (poc['title'] ?? 'Demo').toString()),
+                      ),
+                    );
+                  },
+                ),
+              if (githubUrl.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.code, color: Colors.white),
+                  title: Text('Open Repository', style: GoogleFonts.inter(color: Colors.white, fontSize: 14)),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final uri = Uri.tryParse(githubUrl);
+                    if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.description_outlined, color: Colors.white),
+                title: Text('View Deal Memo', style: GoogleFonts.inter(color: Colors.white, fontSize: 14)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showDealMemoSheet(poc);
+                },
+              ),
+              if (isOwner)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: AppTheme.roseRed),
+                  title: Text('Delete Reel', style: GoogleFonts.inter(color: AppTheme.roseRed, fontSize: 14)),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    try {
+                      await ref.read(apiClientProvider).dio.delete('/api/v1/pocs/$pocId');
+                      ref.invalidate(pocListProvider);
+                    } catch (_) {}
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _showLaunchPocDialog(BuildContext context) {
@@ -71,11 +310,15 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
           builder: (context, setStateDialog) {
             return AlertDialog(
               backgroundColor: const Color(0xFF0C0C0E),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: const BorderSide(color: Color(0xFF1E1E22)),
+              ),
               title: Row(
                 children: const [
-                  Icon(Icons.rocket_launch, color: Colors.white),
+                  Icon(Icons.video_call_outlined, color: Colors.white),
                   SizedBox(width: 8),
-                  Text('Launch a New POC', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  Text('Post Product Reel', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
                 ],
               ),
               content: SingleChildScrollView(
@@ -87,7 +330,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       TextFormField(
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
-                          labelText: 'POC Title',
+                          labelText: 'Title',
                           labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
                           enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
                         ),
@@ -98,12 +341,12 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       TextFormField(
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
-                          labelText: 'Elevator Description',
+                          labelText: 'Caption / Pitch',
                           labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
                           enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
                         ),
                         maxLines: 3,
-                        validator: (val) => (val == null || val.trim().isEmpty) ? 'Description is required' : null,
+                        validator: (val) => (val == null || val.trim().isEmpty) ? 'Caption is required' : null,
                         onChanged: (val) => _newDesc = val,
                       ),
                       const SizedBox(height: 12),
@@ -112,7 +355,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                         dropdownColor: const Color(0xFF0C0C0E),
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
-                          labelText: 'Development Stage',
+                          labelText: 'Stage',
                           labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
                         ),
                         items: const [
@@ -129,7 +372,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                         dropdownColor: const Color(0xFF0C0C0E),
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
-                          labelText: 'Seeking from Ecosystem',
+                          labelText: 'Seeking',
                           labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
                         ),
                         items: const [
@@ -155,7 +398,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       TextFormField(
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
-                          labelText: 'Demo URL (Optional)',
+                          labelText: 'Demo / Video URL (Optional)',
                           labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
                           enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
                         ),
@@ -167,46 +410,40 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                           Expanded(
                             child: Text(
                               _selectedDemoPath == null
-                                  ? 'No media selected'
-                                  : 'Selected: ${_selectedDemoPath!.split('/').last}',
+                                  ? 'Attach video or image'
+                                  : _selectedDemoPath!.split('/').last,
                               style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.image, color: Colors.white),
-                            tooltip: 'Select Image',
+                            icon: const Icon(Icons.image_outlined, color: Colors.white),
                             onPressed: () async {
                               final picker = ImagePicker();
                               final image = await picker.pickImage(source: ImageSource.gallery);
                               if (image != null) {
-                                setStateDialog(() {
-                                  _selectedDemoPath = image.path;
-                                });
+                                setStateDialog(() => _selectedDemoPath = image.path);
                               }
                             },
                           ),
                           IconButton(
-                            icon: const Icon(Icons.videocam, color: Colors.white),
-                            tooltip: 'Select Video',
+                            icon: const Icon(Icons.videocam_outlined, color: Colors.white),
                             onPressed: () async {
                               final picker = ImagePicker();
                               final video = await picker.pickVideo(source: ImageSource.gallery);
                               if (video != null) {
-                                setStateDialog(() {
-                                  _selectedDemoPath = video.path;
-                                });
+                                setStateDialog(() => _selectedDemoPath = video.path);
                               }
                             },
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       TextFormField(
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
-                          labelText: 'Github Repo URL (Optional)',
+                          labelText: 'GitHub Repo URL (Optional)',
                           labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
                           enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
                         ),
@@ -229,59 +466,46 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                     if (_formKey.currentState?.validate() == true) {
                       final client = ref.read(apiClientProvider);
                       final tagList = _newTags.split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
-                      
+
                       try {
                         String? uploadedUrl;
                         if (_selectedDemoPath != null) {
                           final fileName = _selectedDemoPath!.split('/').last;
                           String contentType = 'image/jpeg';
                           String fileType = 'image';
-                          if (fileName.toLowerCase().endsWith('.png')) {
+                          final lower = fileName.toLowerCase();
+                          if (lower.endsWith('.png')) {
                             contentType = 'image/png';
-                          } else if (fileName.toLowerCase().endsWith('.gif')) {
+                          } else if (lower.endsWith('.gif')) {
                             contentType = 'image/gif';
-                          } else if (fileName.toLowerCase().endsWith('.webp')) {
+                          } else if (lower.endsWith('.webp')) {
                             contentType = 'image/webp';
-                          } else if (fileName.toLowerCase().endsWith('.mp4')) {
+                          } else if (lower.endsWith('.mp4')) {
                             contentType = 'video/mp4';
                             fileType = 'file';
-                          } else if (fileName.toLowerCase().endsWith('.webm')) {
+                          } else if (lower.endsWith('.webm')) {
                             contentType = 'video/webm';
                             fileType = 'file';
-                          } else if (fileName.toLowerCase().endsWith('.mov')) {
+                          } else if (lower.endsWith('.mov')) {
                             contentType = 'video/quicktime';
                             fileType = 'file';
                           }
 
-                          // Request presigned URL
                           final uploadUrlRes = await client.dio.post(
                             '/api/v1/community/upload-url',
-                            data: {
-                              'file_name': fileName,
-                              'content_type': contentType,
-                              'file_type': fileType,
-                            },
+                            data: {'file_name': fileName, 'content_type': contentType, 'file_type': fileType},
                           );
-
                           final String s3Url = uploadUrlRes.data['url'];
                           final Map<String, dynamic> s3Fields = Map<String, dynamic>.from(uploadUrlRes.data['fields']);
                           final String publicUrl = uploadUrlRes.data['public_url'];
 
-                          // Upload to S3
                           final s3FormData = FormData();
-                          s3Fields.forEach((key, value) {
-                            s3FormData.fields.add(MapEntry(key, value.toString()));
-                          });
-                          s3FormData.files.add(MapEntry(
-                            'file',
-                            await MultipartFile.fromFile(_selectedDemoPath!, filename: fileName),
-                          ));
+                          s3Fields.forEach((key, value) => s3FormData.fields.add(MapEntry(key, value.toString())));
+                          s3FormData.files.add(MapEntry('file', await MultipartFile.fromFile(_selectedDemoPath!, filename: fileName)));
 
-                          final cleanDio = Dio();
-                          final s3Response = await cleanDio.post(s3Url, data: s3FormData);
-                          
+                          final s3Response = await Dio().post(s3Url, data: s3FormData);
                           if (s3Response.statusCode != 204 && s3Response.statusCode != 200) {
-                            throw Exception('S3 upload rejected: ${s3Response.statusCode}');
+                            throw Exception('Upload failed (${s3Response.statusCode})');
                           }
                           uploadedUrl = publicUrl;
                         }
@@ -302,24 +526,19 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                         _selectedDemoPath = null;
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(backgroundColor: Colors.white, content: Text('POC launched successfully in the Incubator!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold))),
+                            const SnackBar(backgroundColor: Colors.white, content: Text('Reel published!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold))),
                           );
                           Navigator.pop(context);
                         }
                       } catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Launch failed: $e')),
-                          );
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Publish failed: $e')));
                         }
                       }
                     }
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                  ),
-                  child: const Text('Publish POC', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                  child: const Text('Share', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             );
@@ -332,31 +551,41 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
   @override
   Widget build(BuildContext context) {
     final pocsAsync = ref.watch(pocListProvider);
+    final user = ref.watch(authProvider).user;
+    final currentUserId = (user?['id'] ?? user?['_id'] ?? '').toString();
+    final isMobile = MediaQuery.of(context).size.width < 800;
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          // Vertical Feed
           pocsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
-            error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+            loading: () => const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+            error: (err, _) => Center(child: Text('Error: $err', style: const TextStyle(color: AppTheme.roseRed))),
             data: (pocs) {
               if (pocs.isEmpty) {
                 return RefreshIndicator(
                   onRefresh: () async {
                     ref.invalidate(pocListProvider);
-                    await ref.read(pocListProvider.future).catchError((_){});
+                    await ref.read(pocListProvider.future).catchError((_) => <dynamic>[]);
                   },
                   color: Colors.white,
-                  backgroundColor: const Color(0xFF0C0C0E),
+                  backgroundColor: AppTheme.darkCard,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       SizedBox(
                         height: MediaQuery.of(context).size.height * 0.8,
-                        child: const Center(
-                          child: Text('No Proofs-of-Concept listed yet.', style: TextStyle(color: Color(0xFFA1A1AA))),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.video_collection_outlined, color: Colors.white38, size: 42),
+                              const SizedBox(height: 12),
+                              Text('No reels published yet', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -367,283 +596,565 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
               return RefreshIndicator(
                 onRefresh: () async {
                   ref.invalidate(pocListProvider);
-                  await ref.read(pocListProvider.future).catchError((_){});
+                  await ref.read(pocListProvider.future).catchError((_) => <dynamic>[]);
                 },
                 color: Colors.white,
-                backgroundColor: const Color(0xFF0C0C0E),
+                backgroundColor: AppTheme.darkCard,
                 child: PageView.builder(
                   controller: _pageController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   scrollDirection: Axis.vertical,
                   itemCount: pocs.length,
                   onPageChanged: (page) => setState(() => _currentPage = page),
-                itemBuilder: (context, index) {
-                  final poc = pocs[index] as Map<String, dynamic>;
-                  final pocId = poc['id'] as String;
-                  final isStarred = _starredIds.contains(pocId);
-                  final tagsList = List<String>.from(poc['tags'] ?? []);
+                  itemBuilder: (context, index) {
+                    final poc = Map<String, dynamic>.from(pocs[index] as Map);
+                    final isLiked = _isLiked(poc, currentUserId);
+                    final likes = _likeCount(poc, currentUserId);
 
-                  return Container(
-                    color: Colors.black,
-                    child: Stack(
-                      children: [
-                        // Large Play indicator simulation
-                        Center(
-                          child: Opacity(
-                            opacity: poc['demo_url'] != null ? 0.7 : 0.1,
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.play_circle_outline,
-                                size: 100,
-                                color: Colors.white,
-                              ),
-                              onPressed: poc['demo_url'] == null
-                                  ? null
-                                  : () {
-                                      final String url = poc['demo_url'].toString();
-                                      final String title = poc['title']?.toString() ?? 'Demo';
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => PocWebViewView(
-                                            url: url,
-                                            title: title,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                            ),
-                          ),
-                        ),
-
-                        // Detail Overlay Info
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.transparent,
-                                  Colors.black.withOpacity(0.8),
-                                  Colors.black,
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('View full details in the Funding Section → Raising Hub'),
-                                          duration: Duration(seconds: 2),
-                                        ),
-                                      );
-                                    },
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withOpacity(0.08),
-                                                border: Border.all(color: Colors.white.withOpacity(0.12)),
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                              child: Text(
-                                                'Seeking: ${poc['seeking'] ?? 'Funding'}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withOpacity(0.08),
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                              child: Text(
-                                                (poc['stage'] ?? 'idea').toString().toUpperCase(),
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          poc['title'] ?? 'Untitled POC',
-                                          style: const TextStyle(
-                                            fontSize: 30,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                            letterSpacing: -0.5,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '@${poc['author_name'] ?? 'anonymous'}',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFFA1A1AA),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          poc['description'] ?? '',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Color(0xFFA1A1AA),
-                                          ),
-                                          maxLines: 4,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        if (tagsList.isNotEmpty) ...[
-                                          const SizedBox(height: 8),
-                                          Wrap(
-                                            spacing: 6,
-                                            children: tagsList.map((tag) => Text(
-                                              '#$tag',
-                                              style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 13, fontWeight: FontWeight.bold),
-                                            )).toList(),
-                                          ),
-                                        ],
-                                        const SizedBox(height: 48), // Bottom navigation buffer
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-
-                                // Actions (Star, Share)
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      onPressed: () => _handleUpvote(pocId, poc),
-                                      icon: Icon(
-                                        isStarred ? Icons.star : Icons.star_border,
-                                        color: isStarred ? Colors.amber : Colors.white,
-                                        size: 38,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${(poc['upvotes'] as int? ?? 0) + (isStarred ? 1 : 0)}',
-                                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
-                                    ),
-                                    const SizedBox(height: 24),
-                                    IconButton(
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('POC share link copied to clipboard!')),
-                                        );
-                                      },
-                                      icon: const Icon(Icons.share, color: Colors.white, size: 32),
-                                    ),
-                                    const Text('Share', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 13)),
-                                    const SizedBox(height: 56), // Bottom nav buffer
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                    return _InstaReelSlide(
+                      key: ValueKey('reel_${poc['id']}_$index'),
+                      poc: poc,
+                      isActive: _currentPage == index,
+                      isLiked: isLiked,
+                      likeCount: likes,
+                      onDoubleTapLike: () => _toggleLike(poc, currentUserId, onlyIfNotLiked: true),
+                      onLikeTap: () => _toggleLike(poc, currentUserId),
+                      onMemoTap: () => _showDealMemoSheet(poc),
+                      onShareTap: () {
+                        final url = (poc['demo_url'] ?? 'https://founderhq.app/reels/${poc['id']}').toString();
+                        Clipboard.setData(ClipboardData(text: url));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Reel link copied to clipboard')),
+                        );
+                      },
+                      onMoreTap: () => _showMoreOptionsSheet(poc, currentUserId),
+                    );
+                  },
+                ),
               );
             },
           ),
 
-          // Header Overlay Controls
+          // Instagram-style Top Bar Overlay ("Reels" + Create Camera button)
           Positioned(
-            top: MediaQuery.of(context).padding.top + 10,
-            left: MediaQuery.of(context).size.width < 800 ? 72 : 24,
-            right: 24,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
+            top: MediaQuery.of(context).padding.top + 8,
+            left: isMobile ? 64 : 20,
+            right: 16,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(Icons.rocket_launch, color: Colors.white, size: 16),
-                      SizedBox(width: 8),
-                      Text(
-                        'INCUBATOR FEED',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1),
-                      ),
-                    ],
+                Text(
+                  'Reels',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
                   ),
                 ),
-                ElevatedButton.icon(
+                IconButton(
                   onPressed: () => _showLaunchPocDialog(context),
-                  icon: const Icon(Icons.add, size: 16, color: Colors.black),
-                  label: const Text('Launch POC', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  icon: const Icon(Icons.photo_camera_outlined, color: Colors.white, size: 25),
+                  tooltip: 'Create Reel',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InstaReelSlide extends StatefulWidget {
+  final Map<String, dynamic> poc;
+  final bool isActive;
+  final bool isLiked;
+  final int likeCount;
+  final VoidCallback onDoubleTapLike;
+  final VoidCallback onLikeTap;
+  final VoidCallback onMemoTap;
+  final VoidCallback onShareTap;
+  final VoidCallback onMoreTap;
+
+  const _InstaReelSlide({
+    Key? key,
+    required this.poc,
+    required this.isActive,
+    required this.isLiked,
+    required this.likeCount,
+    required this.onDoubleTapLike,
+    required this.onLikeTap,
+    required this.onMemoTap,
+    required this.onShareTap,
+    required this.onMoreTap,
+  }) : super(key: key);
+
+  @override
+  State<_InstaReelSlide> createState() => _InstaReelSlideState();
+}
+
+class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProviderStateMixin {
+  bool _expandedCaption = false;
+  bool _muted = false;
+  bool _paused = false;
+  bool _showHeartBurst = false;
+  WebViewController? _videoController;
+
+  bool get _isVideoUrl {
+    final url = (widget.poc['demo_url'] ?? '').toString().toLowerCase();
+    return url.contains('.mp4') || url.contains('.webm') || url.contains('.mov') || url.contains('.m4v');
+  }
+
+  bool get _isImageUrl {
+    final url = (widget.poc['demo_url'] ?? '').toString().toLowerCase();
+    return url.contains('.jpg') ||
+        url.contains('.jpeg') ||
+        url.contains('.png') ||
+        url.contains('.webp') ||
+        url.contains('.gif');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isVideoUrl) {
+      _initVideoPlayer();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _InstaReelSlide oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_videoController != null && oldWidget.isActive != widget.isActive) {
+      _videoController!.runJavaScript(widget.isActive ? 'playVideo();' : 'pauseVideo();');
+    }
+  }
+
+  void _initVideoPlayer() {
+    final urlJson = jsonEncode((widget.poc['demo_url'] ?? '').toString());
+    final html = '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; }
+  </style>
+</head>
+<body>
+  <video id="vid" src=$urlJson autoplay loop muted playsinline preload="metadata"></video>
+  <script>
+    var v = document.getElementById('vid');
+    function playVideo() { if (v) v.play().catch(function(){}); }
+    function pauseVideo() { if (v) v.pause(); }
+    function setMuted(m) { if (v) v.muted = m; }
+  </script>
+</body>
+</html>
+''';
+    _videoController = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..loadHtmlString(html);
+  }
+
+  void _handleDoubleTap() {
+    widget.onDoubleTapLike();
+    setState(() => _showHeartBurst = true);
+    Future.delayed(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _showHeartBurst = false);
+    });
+  }
+
+  void _handleSingleTap() {
+    if (_videoController != null) {
+      setState(() => _muted = !_muted);
+      _videoController!.runJavaScript('setMuted(${_muted ? 'true' : 'false'});');
+    } else {
+      setState(() => _paused = !_paused);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final poc = widget.poc;
+    final title = (poc['title'] ?? 'Venture Reel').toString();
+    final desc = (poc['description'] ?? '').toString();
+    final author = (poc['author_name'] ?? 'founder').toString();
+    final stage = (poc['stage'] ?? 'mvp').toString().toUpperCase();
+    final seeking = (poc['seeking'] ?? 'investment').toString();
+    final demoUrl = (poc['demo_url'] ?? '').toString();
+    final tags = List<String>.from(poc['tags'] ?? []);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: _handleDoubleTap,
+      onTap: _handleSingleTap,
+      child: Container(
+        color: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Full-bleed Media Layer
+            if (_isVideoUrl && _videoController != null)
+              IgnorePointer(
+                child: WebViewWidget(controller: _videoController!),
+              )
+            else if (_isImageUrl && demoUrl.isNotEmpty)
+              Image.network(
+                demoUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _FallbackPitchBackdrop(title: title, demoUrl: demoUrl),
+              )
+            else
+              _FallbackPitchBackdrop(title: title, demoUrl: demoUrl),
+
+            // Top & Bottom Cinematic Scrims (Instagram Reels framing)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 120,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.black.withOpacity(0.65), Colors.transparent],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 310,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.65),
+                        Colors.black.withOpacity(0.95),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
-          // Next/Prev Chevron Navigation overlay
-          Positioned(
-            right: 24,
-            top: MediaQuery.of(context).size.height / 3,
-            child: Column(
-              children: [
-                IconButton(
-                  onPressed: () {
-                    if (_currentPage > 0) {
-                      _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeIn);
-                    }
-                  },
-                  icon: const Icon(Icons.keyboard_arrow_up, color: Colors.white70, size: 32),
+            // Center Mute / Heart Burst Feedback
+            if (_showHeartBurst)
+              const Center(
+                child: Icon(Icons.favorite, color: Colors.white, size: 88),
+              )
+            else if (_isVideoUrl && _muted)
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                  child: const Icon(Icons.volume_off, color: Colors.white, size: 28),
                 ),
-                const SizedBox(height: 12),
-                IconButton(
-                  onPressed: () {
-                    _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeIn);
-                  },
-                  icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white70, size: 32),
+              ),
+
+            // Bottom Overlay Chrome (Instagram Reels bottom-left + bottom-right rail)
+            Positioned(
+              left: 16,
+              right: 12,
+              bottom: 12,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        // Bottom-Left: Creator + Title/Caption + Audio-style Metadata Pill
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: Colors.white12,
+                                    child: Text(
+                                      author.isNotEmpty ? author[0].toUpperCase() : 'F',
+                                      style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Flexible(
+                                    child: Text(
+                                      author,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  GestureDetector(
+                                    onTap: widget.onMemoTap,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(7),
+                                        border: Border.all(color: Colors.white54, width: 1),
+                                      ),
+                                      child: Text(
+                                        'Deal Memo',
+                                        style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              GestureDetector(
+                                onTap: () => setState(() => _expandedCaption = !_expandedCaption),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      maxLines: _expandedCaption ? 3 : 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                                    ),
+                                    if (desc.isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        desc,
+                                        maxLines: _expandedCaption ? 6 : 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(color: Colors.white70, fontSize: 12.5, height: 1.35),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (tags.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  tags.take(4).map((t) => '#$t').join('  '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w500),
+                                ),
+                              ],
+                              const SizedBox(height: 10),
+                              // Audio / Stage Ticker Pill
+                              Row(
+                                children: [
+                                  const Icon(Icons.graphic_eq, color: Colors.white, size: 14),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '$stage · Seeking $seeking',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(color: Colors.white, fontSize: 11.5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        // Bottom-Right: Authentic Instagram Reels Vertical Action Stack
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _ReelActionButton(
+                              icon: widget.isLiked ? Icons.favorite : Icons.favorite_border,
+                              iconColor: widget.isLiked ? const Color(0xFFFF3040) : Colors.white,
+                              label: '${widget.likeCount}',
+                              onTap: widget.onLikeTap,
+                            ),
+                            const SizedBox(height: 18),
+                            _ReelActionButton(
+                              icon: Icons.mode_comment_outlined,
+                              label: 'Memo',
+                              onTap: widget.onMemoTap,
+                            ),
+                            const SizedBox(height: 18),
+                            _ReelActionButton(
+                              icon: Icons.send_outlined,
+                              label: 'Share',
+                              onTap: widget.onShareTap,
+                            ),
+                            const SizedBox(height: 16),
+                            IconButton(
+                              onPressed: widget.onMoreTap,
+                              icon: const Icon(Icons.more_horiz, color: Colors.white, size: 24),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                            ),
+                            if (demoUrl.isNotEmpty && !_isVideoUrl && !_isImageUrl) ...[
+                              const SizedBox(height: 8),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => PocWebViewView(url: demoUrl, title: title)),
+                                  );
+                                },
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: Colors.white, width: 1.5),
+                                    color: AppTheme.darkSurface,
+                                  ),
+                                  child: const Icon(Icons.open_in_new, color: Colors.white, size: 14),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Instagram-style hairline bottom playback indicator
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(1),
+                      child: LinearProgressIndicator(
+                        value: widget.isActive ? 1.0 : 0.0,
+                        minHeight: 1.5,
+                        color: Colors.white54,
+                        backgroundColor: Colors.white12,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReelActionButton extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ReelActionButton({
+    required this.icon,
+    this.iconColor = Colors.white,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: iconColor, size: 28),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FallbackPitchBackdrop extends StatelessWidget {
+  final String title;
+  final String demoUrl;
+
+  const _FallbackPitchBackdrop({required this.title, required this.demoUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF141418), Color(0xFF000000)],
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.06),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Icon(
+              demoUrl.isNotEmpty ? Icons.play_arrow_rounded : Icons.layers_outlined,
+              color: Colors.white,
+              size: 34,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
+          ),
+          if (demoUrl.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => PocWebViewView(url: demoUrl, title: title)),
+                );
+              },
+              icon: const Icon(Icons.open_in_new, size: 15, color: Colors.black),
+              label: Text('LAUNCH DEMO', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              ),
+            ),
+          ],
         ],
       ),
     );

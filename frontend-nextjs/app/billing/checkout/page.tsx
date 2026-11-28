@@ -6,7 +6,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { apiFetch } from "@/lib/api";
 import {
     Check, X, Shield, ArrowLeft, RefreshCw,
-    FileText, QrCode, Copy, CheckCircle2, FlaskConical,
+    FileText, QrCode, Copy, CheckCircle2,
     CreditCard, Smartphone, Building, Tag, Clock,
     ChevronRight, Zap, ExternalLink, Lock
 } from "lucide-react";
@@ -48,7 +48,7 @@ const PLANS: Plan[] = [
     {
         id: "pro",
         name: "Founder Pro",
-        monthlyPrice: 999,
+        monthlyPrice: 1,
         annualPrice: 9590, // ~20% savings (₹799/mo)
         tier: "02",
         description: "Active fundraising, pitch room access, and stakeholder relationship management.",
@@ -136,8 +136,18 @@ function CheckoutContent() {
     const [processing, setProcessing]         = useState<string | false>(false);
     const [loading, setLoading]               = useState(true);
 
-    // UPI QR & Dynamic Status
-    const [dynamicSessionId]                  = useState(() => "FHQ-" + Math.random().toString(36).substring(2, 8).toUpperCase());
+    // UPI QR & Session State
+    const [qrSession, setQrSession] = useState<{
+        session_id: string;
+        qr_id?: string | null;
+        qr_image_url?: string | null;
+        qr_mode: string;
+        gateway_mode: string;
+        merchant_upi_vpa: string;
+    } | null>(null);
+    const [utrInput, setUtrInput]             = useState("");
+    const [submittingUtr, setSubmittingUtr]   = useState(false);
+    const [utrSubmitted, setUtrSubmitted]     = useState(false);
     const [copiedVpa, setCopiedVpa]           = useState(false);
     const [autoDetected, setAutoDetected]     = useState(false);
     const [qrExpiresIn, setQrExpiresIn]       = useState(600); // 10 minutes countdown
@@ -150,6 +160,31 @@ function CheckoutContent() {
         setLoading(false);
     }, [router]);
 
+    // Initialize tracked UPI QR session via backend (Razorpay QR API or tracked UTR)
+    useEffect(() => {
+        if (loading || paymentMethod !== "upi_qr") return;
+        let cancelled = false;
+        const initQr = async () => {
+            try {
+                const res = await apiFetch("/billing/create-upi-qr", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        plan: plan.id,
+                        billing_cycle: billingCycle,
+                        coupon_code: appliedCoupon?.code || null,
+                    }),
+                });
+                if (!cancelled) {
+                    setQrSession(res);
+                    setQrExpiresIn(600);
+                    setUtrSubmitted(false);
+                }
+            } catch {}
+        };
+        initQr();
+        return () => { cancelled = true; };
+    }, [loading, paymentMethod, plan.id, billingCycle, appliedCoupon?.code]);
+
     // Live countdown timer for dynamic payment window
     useEffect(() => {
         const timer = setInterval(() => {
@@ -158,31 +193,23 @@ function CheckoutContent() {
         return () => clearInterval(timer);
     }, []);
 
-    // 100% Automated Gateway Verification Listener (Zero manual button pressing)
+    // Automated Gateway Verification Listener
+    const activeTrackingId = qrSession?.qr_id || qrSession?.session_id;
     useEffect(() => {
-        if (autoDetected) return;
+        if (autoDetected || !activeTrackingId) return;
         const interval = setInterval(async () => {
             try {
-                // Check order status
-                const orderCheck = await apiFetch(`/billing/check-order-status/${dynamicSessionId}`).catch(() => null);
+                const orderCheck = await apiFetch(`/billing/check-order-status/${activeTrackingId}`).catch(() => null);
                 if (orderCheck && orderCheck.is_paid) {
                     setAutoDetected(true);
                     toast("success", "Payment Confirmed by Payment Gateway", "Your plan is active! Redirecting…");
                     setTimeout(() => router.push("/billing"), 1200);
                     return;
                 }
-
-                // Check general subscription status
-                const sub = await apiFetch("/billing/subscription").catch(() => null);
-                if (sub && sub.status === "active" && sub.plan === plan.id) {
-                    setAutoDetected(true);
-                    toast("success", "Payment Confirmed by Payment Gateway", "Your plan is active! Redirecting…");
-                    setTimeout(() => router.push("/billing"), 1200);
-                }
             } catch {}
-        }, 2000);
+        }, 2500);
         return () => clearInterval(interval);
-    }, [autoDetected, dynamicSessionId, plan.id, router]);
+    }, [autoDetected, activeTrackingId, router]);
 
     // Dynamic price calculation
     const basePrice = billingCycle === "monthly" ? plan.monthlyPrice : plan.annualPrice;
@@ -190,9 +217,37 @@ function CheckoutContent() {
     const discountAmount = Math.round(basePrice * discountFactor);
     const finalPrice = Math.max(0, basePrice - discountAmount);
 
-    const upiVpa = "founderhq@upi";
+    const dynamicSessionId = qrSession?.session_id || "FHQ-INIT";
+    const upiVpa = qrSession?.merchant_upi_vpa || "gouravbirwaz@oksbi";
     const qrData = `upi://pay?pa=${upiVpa}&pn=FounderHQ%20Technologies&am=${finalPrice}&cu=INR&tr=${dynamicSessionId}`;
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+    const qrCodeUrl = qrSession?.qr_image_url || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+
+    const handleSubmitUtr = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (utrInput.trim().length < 6) {
+            toast("error", "Invalid Reference", "Enter a valid 6+ character UPI UTR / Reference ID.");
+            return;
+        }
+        setSubmittingUtr(true);
+        try {
+            await apiFetch("/billing/submit-upi-utr", {
+                method: "POST",
+                body: JSON.stringify({
+                    plan: plan.id,
+                    session_id: dynamicSessionId,
+                    utr_reference: utrInput.trim(),
+                    amount: finalPrice,
+                    billing_cycle: billingCycle,
+                }),
+            });
+            setUtrSubmitted(true);
+            toast("success", "UTR Recorded", "Payment reference submitted for verification.");
+        } catch (err: any) {
+            toast("error", "Submission Failed", err.message || "Could not submit UTR.");
+        } finally {
+            setSubmittingUtr(false);
+        }
+    };
 
     const formatTimer = (secs: number) => {
         const m = Math.floor(secs / 60);
@@ -223,13 +278,16 @@ function CheckoutContent() {
         try {
             const session = await apiFetch("/billing/create-subscription", {
                 method: "POST",
-                body: JSON.stringify({ plan: plan.id }),
+                body: JSON.stringify({
+                    plan: plan.id,
+                    billing_cycle: billingCycle,
+                    coupon_code: appliedCoupon?.code || null,
+                }),
             });
 
-            // If the server is in simulation mode (no live Razorpay API keys configured)
-            if (!session.key || session.simulated) {
-                // Instantly activate using simulation mode with clear toast
-                await handleSimulatedActivation("Razorpay test gateway simulated");
+            if (!session.key) {
+                toast("error", "Gateway Unavailable", "Payment gateway credentials are not configured.");
+                setProcessing(false);
                 return;
             }
 
@@ -245,7 +303,7 @@ function CheckoutContent() {
                 name: "FounderHQ Technologies",
                 description: `${plan.name} — ${billingCycle === "annual" ? "Annual" : "Monthly"} Billing`,
                 order_id: session.order_id,
-                amount: finalPrice * 100,
+                amount: Math.round((session.amount ?? finalPrice) * 100),
                 currency: "INR",
                 prefill: {
                     name: user?.name || "",
@@ -262,6 +320,8 @@ function CheckoutContent() {
                                 subscription_id: targetSubId,
                                 payment_id: response.razorpay_payment_id || targetSubId,
                                 signature: sig,
+                                plan: plan.id,
+                                billing_cycle: billingCycle,
                             }),
                         });
                         toast("success", "Payment Verified", "Subscription activated successfully.");
@@ -285,28 +345,6 @@ function CheckoutContent() {
             rzp.open();
         } catch (err: any) {
             toast("error", "Gateway Error", err.message || "Failed to launch gateway.");
-            setProcessing(false);
-        }
-    };
-
-    // Simulated sandbox activation (developer bypass for testing webhook callbacks)
-    const handleSimulatedActivation = async (note = "Test activation") => {
-        setProcessing("sim");
-        try {
-            await apiFetch("/billing/activate-upi-subscription", {
-                method: "POST",
-                body: JSON.stringify({
-                    plan: plan.id,
-                    reference_id: "SIM_" + dynamicSessionId,
-                    amount: finalPrice,
-                }),
-            });
-            toast("success", "Gateway Webhook Simulated", `${plan.name} verified automatically via ${note}.`);
-            setAutoDetected(true);
-            setTimeout(() => router.push("/billing"), 1200);
-        } catch (err: any) {
-            toast("error", "Activation Error", err.message);
-        } finally {
             setProcessing(false);
         }
     };
@@ -548,7 +586,7 @@ function CheckoutContent() {
                             </div>
                         )}
 
-                        {/* Rail 2: Dynamic Smart UPI QR (Scan & Pay with Live Auto-Detection) */}
+                        {/* Rail 2: Dynamic Smart UPI QR */}
                         {paymentMethod === "upi_qr" && (
                             <div style={{ border: borderLine, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 16 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
@@ -594,28 +632,64 @@ function CheckoutContent() {
                                             </button>
                                         </div>
 
-                                        {/* Auto-detection telemetry heartbeat */}
+                                        {/* Auto-detection telemetry & UTR confirmation */}
                                         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, background: T.card }}>
                                             {autoDetected ? (
                                                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.up, fontWeight: 600 }}>
                                                     <CheckCircle2 size={13} /> Payment detected! Activating your account…
                                                 </div>
-                                            ) : (
+                                            ) : qrSession?.qr_mode === "razorpay_qr" ? (
                                                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
-                                                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: T.gold, display: "inline-block", animation: "pulse 1.5s infinite" }} />
-                                                    Listening on network for UPI webhook push…
+                                                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: T.up, display: "inline-block", animation: "pulse 1.5s infinite" }} />
+                                                    Razorpay QR active ({qrSession.gateway_mode}) — auto-detecting payment…
+                                                </div>
+                                            ) : (
+                                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.goldDim }}>
+                                                    Direct VPA transfer — submit your UTR below after paying.
                                                 </div>
                                             )}
                                         </div>
+
+                                        {qrSession?.qr_mode !== "razorpay_qr" && (
+                                            utrSubmitted ? (
+                                                <div style={{ padding: "10px 12px", border: `1px solid ${T.up}`, background: T.upBg, fontFamily: T.mono, fontSize: 10, color: T.up }}>
+                                                    UTR reference recorded. Verification pending.
+                                                </div>
+                                            ) : (
+                                                <form onSubmit={handleSubmitUtr} style={{ display: "flex", gap: 8 }}>
+                                                    <input
+                                                        type="text"
+                                                        value={utrInput}
+                                                        onChange={(e) => setUtrInput(e.target.value)}
+                                                        placeholder="Enter 12-digit UPI UTR / Ref ID"
+                                                        style={{ flex: 1, padding: "9px 12px", background: T.card, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none" }}
+                                                    />
+                                                    <button
+                                                        type="submit"
+                                                        disabled={submittingUtr}
+                                                        style={{ padding: "9px 14px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                                    >
+                                                        {submittingUtr ? "Saving…" : "Submit UTR"}
+                                                    </button>
+                                                </form>
+                                            )
+                                        )}
                                     </div>
                                 </div>
 
-                                {/* Automated Settlement Notice - No manual buttons needed */}
-                                <div style={{ borderTop: borderLine, paddingTop: 14, display: "flex", alignItems: "center", gap: 10 }}>
-                                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: T.up, display: "inline-block", animation: "pulse 1.5s infinite", flexShrink: 0 }} />
+                                <div style={{ borderTop: borderLine, paddingTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
                                     <p style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted, margin: 0, lineHeight: 1.5 }}>
-                                        <strong>Automated Gateway Verification:</strong> Complete payment on your UPI app. The payment gateway will automatically verify your transaction and redirect you. No button press or UTR entry required.
+                                        {qrSession?.qr_mode === "razorpay_qr"
+                                            ? "Razorpay QR automatically reconciles captured UPI payments."
+                                            : "Prefer instant auto-activation? Use Razorpay Checkout's built-in UPI QR."}
                                     </p>
+                                    <button
+                                        type="button"
+                                        onClick={handleRazorpayGateway}
+                                        style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                    >
+                                        Open Razorpay Modal
+                                    </button>
                                 </div>
                             </div>
                         )}
@@ -869,24 +943,9 @@ function CheckoutContent() {
                                 <Shield size={11} />
                                 <span>Razorpay Verified · PCI-DSS Compliant</span>
                             </div>
-
-                            {/* Dev Sandbox Instant Activation */}
-                            <button
-                                onClick={() => handleSimulatedActivation("Sandbox developer trigger")}
-                                disabled={!!processing}
-                                title="Instantly activate subscription in sandbox evaluation mode"
-                                style={{
-                                    display: "flex", alignItems: "center", gap: 4,
-                                    fontFamily: T.mono, fontSize: 8, color: T.textDim,
-                                    background: "transparent", border: "none", cursor: "pointer",
-                                    letterSpacing: "0.08em", textTransform: "uppercase",
-                                }}
-                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = T.goldDim; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = T.textDim; }}
-                            >
-                                <FlaskConical size={10} />
-                                Sandbox Bypass
-                            </button>
+                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                                256-Bit Encrypted Checkout
+                            </span>
                         </div>
                     </div>
 

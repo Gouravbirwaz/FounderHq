@@ -32,9 +32,11 @@ import {
     LayoutGrid,
     List,
     Loader2,
-    Sparkles
+    Sparkles,
+    BarChart3
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { DocSendDrawer } from "@/components/vault/DocSendDrawer";
 
 // ─── Design Tokens (Matches prospects/page.tsx & market/page.tsx) ────────────
 const T = {
@@ -145,6 +147,7 @@ export default function VaultPage() {
     const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
     const [deleteConfirmDoc, setDeleteConfirmDoc] = useState<VaultDocument | null>(null);
+    const [selectedDocForDocSend, setSelectedDocForDocSend] = useState<VaultDocument | null>(null);
 
     // Upload state
     const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -786,6 +789,17 @@ export default function VaultPage() {
                                                     <Eye size={10} /> View
                                                 </button>
                                                 <button
+                                                    onClick={() => setSelectedDocForDocSend(doc)}
+                                                    style={{
+                                                        padding: "4px 8px", background: "rgba(245, 197, 99, 0.08)", border: `1px solid ${T.goldBorder}`,
+                                                        color: T.gold, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
+                                                        display: "inline-flex", alignItems: "center", gap: 4
+                                                    }}
+                                                    title="DocSend 2.0 Slide Analytics & Watermarking"
+                                                >
+                                                    <BarChart3 size={10} /> Analytics
+                                                </button>
+                                                <button
                                                     onClick={() => handleDownload(doc)}
                                                     style={{
                                                         padding: "4px 8px", background: "transparent", border: borderLine,
@@ -913,6 +927,17 @@ export default function VaultPage() {
                                             title="View"
                                         >
                                             <Eye size={10} /> View
+                                        </button>
+                                        <button
+                                            onClick={() => setSelectedDocForDocSend(doc)}
+                                            style={{
+                                                padding: "4px 8px", background: "rgba(245, 197, 99, 0.08)", border: `1px solid ${T.goldBorder}`,
+                                                color: T.gold, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
+                                                display: "flex", alignItems: "center", gap: 4
+                                            }}
+                                            title="DocSend Slide Analytics"
+                                        >
+                                            <BarChart3 size={10} />
                                         </button>
                                         <button
                                             onClick={() => handleDownload(doc)}
@@ -1575,6 +1600,14 @@ export default function VaultPage() {
                     </div>
                 )}
             </div>
+
+            {/* ── DocSend 2.0 Slide Analytics Drawer ── */}
+            <DocSendDrawer
+                isOpen={!!selectedDocForDocSend}
+                onClose={() => setSelectedDocForDocSend(null)}
+                documentId={selectedDocForDocSend?.id || ""}
+                documentTitle={selectedDocForDocSend?.title || "Pitch Document"}
+            />
         </DashboardLayout>
     );
 }

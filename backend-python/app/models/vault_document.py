@@ -46,3 +46,28 @@ class VaultAuditLog(Document):
 
     class Settings:
         name = "vault_audit_logs"
+
+
+class DocSendSession(Document):
+    """
+    DocSend 2.0 analytics record: tracks individual viewer engagement,
+    slide-by-slide duration heatmap, completion rate, and anti-leak watermark state.
+    """
+    doc_id: str
+    owner_id: str
+    viewer_email: str
+    viewer_firm: Optional[str] = None
+    viewer_ip: Optional[str] = None
+    total_seconds: int = 0
+    slides_viewed: int = 0
+    total_slides: int = 10
+    completion_percent: float = 0.0
+    slide_durations: Dict[str, int] = {}  # e.g. {"slide_1": 12, "slide_2": 35}
+    watermark_enabled: bool = True
+    watermark_label: Optional[str] = None
+    access_revoked: bool = False
+    started_at: datetime = Field(default_factory=datetime.utcnow)
+    last_ping_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "docsend_sessions"

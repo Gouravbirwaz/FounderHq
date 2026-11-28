@@ -875,11 +875,10 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                             return;
                           }
 
-                          // Auto calculate tranches/milestones
                           final tranches = [
-                            {'name': 'Milestone 1: Launch MVP', 'target_amount': goal * 0.4},
-                            {'name': 'Milestone 2: Traction', 'target_amount': goal * 0.3},
-                            {'name': 'Milestone 3: Scaling', 'target_amount': goal * 0.3},
+                            {'label': 'Milestone 1: Initial Close & Statutory Filing', 'pct': 40},
+                            {'label': 'Milestone 2: Product & Commercialization', 'pct': 35},
+                            {'label': 'Milestone 3: Scale Target Audit', 'pct': 25},
                           ];
 
                           final useOfFunds = [
@@ -890,17 +889,39 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                             {'label': 'reserve', 'pct': 10},
                           ];
 
-                          final docs = [
-                            {'name': 'Certificate of Incorporation', 'file_url': 'https://mock-storage.supabase.co/inc.pdf', 'category': 'incorporation'},
-                            {'name': 'Cap Table', 'file_url': 'https://mock-storage.supabase.co/cap.pdf', 'category': 'cap_table'},
-                            {'name': 'Financial Audit Ledger', 'file_url': 'https://mock-storage.supabase.co/financials.pdf', 'category': 'financials'},
-                          ];
+                          final List<Map<String, dynamic>> docs = [];
+                          final rawAddDocs = (app['additional_documents'] as List<dynamic>?) ?? [];
+                          for (final d in rawAddDocs) {
+                            if (d is Map && d['url'] != null && !d['url'].toString().contains('mock-storage')) {
+                              docs.add({
+                                'name': d['name'] ?? 'Compliance Document',
+                                'file_url': d['url'],
+                                'category': d['category'] ?? 'diligence',
+                              });
+                            }
+                          }
+                          final pitchUrl = app['pitch_deck_url']?.toString() ?? '';
+                          if (pitchUrl.isNotEmpty && !pitchUrl.contains('mock-storage')) {
+                            docs.add({'name': 'Pitch Deck', 'file_url': pitchUrl, 'category': 'diligence'});
+                          }
+
+                          if (docs.length < 3) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please launch from Funding Terminal (+ Launch) to upload 3 S3 compliance documents.')),
+                            );
+                            return;
+                          }
 
                           Navigator.pop(context); // Close bottom sheet
                           
                           final success = await ref.read(campaignActionProvider.notifier).createCampaign(
+                            companyName: app['company_name']?.toString(),
                             title: title,
                             description: desc,
+                            sector: app['sector']?.toString() ?? 'Technology',
+                            valuation: valuation,
+                            minInvestment: minTicket,
+                            maxInvestment: maxTicket,
                             fundingGoal: goal,
                             minThresholdPct: 70.0,
                             equityOffered: equity,

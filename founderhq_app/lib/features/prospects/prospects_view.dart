@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../shared/bento_card.dart';
 import '../../shared/glass_card.dart';
+import 'prospect_detail_view.dart';
 
 class ProspectsView extends ConsumerStatefulWidget {
   const ProspectsView({Key? key}) : super(key: key);
@@ -365,7 +366,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
 
   Color _getScoreColor(int score) {
     if (score >= 80) return AppTheme.successGreen;
-    if (score >= 70) return AppTheme.techBlue;
+    if (score >= 70) return Colors.white70;
     return Colors.redAccent;
   }
 
@@ -404,11 +405,15 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: Text(
-          'Prospect Discovery',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 22),
-        ),
         automaticallyImplyLeading: false,
+        leadingWidth: MediaQuery.of(context).size.width < 800 ? 56 : 0,
+        leading: MediaQuery.of(context).size.width < 800 ? const SizedBox.shrink() : null,
+        titleSpacing: MediaQuery.of(context).size.width < 800 ? 4 : 20,
+        centerTitle: false,
+        title: Text(
+          'Prospects',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 21),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
@@ -630,244 +635,261 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
 
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
-                                  child: GlassCard(
-                                    padding: 16,
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        // Header profile
-                                        Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Row(
-                                                    children: [
-                                                      Icon(
-                                                        isPeople ? Icons.person : Icons.business, 
-                                                        color: isPeople ? AppTheme.techBlue : AppTheme.accentPurple, 
-                                                        size: 16
-                                                      ),
-                                                      const SizedBox(width: 6),
-                                                      Expanded(
-                                                        child: Text(
-                                                          p['name'] ?? '',
-                                                          style: GoogleFonts.outfit(
-                                                            color: Colors.white,
-                                                            fontWeight: FontWeight.bold,
-                                                            fontSize: 16,
-                                                          ),
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 8),
-                                                      Container(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.white.withOpacity(0.06),
-                                                          borderRadius: BorderRadius.circular(4),
-                                                        ),
-                                                        child: Text(
-                                                          p['industry'] ?? '',
-                                                          style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.bold),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 6),
-                                                  Text(
-                                                    p['description'] ?? '',
-                                                    style: GoogleFonts.inter(color: Colors.white60, fontSize: 11),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            
-                                            // Circular lead score representation
-                                            Container(
-                                              width: 44,
-                                              height: 44,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                border: Border.all(color: scoreColor, width: 2),
-                                                color: scoreColor.withOpacity(0.05),
-                                              ),
-                                              child: Center(
-                                                child: Text(
-                                                  '$leadScore%',
-                                                  style: GoogleFonts.outfit(
-                                                    color: Colors.white,
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        
-                                        // Metadata Row
-                                        SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          child: Row(
-                                            children: [
-                                              const Icon(Icons.location_on, color: Colors.cyan, size: 12),
-                                              const SizedBox(width: 4),
-                                              Text(p['location'] ?? '', style: const TextStyle(color: Colors.white30, fontSize: 10)),
-                                              const SizedBox(width: 12),
-                                              const Icon(Icons.people, color: Colors.green, size: 12),
-                                              const SizedBox(width: 4),
-                                              Text('${p['size']} members', style: const TextStyle(color: Colors.white30, fontSize: 10)),
-                                              const SizedBox(width: 12),
-                                              const Icon(Icons.monetization_on, color: Colors.orange, size: 12),
-                                              const SizedBox(width: 4),
-                                              Text(p['funding_stage'] ?? '', style: const TextStyle(color: Colors.white30, fontSize: 10)),
-                                            ],
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => ProspectDetailView(
+                                            prospect: Map<String, dynamic>.from(p as Map),
+                                            initialQuery: _searchController.text.trim(),
                                           ),
                                         ),
-                                        
-                                        // Needs tags
-                                        if (p['needs'] != null) ...[
-                                          const SizedBox(height: 8),
-                                          Wrap(
-                                            spacing: 6,
-                                            runSpacing: 4,
-                                            children: (p['needs'] as List).map((n) {
-                                              return Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white.withOpacity(0.03),
-                                                  borderRadius: BorderRadius.circular(20),
-                                                  border: Border.all(color: Colors.white.withOpacity(0.06)),
-                                                ),
-                                                child: Text(
-                                                  n,
-                                                  style: const TextStyle(color: Colors.white30, fontSize: 8, fontWeight: FontWeight.bold),
-                                                ),
-                                              );
-                                            }).toList(),
-                                          ),
-                                        ],
-                                        
-                                        // AI Insight
-                                        const SizedBox(height: 12),
-                                        Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: Colors.purple.withOpacity(0.04),
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(color: Colors.purple.withOpacity(0.1)),
-                                          ),
-                                          child: Row(
+                                      );
+                                    },
+                                    child: GlassCard(
+                                      padding: 16,
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          // Header profile
+                                          Row(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              const Icon(Icons.auto_awesome, color: Colors.purpleAccent, size: 14),
-                                              const SizedBox(width: 8),
                                               Expanded(
-                                                child: Text(
-                                                  'AI Insight: ${p['ai_insight']}',
-                                                  style: GoogleFonts.inter(color: Colors.white70, fontSize: 11, height: 1.4),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        
-                                        // Collapsible contacts trigger
-                                        const SizedBox(height: 10),
-                                        InkWell(
-                                          onTap: () => _toggleExpand(p['id'].toString()),
-                                          child: Container(
-                                            width: double.infinity,
-                                            padding: const EdgeInsets.symmetric(vertical: 8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withOpacity(0.02),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: Row(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                  isExpanded ? 'Hide Decision Makers' : 'Reveal Decision Makers & Public Contacts',
-                                                  style: GoogleFonts.inter(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold),
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Icon(
-                                                  isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                                                  color: Colors.white70,
-                                                  size: 14,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        
-                                        // Expanded contacts
-                                        if (isExpanded) ...[
-                                          const SizedBox(height: 12),
-                                          const Divider(color: Colors.white10),
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              const Text('Public Email:', style: TextStyle(color: Colors.white38, fontSize: 10)),
-                                              Text(
-                                                p['contact_email'] ?? '',
-                                                style: GoogleFonts.inter(color: AppTheme.techBlue, fontSize: 11, fontWeight: FontWeight.bold),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            'DECISION MAKERS',
-                                            style: GoogleFonts.inter(color: Colors.grey, fontSize: 8, fontWeight: FontWeight.bold, letterSpacing: 0.8),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Column(
-                                            children: (p['decision_makers'] as List).map((dm) {
-                                              return Container(
-                                                margin: const EdgeInsets.only(bottom: 6),
-                                                padding: const EdgeInsets.all(10),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black.withOpacity(0.3),
-                                                  borderRadius: BorderRadius.circular(10),
-                                                  border: Border.all(color: Colors.white.withOpacity(0.04)),
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
                                                   children: [
-                                                    Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(dm['name'] ?? '', style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                                                        const SizedBox(height: 2),
-                                                        Text(dm['role'] ?? '', style: GoogleFonts.inter(color: Colors.white38, fontSize: 9)),
-                                                      ],
-                                                    ),
                                                     Row(
                                                       children: [
-                                                        IconButton(
-                                                          icon: const Icon(Icons.email, color: Colors.white30, size: 16),
-                                                          onPressed: () {}, // Simulated action
+                                                        Icon(
+                                                          isPeople ? Icons.person : Icons.business,
+                                                          color: Colors.white,
+                                                          size: 16,
                                                         ),
-                                                        IconButton(
-                                                          icon: const Icon(Icons.link, color: Colors.white30, size: 16),
-                                                          onPressed: () {}, // Simulated action
+                                                        const SizedBox(width: 6),
+                                                        Expanded(
+                                                          child: Text(
+                                                            p['name'] ?? '',
+                                                            style: GoogleFonts.outfit(
+                                                              color: Colors.white,
+                                                              fontWeight: FontWeight.bold,
+                                                              fontSize: 16,
+                                                            ),
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                          decoration: BoxDecoration(
+                                                            color: Colors.white.withOpacity(0.06),
+                                                            borderRadius: BorderRadius.circular(4),
+                                                          ),
+                                                          child: Text(
+                                                            p['industry'] ?? '',
+                                                            style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.bold),
+                                                          ),
                                                         ),
                                                       ],
+                                                    ),
+                                                    const SizedBox(height: 6),
+                                                    Text(
+                                                      p['description'] ?? '',
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: GoogleFonts.inter(color: Colors.white60, fontSize: 11),
                                                     ),
                                                   ],
                                                 ),
-                                              );
-                                            }).toList(),
+                                              ),
+                                              const SizedBox(width: 12),
+
+                                              // Circular lead score representation
+                                              Container(
+                                                width: 44,
+                                                height: 44,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(color: scoreColor, width: 2),
+                                                  color: scoreColor.withOpacity(0.05),
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    '$leadScore%',
+                                                    style: GoogleFonts.outfit(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
+                                          const SizedBox(height: 12),
+
+                                          // Metadata Row
+                                          SingleChildScrollView(
+                                            scrollDirection: Axis.horizontal,
+                                            child: Row(
+                                              children: [
+                                                const Icon(Icons.location_on, color: Colors.white54, size: 12),
+                                                const SizedBox(width: 4),
+                                                Text(p['location'] ?? '', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                                const SizedBox(width: 12),
+                                                const Icon(Icons.people, color: Colors.white54, size: 12),
+                                                const SizedBox(width: 4),
+                                                Text('${p['size']} members', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                                const SizedBox(width: 12),
+                                                const Icon(Icons.monetization_on, color: Colors.white54, size: 12),
+                                                const SizedBox(width: 4),
+                                                Text(p['funding_stage'] ?? '', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                              ],
+                                            ),
+                                          ),
+
+                                          // Needs tags
+                                          if (p['needs'] != null) ...[
+                                            const SizedBox(height: 8),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 4,
+                                              children: (p['needs'] as List).map((n) {
+                                                return Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white.withOpacity(0.03),
+                                                    borderRadius: BorderRadius.circular(20),
+                                                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                                                  ),
+                                                  child: Text(
+                                                    n.toString(),
+                                                    style: const TextStyle(color: Colors.white54, fontSize: 8.5, fontWeight: FontWeight.bold),
+                                                  ),
+                                                );
+                                              }).toList(),
+                                            ),
+                                          ],
+
+                                          const SizedBox(height: 12),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: InkWell(
+                                                  onTap: () => _toggleExpand(p['id'].toString()),
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(vertical: 9),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white.withOpacity(0.04),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      children: [
+                                                        Text(
+                                                          isExpanded ? 'HIDE CONTACTS' : 'CONTACTS',
+                                                          style: GoogleFonts.jetBrainsMono(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                                        ),
+                                                        const SizedBox(width: 4),
+                                                        Icon(
+                                                          isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                                                          color: Colors.white70,
+                                                          size: 14,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(vertical: 9),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white,
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    'FULL DETAILS ›',
+                                                    style: GoogleFonts.jetBrainsMono(color: Colors.black, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+
+                                          // Expanded contacts
+                                          if (isExpanded) ...[
+                                            const SizedBox(height: 12),
+                                            const Divider(color: Colors.white10),
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                const Text('Public Email:', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    p['contact_email'] ?? '',
+                                                    textAlign: TextAlign.right,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Text(
+                                              'DECISION MAKERS',
+                                              style: GoogleFonts.jetBrainsMono(color: Colors.white54, fontSize: 8.5, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Column(
+                                              children: ((p['decision_makers'] as List?) ?? []).map((dm) {
+                                                return Container(
+                                                  margin: const EdgeInsets.only(bottom: 6),
+                                                  padding: const EdgeInsets.all(10),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.black.withOpacity(0.3),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    border: Border.all(color: Colors.white.withOpacity(0.06)),
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Text(
+                                                              dm['name'] ?? '',
+                                                              maxLines: 1,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                                                            ),
+                                                            const SizedBox(height: 2),
+                                                            Text(
+                                                              dm['role'] ?? '',
+                                                              maxLines: 1,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: GoogleFonts.inter(color: Colors.white54, fontSize: 9.5),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      const Icon(Icons.chevron_right, color: Colors.white54, size: 16),
+                                                    ],
+                                                  ),
+                                                );
+                                              }).toList(),
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 );

@@ -76,6 +76,10 @@ interface ArticleDetail {
     sentiment_label: string;
     published_at: string;
     ai_note: string;
+    signal_category?: string;
+    impact_reason?: string;
+    founder_takeaway?: string;
+    matched_tags?: string[];
 }
 interface ParsedItem  { title: string; body: string; }
 interface ParsedAiNote {
@@ -122,14 +126,18 @@ export default function NewsDetailPage() {
     }, [id]);
 
     // ── handlers ─────────────────────────────────────────────────────────────
-    const handleSubscribe = async () => {
+    const handleSubscribe = () => {
+        router.push("/billing");
+    };
+
+    const handleDiscuss = async () => {
+        if (!article) return;
         setSubscribing(true);
         try {
-            await apiFetch("/auth/subscribe", { method: "POST" });
-            await refreshUser();
-            toast("success", "Pro Activated", "Welcome to FounderHQ Pro.");
+            await apiFetch(`/market/news/${id}/discuss`, { method: "POST" });
+            toast("success", "Posted to Community", "Shared signal to FounderHQ Community Feed.");
         } catch (e: any) {
-            toast("error", "Subscription Failed", e.message ?? "Please try again.");
+            toast("error", "Share Failed", e.message ?? "Could not share to community.");
         } finally {
             setSubscribing(false);
         }
@@ -543,14 +551,34 @@ export default function NewsDetailPage() {
                                     </p>
                                 </div>
 
-                                {/* Related workspaces */}
+                                {/* Instant Takeaway + Workspaces */}
+                                {article.impact_reason && (
+                                    <div style={{ border: `1px solid ${T.goldBorder}`, padding: 18, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 8 }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+                                            Why It Matters · {article.signal_category || "Intel"}
+                                        </span>
+                                        <p style={{ fontSize: 12, fontWeight: 600, color: T.text, margin: 0 }}>{article.impact_reason}</p>
+                                        {article.founder_takeaway && (
+                                            <p style={{ fontSize: 11, color: T.textMuted, margin: 0, lineHeight: 1.5 }}>{article.founder_takeaway}</p>
+                                        )}
+                                    </div>
+                                )}
+
                                 <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
-                                    <SectionLabel>Related Workspaces</SectionLabel>
+                                    <SectionLabel>Platform Actions</SectionLabel>
+                                    <button
+                                        onClick={handleDiscuss}
+                                        disabled={subscribing}
+                                        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 16px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
+                                    >
+                                        {subscribing ? "Sharing…" : "Discuss in Community"}
+                                    </button>
                                     <div style={{ display: "flex", flexDirection: "column" }}>
                                         {[
-                                            { label: "Ecosystem Live Feed",      href: "/news" },
-                                            { label: "Market Signals & Indices", href: "/market" },
-                                            { label: "Fundraising Deal Rooms",   href: "/funding" },
+                                            { label: "Run R&D Moat Audit", href: "/advanced" },
+                                            { label: "Explore Matching Prospects", href: "/prospects" },
+                                            { label: "Fundraising Deal Rooms", href: "/funding" },
+                                            { label: "Back to Intel Feed", href: "/news" },
                                         ].map(({ label, href }, i, arr) => (
                                             <button
                                                 key={href}

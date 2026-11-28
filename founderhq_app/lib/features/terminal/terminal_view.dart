@@ -63,18 +63,19 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
     final initialStocksAsync = ref.watch(marketStocksProvider);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         automaticallyImplyLeading: false,
-        leadingWidth: 64,
-        leading: const SizedBox.shrink(),
+        leadingWidth: MediaQuery.of(context).size.width < 800 ? 56 : 0,
+        leading: MediaQuery.of(context).size.width < 800 ? const SizedBox.shrink() : null,
+        titleSpacing: MediaQuery.of(context).size.width < 800 ? 4 : 20,
         centerTitle: false,
         title: Text(
           'Markets Terminal',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 21),
         ),
       ),
       body: GlowingBackground(
@@ -129,9 +130,9 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
                       margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.white : Colors.white.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.1)),
+                        color: isSelected ? AppTheme.gold : AppTheme.darkCard,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: isSelected ? Colors.transparent : AppTheme.darkBorder),
                       ),
                       child: Center(
                         child: Text(

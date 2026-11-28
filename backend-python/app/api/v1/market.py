@@ -3,16 +3,121 @@ from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import os
 import httpx
+from datetime import datetime
 from app.models.user import User
 from app.models.market import MarketAlert, NewsArticle
+from app.models.campaign import Campaign
+from app.models.poc import POC
+from app.models.community import CommunityPost
 from app.models.schemas import AlertCreate
 from app.auth import get_current_user
 from app.services.market_service import get_market_snapshot, get_stocks_list
-from app.services.news_scraper import get_cached_news
+from app.services.news_scraper import get_cached_news, scrape_and_store
 from app.services.sentiment_service import get_market_sentiment_score
 from app.services.cache_service import cache_service
 
 router = APIRouter(prefix="/market", tags=["market"])
+
+_CATEGORY_RULES = [
+    ("Policy", ["sebi", "rbi", "compliance", "regulation", "regulatory", "tax", "ministry", "law", "gst", "policy", "ipo framework"]),
+    ("Fundraise", ["raise", "raises", "raised", "funding", "seed", "series a", "series b", "series g", "venture", "valuation", "unicorn", "investor", "capital"]),
+    ("AI & Tech", ["ai", "llm", "model", "genai", "machine learning", "saas", "cloud", "software", "gpu", "tech"]),
+    ("FinTech", ["fintech", "upi", "payment", "banking", "lending", "credit", "neobank", "razorpay", "phonepe"]),
+    ("Markets", ["stock", "ipo", "nifty", "sensex", "market", "gdp", "economy", "trading", "shares"]),
+]
+
+
+def _classify_signal(text_lower: str) -> str:
+    for cat, kws in _CATEGORY_RULES:
+        if any(k in text_lower for k in kws):
+            return cat
+    return "Ecosystem"
+
+
+def _build_article_intel(
+    title: str,
+    summary: str,
+    sentiment_label: str,
+    user: User,
+    active_campaigns: list,
+) -> Dict[str, Any]:
+    text_lower = f"{title} {summary or ''}".lower()
+    category = _classify_signal(text_lower)
+    role = (getattr(user, "role", None) or "founder").lower()
+    interests = [str(i).strip() for i in (getattr(user, "interests", None) or []) if str(i).strip()]
+    holdings = getattr(user, "holdings", None) or {}
+    holding_tickers = [str(t).upper() for t in holdings.keys()] if isinstance(holdings, dict) else []
+
+    matched_tags: list[str] = []
+    reasons: list[str] = []
+
+    # 1. Check portfolio holdings overlap
+    for t in holding_tickers:
+        clean_t = t.replace("BINANCE:", "").replace("USDT", "").lower()
+        if len(clean_t) >= 3 and clean_t in text_lower:
+            matched_tags.append(f"Holding: {clean_t.upper()}")
+            reasons.append(f"Touches your {clean_t.upper()} position")
+
+    # 2. Check user profile interests / sectors
+    for interest in interests:
+        if interest.lower() in text_lower:
+            matched_tags.append(interest)
+            reasons.append(f"Matches your {interest} focus")
+
+    # 3. Check active fundraising campaigns on FounderHQ
+    campaign_sectors = {
+        str(getattr(c, "sector", "") or "").strip()
+        for c in active_campaigns
+        if getattr(c, "sector", None)
+    }
+    for sec in campaign_sectors:
+        if sec.lower() in text_lower and sec not in matched_tags:
+            matched_tags.append(f"Round: {sec}")
+            reasons.append(f"Active deal-flow overlap in {sec}")
+
+    if not reasons:
+        if category == "Policy":
+            reasons.append("SEBI / RBI compliance & governance update")
+        elif category == "Fundraise":
+            reasons.append("Private-market valuation & term benchmark")
+        elif category == "AI & Tech":
+            reasons.append("Product moat & GTM infrastructure shift")
+        elif category == "FinTech":
+            reasons.append("Payments rail & financial infrastructure move")
+        else:
+            reasons.append("Macro capital liquidity indicator")
+
+    # Tailor concise founder/investor takeaway
+    is_bullish = (sentiment_label or "").lower() in ("positive", "bullish")
+    is_bearish = (sentiment_label or "").lower() in ("negative", "bearish")
+    if role == "investor":
+        if category == "Fundraise":
+            takeaway = "Use this round as a live valuation comp when pricing SAFE/CCPS deals in FounderHQ."
+        elif category == "Policy":
+            takeaway = "Review KYB/regulatory clauses in active Deal Rooms before wiring next tranche."
+        elif is_bearish:
+            takeaway = "Downside signal — favor capital-efficient founders with 18+ months runway."
+        else:
+            takeaway = "Sector tailwind — inspect active vetted rounds and live POC reels in this theme."
+    else:
+        if category == "Fundraise":
+            takeaway = "Benchmark your target raise and equity dilution against active investor appetite."
+        elif category == "Policy":
+            takeaway = "Verify compliance readiness early — clean governance accelerates investor diligence."
+        elif is_bullish:
+            takeaway = "Positive sentiment window — good timing to pitch active syndicates and warm prospects."
+        elif is_bearish:
+            takeaway = "Preserve cash runway and highlight unit economics in your Deal Room KPIs."
+        else:
+            takeaway = "Run an R&D moat check or prospect scan to position ahead of this shift."
+
+    return {
+        "signal_category": category,
+        "impact_reason": " · ".join(reasons[:2]),
+        "founder_takeaway": takeaway,
+        "matched_tags": matched_tags[:3],
+        "has_direct_match": len(matched_tags) > 0,
+    }
 
 
 @router.get("/snapshot")
@@ -27,15 +132,27 @@ async def stocks():
 
 
 @router.get("/news")
-async def news(limit: int = 20, current_user: User = Depends(get_current_user)):
+async def news(
+    limit: int = 24,
+    refresh: bool = False,
+    current_user: User = Depends(get_current_user),
+):
     user_id = str(current_user.id)
-    cache_key = f"market:news:feed:{user_id}:{limit}"
-    cached_feed = await cache_service.get(cache_key)
-    if cached_feed is not None:
-        return cached_feed
+    cache_key = f"market:news:feed:v2:{user_id}:{limit}"
+    if not refresh:
+        cached_feed = await cache_service.get(cache_key)
+        if cached_feed is not None:
+            return cached_feed
 
+    if refresh:
+        await scrape_and_store()
     articles = await get_cached_news()
-    
+
+    try:
+        active_campaigns = await Campaign.find(Campaign.status == "active").limit(20).to_list()
+    except Exception:
+        active_campaigns = []
+
     # 1. Prepare news items for recommendation microservice
     news_items = []
     for a in articles[:limit]:
@@ -43,78 +160,184 @@ async def news(limit: int = 20, current_user: User = Depends(get_current_user)):
         a_id = a.get("id", "mock") if is_dict else str(a.id)
         title = a.get("title", "") if is_dict else a.title
         summary = a.get("summary", "") if is_dict else a.summary
-        text_content = f"{title} {summary or ''}"
-        news_items.append({"id": a_id, "text": text_content})
+        news_items.append({"id": a_id, "text": f"{title} {summary or ''}"})
 
-    # 2. Call recommendation microservice at port 8003 to do embedding-based matching
+    # 2. Embedding matching via recommendation microservice
     should_note_map = {}
     recommendation_url = os.getenv("RECOMMENDATION_SERVICE_URL", "http://recommendation-service:8003")
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=4.0) as client:
             resp = await client.post(
                 f"{recommendation_url}/match-news",
-                json={
-                    "user_id": str(current_user.id),
-                    "news": news_items,
-                    "threshold": 0.35
-                }
+                json={"user_id": user_id, "news": news_items, "threshold": 0.35},
             )
             if resp.status_code == 200:
-                rec_results = resp.json()
-                for item in rec_results:
+                for item in resp.json():
                     should_note_map[item["id"]] = {
                         "should_note": item["should_note"],
-                        "score": item.get("score", 0.0)
+                        "score": item.get("score", 0.0),
                     }
     except Exception as e:
         print(f"⚠️ Recommendation microservice failed to match news: {e}")
-        
+
     result = []
     for a in articles[:limit]:
         is_dict = isinstance(a, dict)
         a_id = a.get("id", "mock") if is_dict else str(a.id)
         title = a.get("title", "") if is_dict else a.title
         summary = a.get("summary", "") if is_dict else a.summary
-        
-        # Use semantic result from recommendation service or fallback to False
+        sentiment_label = (a.get("sentiment_label", "neutral") if is_dict else a.sentiment_label) or "neutral"
+
+        intel = _build_article_intel(title, summary or "", sentiment_label, current_user, active_campaigns)
         rec_data = should_note_map.get(a_id, {"should_note": False, "score": 0.0})
-        should_note = rec_data["should_note"]
-        similarity_score = rec_data["score"]
-        
-        if is_dict:
-            result.append({
-                "id": a_id,
-                "title": title,
-                "url": a.get("url"),
-                "source": a.get("source"),
-                "summary": summary,
-                "image_url": a.get("image_url"),
-                "sentiment_score": a.get("sentiment_score", 0.0),
-                "sentiment_label": a.get("sentiment_label", "neutral"),
-                "published_at": a.get("published_at"),
-                "should_note": should_note,
-                "similarity_score": similarity_score
-            })
-        else: # Beanie model
-            result.append({
-                "id": a_id,
-                "title": title,
-                "url": a.url,
-                "source": a.source,
-                "summary": summary,
-                "image_url": a.image_url,
-                "sentiment_score": a.sentiment_score,
-                "sentiment_label": a.sentiment_label,
-                "published_at": a.published_at,
-                "should_note": should_note,
-                "similarity_score": similarity_score
-            })
-            
-    # Sort news based on similarity score (descending)
-    result.sort(key=lambda x: x["similarity_score"], reverse=True)
-    # Cache user-personalized news feed for 10 minutes
+        sim_score = float(rec_data["score"] or 0.0)
+        if intel["has_direct_match"] and sim_score < 0.72:
+            sim_score = 0.78
+        should_note = bool(rec_data["should_note"] or intel["has_direct_match"])
+
+        item_payload = {
+            "id": a_id,
+            "title": title,
+            "url": a.get("url") if is_dict else a.url,
+            "source": a.get("source") if is_dict else a.source,
+            "summary": summary,
+            "image_url": a.get("image_url") if is_dict else a.image_url,
+            "sentiment_score": a.get("sentiment_score", 0.0) if is_dict else a.sentiment_score,
+            "sentiment_label": sentiment_label,
+            "published_at": a.get("published_at") if is_dict else a.published_at,
+            "should_note": should_note,
+            "similarity_score": round(sim_score, 3),
+            "signal_category": intel["signal_category"],
+            "impact_reason": intel["impact_reason"],
+            "founder_takeaway": intel["founder_takeaway"],
+            "matched_tags": intel["matched_tags"],
+        }
+        result.append(item_payload)
+
+    result.sort(key=lambda x: (x["should_note"], x["similarity_score"]), reverse=True)
     await cache_service.set(cache_key, result, ttl_seconds=600)
     return result
+
+
+@router.get("/daily-brief")
+async def daily_executive_brief(current_user: User = Depends(get_current_user)):
+    """Returns a focused 3-card daily brief combining personalized signals and live platform deal flow."""
+    feed = await news(limit=20, current_user=current_user)
+    top_priority = next((n for n in feed if n.get("should_note")), feed[0] if feed else None)
+    top_fundraise = next(
+        (n for n in feed if n.get("signal_category") == "Fundraise" and n != top_priority),
+        feed[1] if len(feed) > 1 else top_priority,
+    )
+
+    active_campaigns = []
+    top_pocs = []
+    try:
+        active_campaigns = await Campaign.find(Campaign.status == "active").sort(-Campaign.amount_raised).limit(3).to_list()
+    except Exception:
+        pass
+    try:
+        top_pocs = await POC.find_all().sort(-POC.upvotes).limit(3).to_list()
+    except Exception:
+        pass
+
+    platform_title = "Live Deal Flow"
+    platform_summary = "Browse vetted startup raise rounds and product reels across FounderHQ."
+    platform_route = "/funding"
+    if active_campaigns:
+        top_c = active_campaigns[0]
+        platform_title = f"{top_c.company_name or top_c.title} ({top_c.sector or 'Venture'})"
+        platform_summary = (
+            f"Active {top_c.instrument_type.upper()} round raising ₹{top_c.funding_goal:,.0f} · "
+            f"₹{top_c.amount_raised:,.0f} settled in escrow."
+        )
+        platform_route = f"/funding/{top_c.id}"
+    elif top_pocs:
+        top_p = top_pocs[0]
+        platform_title = f"Trending Reel: {top_p.title}"
+        platform_summary = f"{top_p.stage.upper()} seeking {top_p.seeking} · {top_p.upvotes} upvotes."
+        platform_route = "/incubator"
+
+    return {
+        "generated_at": datetime.utcnow().isoformat(),
+        "role": (getattr(current_user, "role", None) or "founder"),
+        "signals_tracked": len(feed),
+        "priority_matches": sum(1 for n in feed if n.get("should_note")),
+        "active_rounds_count": len(active_campaigns),
+        "cards": [
+            {
+                "slot": "01 · SECTOR & POLICY",
+                "article_id": top_priority.get("id") if top_priority else None,
+                "headline": top_priority.get("title") if top_priority else "No sector alerts right now",
+                "takeaway": top_priority.get("impact_reason") if top_priority else "Monitoring startup & SEBI/RBI channels.",
+                "tag": top_priority.get("signal_category") if top_priority else "Ecosystem",
+            },
+            {
+                "slot": "02 · PRIVATE MARKETS",
+                "article_id": top_fundraise.get("id") if top_fundraise else None,
+                "headline": top_fundraise.get("title") if top_fundraise else "Tracking private capital rounds",
+                "takeaway": top_fundraise.get("founder_takeaway") if top_fundraise else "Valuation benchmarks updating.",
+                "tag": top_fundraise.get("signal_category") if top_fundraise else "Fundraise",
+            },
+            {
+                "slot": "03 · ON FOUNDERHQ",
+                "article_id": None,
+                "route": platform_route,
+                "headline": platform_title,
+                "takeaway": platform_summary,
+                "tag": "Deal Flow",
+            },
+        ],
+    }
+
+
+@router.post("/news/{article_id}/discuss")
+async def share_news_to_community(
+    article_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Publishes an intelligence signal straight into the FounderHQ Community Feed for debate."""
+    articles = await get_cached_news()
+    found = None
+    for a in articles:
+        a_id = a.get("id") if isinstance(a, dict) else str(a.id)
+        if a_id == article_id:
+            found = a
+            break
+    if not found:
+        art = await NewsArticle.get(article_id)
+        if not art:
+            raise HTTPException(status_code=404, detail="News article not found")
+        title, summary, url, source, sentiment_label = (
+            art.title,
+            art.summary or "",
+            art.url,
+            art.source,
+            art.sentiment_label,
+        )
+    else:
+        is_dict = isinstance(found, dict)
+        title = found.get("title", "") if is_dict else found.title
+        summary = (found.get("summary") or "") if is_dict else (found.summary or "")
+        url = found.get("url", "") if is_dict else found.url
+        source = found.get("source", "Intel") if is_dict else found.source
+        sentiment_label = found.get("sentiment_label", "neutral") if is_dict else found.sentiment_label
+
+    intel = _build_article_intel(title, summary, sentiment_label, current_user, [])
+    post_text = (
+        f"[Intel Signal · {source}] {title}\n\n"
+        f"Takeaway: {intel['founder_takeaway']}\n"
+        f"Source: {url}"
+    )
+    post = CommunityPost(
+        author_id=str(current_user.id),
+        author_name=current_user.name,
+        author_role=current_user.role or "founder",
+        author_avatar=getattr(current_user, "avatar_url", None),
+        content=post_text,
+        tags=[intel["signal_category"], "MarketIntel"],
+    )
+    await post.insert()
+    return {"status": "shared", "post_id": str(post.id)}
 
 
 @router.get("/news/{article_id}")
@@ -189,6 +412,12 @@ async def get_news_detail(article_id: str, current_user: User = Depends(get_curr
             f"we advise monitoring this space for emerging trends, compliance guidelines, or strategic opportunities."
         )
 
+    try:
+        active_campaigns = await Campaign.find(Campaign.status == "active").limit(20).to_list()
+    except Exception:
+        active_campaigns = []
+    intel = _build_article_intel(title, summary or "", sentiment_label, current_user, active_campaigns)
+
     # Return full detail
     detail = {
         "id": article_id,
@@ -200,7 +429,11 @@ async def get_news_detail(article_id: str, current_user: User = Depends(get_curr
         "sentiment_score": sentiment_score,
         "sentiment_label": sentiment_label,
         "published_at": published_at,
-        "ai_note": ai_note
+        "ai_note": ai_note,
+        "signal_category": intel["signal_category"],
+        "impact_reason": intel["impact_reason"],
+        "founder_takeaway": intel["founder_takeaway"],
+        "matched_tags": intel["matched_tags"],
     }
     # Cache article detail + AI advisory note for 24 hours
     await cache_service.set(cache_key, detail, ttl_seconds=86400)

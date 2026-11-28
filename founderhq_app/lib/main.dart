@@ -1,44 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/splash_view.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+const MethodChannel _notifChannel = MethodChannel('com.founderhq/notifications');
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  print("Handling background message: ${message.messageId}");
+}
+
+Future<void> _showNotificationBarBanner(RemoteMessage message) async {
+  final title = message.notification?.title ?? message.data['title']?.toString() ?? 'FounderHQ';
+  final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
+  if (title.isEmpty && body.isEmpty) return;
+  try {
+    await _notifChannel.invokeMethod('showNotification', {
+      'title': title,
+      'body': body,
+    });
+  } catch (_) {}
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Load .env configuration
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.black,
+    systemNavigationBarIconBrightness: Brightness.light,
+  ));
+
   try {
     await dotenv.load(fileName: ".env");
   } catch (e) {
     print("Failed to load .env file: $e");
   }
-  
-  // Initialize Firebase
+
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-    
-    // Request permission for push notifications
+
     await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
+    await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    if (await Permission.notification.isDenied) {
+      await Permission.notification.request();
+    }
   } catch (e) {
     print("Firebase initialization failed: $e");
   }
@@ -59,56 +87,23 @@ class _FounderHQAppState extends State<FounderHQApp> {
   @override
   void initState() {
     super.initState();
-    
-    // Listen to foreground FCM messages
+
+    // Post every foreground FCM message straight to the system notification bar
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print('Foreground message received: ${message.notification?.title}');
-      if (message.notification != null) {
-        scaffoldMessengerKey.currentState?.showSnackBar(
-          SnackBar(
-            backgroundColor: AppTheme.darkCard,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: AppTheme.techBlue),
-            ),
-            behavior: SnackBarBehavior.floating,
-            content: Row(
-              children: [
-                const Icon(Icons.notifications_active, color: AppTheme.techBlue, size: 18),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        message.notification!.title ?? 'New Notification',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        message.notification!.body ?? '',
-                        style: const TextStyle(color: Colors.white70, fontSize: 10),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
+      _showNotificationBarBanner(message);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      scaffoldMessengerKey: scaffoldMessengerKey,
       title: 'FounderHQ',
-      theme: AppTheme.lightTheme,
-      home: const SplashView(),
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: scaffoldMessengerKey,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.dark,
+      home: const SplashView(),
     );
   }
 }

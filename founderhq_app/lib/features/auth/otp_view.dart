@@ -118,10 +118,11 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: List.generate(6, (index) {
-                          return SizedBox(
-                            width: 42,
-                            height: 48,
-                            child: TextField(
+                          return Expanded(
+                            child: Container(
+                              margin: EdgeInsets.only(right: index < 5 ? 6 : 0),
+                              height: 48,
+                              child: TextField(
                               controller: _controllers[index],
                               focusNode: _focusNodes[index],
                               keyboardType: TextInputType.number,
@@ -154,6 +155,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                                   _nextField(value, index);
                                 }
                               },
+                            ),
                             ),
                           );
                         }),

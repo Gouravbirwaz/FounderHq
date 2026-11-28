@@ -1145,7 +1145,7 @@ async def create_pledge(
             "company_name": session.company_name,
             "total_pledged": session.total_pledged,
             "status": pledge.status,
-            "simulated": is_simulated
+            "simulated": order_result.get("simulated", False)
         }
 
 

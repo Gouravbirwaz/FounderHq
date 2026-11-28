@@ -1,10 +1,33 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../core/theme/app_theme.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
-import '../../shared/glass_card.dart';
+import '../../shared/razorpay_checkout_sheet.dart';
+
+class _DT {
+  static const Color bg = Color(0xFF000000);
+  static const Color card = Color(0xFF0C0C0E);
+  static const Color surface = Color(0xFF121216);
+  static const Color border = Color(0xFF1E1E24);
+  static const Color gold = Color(0xFFFFFFFF);
+  static const Color up = Color(0xFF10B981);
+  static const Color warn = Color(0xFFA1A1AA);
+  static const Color down = Color(0xFFEF4444);
+  static const Color text = Color(0xFFFFFFFF);
+  static const Color textMuted = Color(0xFFA1A1AA);
+  static const Color textDim = Color(0xFF71717A);
+}
+
+String _fmtInr(dynamic raw) {
+  final val = (raw is num) ? raw.toDouble() : double.tryParse(raw?.toString() ?? '') ?? 0.0;
+  if (val >= 10000000) return '₹${(val / 10000000).toStringAsFixed(2)} Cr';
+  if (val >= 100000) return '₹${(val / 100000).toStringAsFixed(2)} L';
+  return '₹${val.toStringAsFixed(0)}';
+}
 
 class CampaignDetailView extends ConsumerStatefulWidget {
   final Map<String, dynamic> campaign;
@@ -17,8 +40,12 @@ class CampaignDetailView extends ConsumerStatefulWidget {
 
 class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final _amountController = TextEditingController();
-  bool _isSubmitting = false;
+  final _ndaNameCtrl = TextEditingController();
+  final _questionCtrl = TextEditingController();
+  bool _ndaChecked = false;
+  bool _signingNda = false;
+
+  String get _campaignId => (widget.campaign['id'] ?? widget.campaign['_id']).toString();
 
   @override
   void initState() {
@@ -29,42 +56,42 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
   @override
   void dispose() {
     _tabController.dispose();
-    _amountController.dispose();
+    _ndaNameCtrl.dispose();
+    _questionCtrl.dispose();
     super.dispose();
   }
 
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'active':
-        return Colors.greenAccent;
-      case 'completed':
-        return Colors.blueAccent;
-      case 'pending_approval':
-        return Colors.amberAccent;
-      case 'rolled_back':
-        return Colors.redAccent;
-      case 'frozen':
-        return Colors.purpleAccent;
-      default:
-        return const Color(0xFFA1A1AA);
-    }
+  void _refreshAll() {
+    ref.invalidate(campaignDetailProvider(_campaignId));
+    ref.invalidate(dealRoomProvider(_campaignId));
+    ref.invalidate(dealRoomAiReportProvider(_campaignId));
+    ref.invalidate(allocationsProvider(_campaignId));
   }
 
-  void _showInvestModal(double userCashBalance) {
+  void _showReserveSheet(Map<String, dynamic> camp) {
+    final double minTicket = (camp['min_investment'] ?? 100000).toDouble();
+    final double maxTicket = (camp['max_investment'] ?? 1000000).toDouble();
+    final double valuation = (camp['valuation'] ?? 50000000).toDouble();
+    final amountCtrl = TextEditingController(text: minTicket.toStringAsFixed(0));
+    bool submitting = false;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+      builder: (ctx) {
+        final inset = MediaQuery.of(ctx).viewInsets.bottom;
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (ctx, setModalState) {
+            final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
+            final eqPct = valuation > 0 ? (amt / valuation) * 100 : 0.0;
+
             return Container(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
               decoration: const BoxDecoration(
-                color: Color(0xFF0C0C0E),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-                border: Border(top: BorderSide(color: Color(0xFF1E1E22), width: 1.5)),
+                color: _DT.card,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border(top: BorderSide(color: _DT.border, width: 1.5)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -72,119 +99,96 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                 children: [
                   Center(
                     child: Container(
+                      width: 38,
                       height: 4,
-                      width: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E1E22),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      decoration: BoxDecoration(color: _DT.border, borderRadius: BorderRadius.circular(2)),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  Text('Reserve Allocation', style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold, color: _DT.text)),
+                  const SizedBox(height: 4),
                   Text(
-                    'Commit Investment',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                    'Ticket range: ${_fmtInr(minTicket)} – ${_fmtInr(maxTicket)}',
+                    style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _DT.textMuted),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    children: [minTicket, ((minTicket + maxTicket) / 2), maxTicket].map((preset) {
+                      return ActionChip(
+                        backgroundColor: _DT.surface,
+                        side: const BorderSide(color: _DT.border),
+                        label: Text(_fmtInr(preset), style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _DT.gold)),
+                        onPressed: () => setModalState(() => amountCtrl.text = preset.toStringAsFixed(0)),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setModalState(() {}),
+                    style: GoogleFonts.jetBrainsMono(color: _DT.text, fontSize: 15, fontWeight: FontWeight.bold),
+                    decoration: InputDecoration(
+                      prefixText: '₹ ',
+                      prefixStyle: GoogleFonts.jetBrainsMono(color: _DT.gold, fontSize: 15),
+                      labelText: 'Commitment Amount (INR)',
+                      labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
+                      filled: true,
+                      fillColor: _DT.surface,
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _DT.border)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _DT.gold)),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Available Cash: ₹${userCashBalance.toStringAsFixed(2)}',
-                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA1A1AA)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Indicative Ownership', style: GoogleFonts.inter(fontSize: 11, color: _DT.textMuted)),
+                      Text('${eqPct.toStringAsFixed(4)}%', style: GoogleFonts.jetBrainsMono(fontSize: 12, color: _DT.up, fontWeight: FontWeight.bold)),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF121214),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF1E1E22)),
-                    ),
-                    child: TextField(
-                      controller: _amountController,
-                      keyboardType: TextInputType.number,
-                      style: GoogleFonts.inter(color: Colors.white, fontSize: 14),
-                      decoration: InputDecoration(
-                        labelText: 'Investment Amount (INR)',
-                        labelStyle: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 13),
-                        floatingLabelStyle: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        prefixText: '₹ ',
-                        prefixStyle: GoogleFonts.inter(color: Colors.white, fontSize: 14),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    height: 52,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      color: Colors.white,
-                    ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 48,
                     child: ElevatedButton(
-                      onPressed: _isSubmitting ? null : () async {
-                        final val = double.tryParse(_amountController.text.trim()) ?? 0.0;
-                        if (val <= 0) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please enter a valid investment amount')),
-                          );
-                          return;
-                        }
-                        if (val > userCashBalance) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Insufficient cash balance in your brokerage account.')),
-                          );
-                          return;
-                        }
-
-                        setModalState(() {
-                          _isSubmitting = true;
-                        });
-
-                        final success = await ref.read(campaignActionProvider.notifier).invest(
-                          campaignId: widget.campaign['_id'] ?? widget.campaign['id'],
-                          amount: val,
-                        );
-
-                        if (mounted) {
-                          setState(() {
-                            _isSubmitting = false;
-                          });
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: success ? Colors.green : Colors.redAccent,
-                              content: Text(
-                                success
-                                    ? 'Investment Committed Successfully! Confirmation email generated.'
-                                    : 'Failed to commit investment.',
-                              ),
-                            ),
-                          );
-                          if (success) {
-                            Navigator.pop(context); // Go back to refresh detail list
-                          }
-                        }
-                      },
+                      onPressed: submitting
+                          ? null
+                          : () async {
+                              if (amt < minTicket || amt > maxTicket) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Amount must be between ${_fmtInr(minTicket)} and ${_fmtInr(maxTicket)}')),
+                                );
+                                return;
+                              }
+                              setModalState(() => submitting = true);
+                              final ok = await ref.read(campaignActionProvider.notifier).reserveAllocation(
+                                    campaignId: _campaignId,
+                                    amount: amt,
+                                  );
+                              if (!mounted) return;
+                              setModalState(() => submitting = false);
+                              Navigator.pop(ctx);
+                              if (ok) {
+                                _tabController.animateTo(2);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Allocation reserved for 7 days. Submit wire proof in Allocations.'), backgroundColor: _DT.up),
+                                );
+                              } else {
+                                final err = ref.read(campaignActionProvider).error;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Reservation failed: $err'), backgroundColor: _DT.down),
+                                );
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: _DT.gold,
                         foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
-                            )
-                          : Text(
-                              'Confirm Investment Bidding',
-                              style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
+                      child: submitting
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                          : Text('CONFIRM RESERVATION', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -196,689 +200,881 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final userState = ref.watch(authProvider);
-    final user = userState.user ?? {};
-    final double userCashBalance = (user['cash_balance'] ?? 0.0).toDouble();
+  void _showWireSheet(Map<String, dynamic> alloc) {
+    final utrCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    String? proofUrl;
+    bool uploading = false;
+    bool submitting = false;
 
-    final status = (widget.campaign['status'] ?? 'pending').toString();
-    final double raised = (widget.campaign['amount_raised'] ?? 0.0).toDouble();
-    final double goal = (widget.campaign['funding_goal'] ?? 10000000.0).toDouble();
-    double progress = goal > 0 ? raised / goal : 0;
-    if (progress > 1.0) progress = 1.0;
-
-    final shareholders = widget.campaign['shareholders'] as List<dynamic>? ?? [];
-    final investments = widget.campaign['investments'] as List<dynamic>? ?? [];
-    final documents = widget.campaign['documents'] as List<dynamic>? ?? [];
-    final useOfFunds = widget.campaign['use_of_funds'] as List<dynamic>? ?? [];
-    final tranches = widget.campaign['tranches'] as List<dynamic>? ?? [];
-
-    final tractionMetrics = widget.campaign['traction_metrics'] as Map<String, dynamic>? ?? {};
-    final stripe = tractionMetrics['stripe'] as Map<String, dynamic>? ?? {};
-    final aws = tractionMetrics['aws'] as Map<String, dynamic>? ?? {};
-
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverAppBar(
-              expandedHeight: 240.0,
-              floating: false,
-              pinned: true,
-              backgroundColor: Colors.black,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: () => Navigator.pop(context),
-              ),
-              flexibleSpace: FlexibleSpaceBar(
-                title: Text(
-                  widget.campaign['title'] ?? 'Campaign Detail',
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final inset = MediaQuery.of(ctx).viewInsets.bottom;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) => Container(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
+            decoration: const BoxDecoration(
+              color: _DT.card,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border(top: BorderSide(color: _DT.border, width: 1.5)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Submit Wire / NEFT Proof', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: _DT.text)),
+                const SizedBox(height: 4),
+                Text('Allocation: ${_fmtInr(alloc['amount'])}', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: _DT.gold)),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: utrCtrl,
+                  style: GoogleFonts.jetBrainsMono(color: _DT.text, fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'UTR / Bank Reference Number',
+                    labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
+                    filled: true,
+                    fillColor: _DT.surface,
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.gold)),
                   ),
                 ),
-                centerTitle: false,
-                background: Stack(
-                  fit: StackFit.expand,
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: uploading
+                      ? null
+                      : () async {
+                          final res = await FilePicker.platform.pickFiles(
+                            type: FileType.custom,
+                            allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+                          );
+                          if (res == null || res.files.single.path == null) return;
+                          setModalState(() => uploading = true);
+                          try {
+                            final url = await ref.read(campaignActionProvider.notifier).uploadFileToS3(File(res.files.single.path!));
+                            if (url != null) setModalState(() => proofUrl = url);
+                          } finally {
+                            setModalState(() => uploading = false);
+                          }
+                        },
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                    side: BorderSide(color: proofUrl != null ? _DT.up : _DT.border),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: Icon(proofUrl != null ? Icons.check_circle : Icons.upload_file, size: 16, color: proofUrl != null ? _DT.up : _DT.gold),
+                  label: Text(
+                    uploading ? 'Uploading Receipt to S3...' : (proofUrl != null ? 'Receipt Uploaded' : 'Upload Bank Receipt (PDF/Image)'),
+                    style: GoogleFonts.inter(fontSize: 12, color: proofUrl != null ? _DT.up : _DT.text),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: notesCtrl,
+                  style: GoogleFonts.inter(color: _DT.text, fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: 'Remitter Bank / Notes (Optional)',
+                    labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
+                    filled: true,
+                    fillColor: _DT.surface,
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: (submitting || uploading || proofUrl == null)
+                        ? null
+                        : () async {
+                            if (utrCtrl.text.trim().length < 6) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid UTR reference.')));
+                              return;
+                            }
+                            setModalState(() => submitting = true);
+                            final ok = await ref.read(campaignActionProvider.notifier).submitWireSettlement(
+                                  campaignId: _campaignId,
+                                  allocationId: alloc['id'].toString(),
+                                  utrReference: utrCtrl.text.trim(),
+                                  transferredAmount: (alloc['amount'] ?? 0).toDouble(),
+                                  paymentProofUrl: proofUrl!,
+                                  notes: notesCtrl.text.trim(),
+                                );
+                            if (!mounted) return;
+                            setModalState(() => submitting = false);
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(ok ? 'Wire proof submitted for escrow verification.' : 'Submission failed.'),
+                                backgroundColor: ok ? _DT.up : _DT.down,
+                              ),
+                            );
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _DT.gold,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text('SUBMIT SETTLEMENT PROOF', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openDocUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cannot open document link.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authUser = ref.watch(authProvider).user ?? {};
+    final String currentUserId = (authUser['id'] ?? authUser['user_id'] ?? '').toString();
+    final bool isAdmin = (authUser['role'] ?? '').toString() == 'admin';
+
+    final liveCamp = ref.watch(campaignDetailProvider(_campaignId)).maybeWhen(
+          data: (d) => d,
+          orElse: () => widget.campaign,
+        );
+    final bool isOwner = liveCamp['owner_id']?.toString() == currentUserId;
+    final String status = (liveCamp['status'] ?? 'pending_approval').toString();
+
+    return Scaffold(
+      backgroundColor: _DT.bg,
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          SliverAppBar(
+            expandedHeight: 155,
+            pinned: true,
+            backgroundColor: _DT.bg,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: _DT.text),
+              onPressed: () => Navigator.pop(context),
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh, color: _DT.textMuted, size: 20),
+                onPressed: _refreshAll,
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsets.fromLTRB(52, 0, 16, 14),
+              title: Text(
+                liveCamp['title']?.toString() ?? 'Raise Round',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.outfit(color: _DT.text, fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+              background: Container(
+                padding: const EdgeInsets.fromLTRB(20, 64, 20, 48),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF151412), Color(0xFF070709)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF8B5CF6), Color(0xFF06B6D4)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      color: Colors.black.withOpacity(0.4),
-                    ),
-                    Positioned(
-                      bottom: 48,
-                      left: 20,
-                      right: 20,
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: _getStatusColor(status).withOpacity(0.25),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _getStatusColor(status)),
-                            ),
-                            child: Text(
-                              status.toUpperCase(),
-                              style: GoogleFonts.inter(
-                                color: _getStatusColor(status),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 9,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (widget.campaign['vetting_badge'] == true || status.toLowerCase() == 'active')
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.greenAccent.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.greenAccent),
-                              ),
-                              child: Text(
-                                'MCA VERIFIED',
-                                style: GoogleFonts.inter(
-                                  color: Colors.greenAccent,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 9,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        _MiniBadge((liveCamp['instrument_type'] ?? 'safe').toString().toUpperCase(), _DT.gold),
+                        const SizedBox(width: 6),
+                        if (liveCamp['kyb_verified'] == true) _MiniBadge('KYB VERIFIED', _DT.up),
+                        const Spacer(),
+                        _MiniBadge(status.replaceAll('_', ' ').toUpperCase(), status == 'active' ? _DT.up : _DT.warn),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _SliverAppBarDelegate(
-                TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: Colors.white,
-                  unselectedLabelColor: const Color(0xFFA1A1AA),
-                  indicatorColor: Colors.white,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  labelStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold),
-                  tabs: const [
-                    Tab(text: 'OVERVIEW'),
-                    Tab(text: 'TRACTION'),
-                    Tab(text: 'TEAM'),
-                    Tab(text: 'VAULT'),
-                  ],
-                ),
+          ),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _StickyTabDelegate(
+              TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: _DT.gold,
+                unselectedLabelColor: _DT.textDim,
+                indicatorColor: _DT.gold,
+                labelStyle: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700),
+                tabs: const [
+                  Tab(text: 'TERMS'),
+                  Tab(text: 'DEAL ROOM'),
+                  Tab(text: 'ALLOCATIONS'),
+                  Tab(text: 'Q&A'),
+                ],
               ),
             ),
-          ];
-        },
+          ),
+        ],
         body: TabBarView(
           controller: _tabController,
           children: [
-            // OVERVIEW TAB
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  GlassCard(
-                    padding: 20,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Campaign Pitch',
-                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          widget.campaign['description'] ?? 'No description provided.',
-                          style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 13, height: 1.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  // Funding Stats Card
-                  GlassCard(
-                    padding: 20,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Financial Progress',
-                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildStatCell('Raised Bids', '₹${raised.toStringAsFixed(0)}'),
-                            _buildStatCell('Funding Goal', '₹${goal.toStringAsFixed(0)}'),
-                            _buildStatCell('Equity', '${widget.campaign['equity_offered']}%'),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 8,
-                            color: Colors.white,
-                            backgroundColor: Colors.white.withOpacity(0.08),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${(progress * 100).toStringAsFixed(1)}% Completed',
-                              style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                            if (widget.campaign['deadline'] != null)
-                              Text(
-                                'Ends: ${DateTime.parse(widget.campaign['deadline']).toLocal().toString().split(' ')[0]}',
-                                style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA)),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Use of Funds Card
-                  GlassCard(
-                    padding: 20,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Capital Use Allocations',
-                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 16),
-                        useOfFunds.isNotEmpty
-                            ? Column(
-                                children: useOfFunds.map((uf) {
-                                  final ufMap = uf as Map<String, dynamic>;
-                                  final pct = (ufMap['pct'] ?? 0.0).toDouble() / 100.0;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 12.0),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              (ufMap['label'] ?? '').toString().toUpperCase(),
-                                              style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
-                                            ),
-                                            Text(
-                                              '${ufMap['pct']}%',
-                                              style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFFA1A1AA)),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(3),
-                                          child: LinearProgressIndicator(
-                                            value: pct,
-                                            minHeight: 6,
-                                            color: Colors.white,
-                                            backgroundColor: Colors.white.withOpacity(0.08),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              )
-                            : Text('No use of funds listed.', style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 80), // bottom spacing for CTA
-                ],
-              ),
-            ),
-
-            // TRACTION TAB
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // KPI Bento Row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GlassCard(
-                          padding: 16,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'STRIPE MRR',
-                                style: GoogleFonts.inter(fontSize: 8, fontWeight: FontWeight.bold, color: const Color(0xFFA1A1AA), letterSpacing: 0.5),
-                              ),
-                              const SizedBox(height: 10),
-                              stripe['connected'] == true
-                                  ? Text(
-                                      '₹${(stripe['mrr'] ?? 0.0).toStringAsFixed(0)}',
-                                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
-                                    )
-                                  : Text(
-                                      'Offline',
-                                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w900, color: const Color(0xFF71717A)),
-                                    ),
-                              const SizedBox(height: 4),
-                              Text(
-                                stripe['connected'] == true ? 'Live data feed' : 'No link established',
-                                style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFF71717A)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GlassCard(
-                          padding: 16,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'AWS NODES',
-                                style: GoogleFonts.inter(fontSize: 8, fontWeight: FontWeight.bold, color: const Color(0xFFA1A1AA), letterSpacing: 0.5),
-                              ),
-                              const SizedBox(height: 10),
-                              aws['connected'] == true
-                                  ? Text(
-                                      '${aws['instances'] ?? 0} Nodes',
-                                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
-                                    )
-                                  : Text(
-                                      'Offline',
-                                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w900, color: const Color(0xFF71717A)),
-                                    ),
-                              const SizedBox(height: 4),
-                              Text(
-                                aws['connected'] == true ? 'Instance checks OK' : 'No link established',
-                                style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFF71717A)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Milestone Tranches list
-                  GlassCard(
-                    padding: 20,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Milestone Release Tranches',
-                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 16),
-                        tranches.isNotEmpty
-                            ? Column(
-                                children: tranches.map((t) {
-                                  final tMap = t as Map<String, dynamic>;
-                                  final tStatus = (tMap['status'] ?? 'locked').toString();
-
-                                  IconData statusIcon = Icons.lock_outline;
-                                  Color statusColor = const Color(0xFF71717A);
-                                  if (tStatus == 'released') {
-                                    statusIcon = Icons.check_circle_outline;
-                                    statusColor = Colors.greenAccent;
-                                  } else if (tStatus == 'pending_review') {
-                                    statusIcon = Icons.hourglass_empty;
-                                    statusColor = Colors.amberAccent;
-                                  }
-
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF121214),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: const Color(0xFF1E1E22)),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(statusIcon, color: statusColor, size: 20),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                tMap['label'] ?? 'Milestone Title',
-                                                style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                'Status: ${tStatus.toUpperCase()}',
-                                                style: GoogleFonts.inter(fontSize: 10, color: statusColor, fontWeight: FontWeight.bold),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        Text(
-                                          '${tMap['pct']}%',
-                                          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              )
-                            : Text('No milestone tranches configured.', style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 80),
-                ],
-              ),
-            ),
-
-            // TEAM TAB
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  GlassCard(
-                    padding: 20,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Board & Shareholders',
-                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 16),
-                        shareholders.isNotEmpty
-                            ? Column(
-                                children: shareholders.map((sh) {
-                                  final shMap = sh as Map<String, dynamic>;
-                                  final equityVal = (shMap['equity'] ?? 0.0).toDouble() / 100.0;
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF121214),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: const Color(0xFF1E1E22)),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  shMap['name'] ?? 'Stakeholder',
-                                                  style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  shMap['role'] ?? 'Member',
-                                                  style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA)),
-                                                ),
-                                              ],
-                                            ),
-                                            Text(
-                                              '${shMap['equity']}%',
-                                              style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(2),
-                                          child: LinearProgressIndicator(
-                                            value: equityVal,
-                                            minHeight: 4,
-                                            color: Colors.white,
-                                            backgroundColor: Colors.white.withOpacity(0.04),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              )
-                            : Text('No shareholders listed.', style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 80),
-                ],
-              ),
-            ),
-
-            // VAULT DOCS TAB
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  GlassCard(
-                    padding: 20,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Document Vault Registry',
-                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 16),
-                        documents.isNotEmpty
-                            ? Column(
-                                children: documents.map((doc) {
-                                  final docMap = doc as Map<String, dynamic>;
-                                  final isLocked = docMap['locked'] == true;
-
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 10),
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF121214),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: const Color(0xFF1E1E22)),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          isLocked ? Icons.lock_outline : Icons.file_present_outlined,
-                                          color: isLocked ? const Color(0xFF71717A) : Colors.white,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                docMap['name'] ?? 'Compliance Doc',
-                                                style: GoogleFonts.inter(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: isLocked ? const Color(0xFF71717A) : Colors.white,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                isLocked ? 'Accredited Investors Only' : 'Vetted Public Doc',
-                                                style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFFA1A1AA)),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        isLocked
-                                            ? Text(
-                                                'LOCKED',
-                                                style: GoogleFonts.inter(fontSize: 9, color: const Color(0xFF71717A), fontWeight: FontWeight.bold),
-                                              )
-                                            : TextButton(
-                                                onPressed: () {
-                                                  ScaffoldMessenger.of(context).showSnackBar(
-                                                    SnackBar(content: Text('Downloading ${docMap['name']}...')),
-                                                  );
-                                                },
-                                                style: TextButton.styleFrom(
-                                                  padding: EdgeInsets.zero,
-                                                  minimumSize: Size.zero,
-                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                ),
-                                                child: Text(
-                                                  'DOWNLOAD',
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.white,
-                                                    decoration: TextDecoration.underline,
-                                                  ),
-                                                ),
-                                              ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              )
-                            : Text('No compliance documents uploaded.', style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 80),
-                ],
-              ),
-            ),
+            _buildTermsTab(liveCamp, isOwner),
+            _buildDealRoomTab(isOwner),
+            _buildAllocationsTab(liveCamp, currentUserId, isOwner, isAdmin),
+            _buildQaTab(isOwner),
           ],
         ),
       ),
-      bottomSheet: status.toLowerCase() == 'active'
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0C0C0E),
-                border: Border(top: BorderSide(color: Color(0xFF1E1E22), width: 1.5)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ACC BAL: ₹${userCashBalance.toStringAsFixed(0)}',
-                          style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFFA1A1AA)),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Escrow Investment Bids',
-                          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                      ],
+      bottomNavigationBar: (status == 'active' && !isOwner)
+          ? SafeArea(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: _DT.card,
+                  border: Border(top: BorderSide(color: _DT.border)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'MIN TICKET ${_fmtInr(liveCamp['min_investment'])}',
+                            style: GoogleFonts.jetBrainsMono(fontSize: 9, color: _DT.textDim),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Valuation ${_fmtInr(liveCamp['valuation'])}',
+                            style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: _DT.text),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () => _showInvestModal(userCashBalance),
+                    ElevatedButton(
+                      onPressed: () => _showReserveSheet(liveCamp),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: _DT.gold,
                         foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       child: Text(
-                        'Invest Capital',
-                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold),
+                        'RESERVE SLOT',
+                        style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             )
           : null,
     );
   }
 
-  Widget _buildStatCell(String label, String value) {
+  Widget _buildTermsTab(Map<String, dynamic> camp, bool isOwner) {
+    final double raised = (camp['amount_raised'] ?? 0).toDouble();
+    final double goal = (camp['funding_goal'] ?? 1).toDouble();
+    final double pct = goal > 0 ? (raised / goal).clamp(0.0, 1.0) : 0.0;
+    final financials = (camp['financials'] as Map<String, dynamic>?) ?? {};
+    final useOfFunds = (camp['use_of_funds'] as List<dynamic>?) ?? [];
+    final tranches = (camp['tranches'] as List<dynamic>?) ?? [];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 90),
+      children: [
+        _SectionCard(
+          title: 'INVESTMENT THESIS',
+          child: Text(
+            camp['description']?.toString() ?? 'No thesis provided.',
+            style: GoogleFonts.inter(fontSize: 13, color: _DT.textMuted, height: 1.55),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _SectionCard(
+          title: 'CAPITAL & ESCROW TERMS',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _kv('SETTLED', _fmtInr(raised), color: _DT.up)),
+                  Expanded(child: _kv('TARGET GOAL', _fmtInr(goal), color: _DT.gold)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _kv('VALUATION CAP', _fmtInr(camp['valuation']))),
+                  Expanded(child: _kv('EQUITY', '${camp['equity_offered'] ?? 0}%')),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: pct, minHeight: 6, color: _DT.up, backgroundColor: _DT.surface),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _SectionCard(
+          title: 'REPORTED FINANCIALS',
+          child: Row(
+            children: [
+              Expanded(child: _kv('MRR', _fmtInr(financials['mrr']))),
+              Expanded(child: _kv('BURN / MO', _fmtInr(financials['burn_rate']))),
+              Expanded(child: _kv('RUNWAY', '${financials['runway_months'] ?? 0} mo')),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (useOfFunds.isNotEmpty)
+          _SectionCard(
+            title: 'USE OF FUNDS',
+            child: Column(
+              children: useOfFunds.map((raw) {
+                final u = raw as Map<String, dynamic>;
+                final p = (u['pct'] ?? 0).toDouble() / 100.0;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              (u['label'] ?? '').toString().toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _DT.text),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text('${u['pct']}%', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _DT.gold)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(value: p.clamp(0.0, 1.0), minHeight: 4, color: _DT.gold, backgroundColor: _DT.surface),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        const SizedBox(height: 14),
+        if (tranches.isNotEmpty)
+          _SectionCard(
+            title: 'ESCROW RELEASE TRANCHES',
+            child: Column(
+              children: List.generate(tranches.length, (i) {
+                final t = tranches[i] as Map<String, dynamic>;
+                final tStatus = (t['status'] ?? 'locked').toString();
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _DT.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _DT.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(t['label']?.toString() ?? 'Milestone', style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: _DT.text)),
+                            const SizedBox(height: 2),
+                            Text(tStatus.toUpperCase(), style: GoogleFonts.jetBrainsMono(fontSize: 9, color: tStatus == 'released' ? _DT.up : _DT.textDim)),
+                          ],
+                        ),
+                      ),
+                      Text('${t['pct']}%', style: GoogleFonts.jetBrainsMono(fontSize: 13, fontWeight: FontWeight.bold, color: _DT.gold)),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDealRoomTab(bool isOwner) {
+    final roomAsync = ref.watch(dealRoomProvider(_campaignId));
+    return roomAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator(color: _DT.gold)),
+      error: (err, _) => Center(child: Text('Error loading Deal Room: $err', style: GoogleFonts.inter(color: _DT.textMuted))),
+      data: (room) {
+        final bool unlocked = room['has_signed_nda'] == true;
+        if (!unlocked) {
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              _SectionCard(
+                title: 'MUTUAL NDA REQUIRED',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Sign the confidentiality agreement to access ${room['company_name']}\'s quantitative underwriting scorecard and S3 compliance vault.',
+                      style: GoogleFonts.inter(fontSize: 12.5, color: _DT.textMuted, height: 1.5),
+                    ),
+                    const SizedBox(height: 14),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: _DT.gold,
+                      checkColor: Colors.black,
+                      value: _ndaChecked,
+                      onChanged: (v) => setState(() => _ndaChecked = v ?? false),
+                      title: Text('I accept the Mutual NDA & Non-Circumvention terms', style: GoogleFonts.inter(fontSize: 12, color: _DT.text)),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _ndaNameCtrl,
+                      style: GoogleFonts.inter(color: _DT.text, fontSize: 13),
+                      decoration: InputDecoration(
+                        labelText: 'Full Legal Name (e-Signature)',
+                        labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
+                        filled: true,
+                        fillColor: _DT.surface,
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.gold)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: _signingNda
+                            ? null
+                            : () async {
+                                if (!_ndaChecked || _ndaNameCtrl.text.trim().length < 2) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Accept NDA and enter your legal name.')));
+                                  return;
+                                }
+                                setState(() => _signingNda = true);
+                                await ref.read(campaignActionProvider.notifier).signNda(
+                                      campaignId: _campaignId,
+                                      fullName: _ndaNameCtrl.text.trim(),
+                                    );
+                                if (mounted) setState(() => _signingNda = false);
+                              },
+                        style: ElevatedButton.styleFrom(backgroundColor: _DT.gold, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                        child: Text(_signingNda ? 'SIGNING...' : 'SIGN NDA & UNLOCK', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
+
+        final aiAsync = ref.watch(dealRoomAiReportProvider(_campaignId));
+        final docs = (room['documents'] as List<dynamic>?) ?? [];
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 90),
+          children: [
+            aiAsync.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+              data: (ai) => _SectionCard(
+                title: 'UNDERWRITING SCORECARD',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('${ai['quality_score'] ?? 0}', style: GoogleFonts.jetBrainsMono(fontSize: 32, fontWeight: FontWeight.w800, color: _DT.gold)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            ai['investment_summary']?.toString() ?? '',
+                            style: GoogleFonts.inter(fontSize: 12, color: _DT.textMuted, height: 1.45),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: _kv('FINANCIAL', '${ai['financial_health_score'] ?? 0}/100', color: _DT.up)),
+                        Expanded(child: _kv('GOVERNANCE', '${ai['governance_score'] ?? ai['fraud_detection_score'] ?? 0}/100')),
+                        Expanded(child: _kv('RISK INDEX', '${ai['investment_risk_score'] ?? 0}%', color: _DT.warn)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SectionCard(
+              title: 'S3 DATA ROOM DOCUMENTS (${docs.length})',
+              child: Column(
+                children: docs.map((raw) {
+                  final d = raw as Map<String, dynamic>;
+                  final url = (d['url'] ?? '').toString();
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: _DT.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: _DT.border)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.description_outlined, size: 18, color: _DT.gold),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(d['name']?.toString() ?? 'Document', style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: _DT.text)),
+                              Text((d['category'] ?? 'diligence').toString().toUpperCase(), style: GoogleFonts.jetBrainsMono(fontSize: 8.5, color: _DT.textDim)),
+                            ],
+                          ),
+                        ),
+                        if (url.isNotEmpty)
+                          TextButton(
+                            onPressed: () => _openDocUrl(url),
+                            child: Text('OPEN', style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.bold, color: _DT.gold)),
+                          )
+                        else
+                          Text('LOCKED', style: GoogleFonts.jetBrainsMono(fontSize: 9, color: _DT.down)),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _payAllocationWithRazorpay(Map<String, dynamic> alloc) async {
+    final allocId = alloc['id']?.toString() ?? '';
+    if (allocId.isEmpty) return;
+
+    final order = await ref.read(campaignActionProvider.notifier).createAllocationRazorpayOrder(
+          campaignId: _campaignId,
+          allocationId: allocId,
+        );
+    if (order == null || !mounted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to initialize Razorpay order.'), backgroundColor: _DT.down),
+        );
+      }
+      return;
+    }
+
+    final user = ref.read(authProvider).user;
+    final result = await RazorpayCheckoutSheet.open(
+      context,
+      keyId: (order['key_id'] ?? '').toString(),
+      amountInPaise: (order['amount'] as num?)?.toInt(),
+      orderId: (order['order_id'] ?? '').toString(),
+      title: (order['company_name'] ?? 'FounderHQ Deal Settlement').toString(),
+      description: 'Syndicate Allocation Settlement',
+      prefillName: user?['name']?.toString(),
+      prefillEmail: user?['email']?.toString(),
+    );
+
+    if (result == null || !mounted) return;
+
+    final ok = await ref.read(campaignActionProvider.notifier).verifyAllocationRazorpay(
+          campaignId: _campaignId,
+          allocationId: allocId,
+          orderId: result.orderId ?? (order['order_id'] ?? '').toString(),
+          paymentId: result.paymentId,
+          signature: result.signature,
+        );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ok ? 'Allocation settled via Razorpay!' : 'Signature verification failed.'),
+          backgroundColor: ok ? _DT.up : _DT.down,
+        ),
+      );
+    }
+  }
+
+  Widget _buildAllocationsTab(Map<String, dynamic> camp, String currentUserId, bool isOwner, bool isAdmin) {
+    final allocAsync = ref.watch(allocationsProvider(_campaignId));
+    return allocAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator(color: _DT.gold)),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('Sign the NDA in Deal Room to view allocations.', style: GoogleFonts.inter(color: _DT.textMuted)),
+        ),
+      ),
+      data: (data) {
+        final List items = (data['allocations'] as List<dynamic>?) ?? [];
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 90),
+          children: [
+            _SectionCard(
+              title: 'POOL UTILIZATION',
+              child: Row(
+                children: [
+                  Expanded(child: _kv('RESERVED', _fmtInr(data['total_reserved']), color: _DT.gold)),
+                  Expanded(child: _kv('SETTLED', _fmtInr(data['total_settled']), color: _DT.up)),
+                  Expanded(child: _kv('REMAINING', _fmtInr(data['remaining_allocation']))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (items.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Text('No allocations reserved yet.', style: GoogleFonts.inter(color: _DT.textDim, fontSize: 12)),
+                ),
+              )
+            else
+              ...items.map((raw) {
+                final a = raw as Map<String, dynamic>;
+                final isSelf = a['investor_id']?.toString() == currentUserId;
+                final st = (a['status'] ?? 'soft_commitment').toString();
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: _DT.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: _DT.border)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(a['investor_name']?.toString() ?? 'Investor', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: _DT.text)),
+                          ),
+                          _MiniBadge(st.replaceAll('_', ' ').toUpperCase(), st == 'completed' ? _DT.up : st == 'funds_pending' ? _DT.warn : _DT.gold),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${_fmtInr(a['amount'])} · ${a['implied_equity_pct'] ?? 0}% indicative',
+                        style: GoogleFonts.jetBrainsMono(fontSize: 11, color: _DT.textMuted),
+                      ),
+                      if (isSelf && st != 'completed' && st != 'cancelled') ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () => _payAllocationWithRazorpay(a),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _DT.gold,
+                                  foregroundColor: Colors.black,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                child: Text('PAY RAZORPAY', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _showWireSheet(a),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: _DT.gold),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                child: Text('WIRE / UTR', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: _DT.gold, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            if (st == 'soft_commitment') ...[
+                              const SizedBox(width: 4),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: _DT.down, size: 18),
+                                onPressed: () => ref.read(campaignActionProvider.notifier).cancelAllocation(
+                                      campaignId: _campaignId,
+                                      allocationId: a['id'].toString(),
+                                    ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              }),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildQaTab(bool isOwner) {
+    final roomAsync = ref.watch(dealRoomProvider(_campaignId));
+    return roomAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator(color: _DT.gold)),
+      error: (_, __) => Center(child: Text('Sign NDA to access Q&A.', style: GoogleFonts.inter(color: _DT.textMuted))),
+      data: (room) {
+        if (room['has_signed_nda'] != true) {
+          return Center(child: Text('Sign the NDA in the Deal Room tab first.', style: GoogleFonts.inter(color: _DT.textMuted)));
+        }
+        final List questions = (room['questions'] as List<dynamic>?) ?? [];
+        return Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(18),
+                children: questions.isEmpty
+                    ? [Center(child: Text('No diligence questions yet.', style: GoogleFonts.inter(color: _DT.textDim)))]
+                    : questions.map((raw) {
+                        final q = raw as Map<String, dynamic>;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: _DT.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: _DT.border)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(q['question']?.toString() ?? '', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: _DT.text)),
+                              const SizedBox(height: 8),
+                              if (q['answer'] != null)
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(color: _DT.surface, borderRadius: BorderRadius.circular(8)),
+                                  child: Text(q['answer'].toString(), style: GoogleFonts.inter(fontSize: 12, color: _DT.up)),
+                                )
+                              else
+                                Text('Awaiting founder response', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: _DT.warn)),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+              ),
+            ),
+            if (!isOwner)
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _questionCtrl,
+                          style: GoogleFonts.inter(color: _DT.text, fontSize: 13),
+                          decoration: InputDecoration(
+                            hintText: 'Ask diligence question...',
+                            hintStyle: GoogleFonts.inter(color: _DT.textDim, fontSize: 12),
+                            filled: true,
+                            fillColor: _DT.card,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        onPressed: () async {
+                          final txt = _questionCtrl.text.trim();
+                          if (txt.isEmpty) return;
+                          await ref.read(campaignActionProvider.notifier).askQuestion(campaignId: _campaignId, question: txt);
+                          _questionCtrl.clear();
+                        },
+                        icon: const Icon(Icons.send, color: _DT.gold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _kv(String label, String val, {Color? color}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA), fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
+        Text(label, style: GoogleFonts.jetBrainsMono(fontSize: 8.5, color: _DT.textDim)),
+        const SizedBox(height: 3),
+        Text(val, style: GoogleFonts.jetBrainsMono(fontSize: 13.5, fontWeight: FontWeight.w700, color: color ?? _DT.text)),
       ],
     );
   }
 }
 
-class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
-  final TabBar _tabBar;
-
-  _SliverAppBarDelegate(this._tabBar);
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const _SectionCard({required this.title, required this.child});
 
   @override
-  double get minExtent => _tabBar.preferredSize.height;
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _DT.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _DT.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: _DT.gold, letterSpacing: 1.0)),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniBadge extends StatelessWidget {
+  final String text;
+  final Color color;
+  const _MiniBadge(this.text, this.color);
+
   @override
-  double get maxExtent => _tabBar.preferredSize.height;
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(0.35)),
+      ),
+      child: Text(text, style: GoogleFonts.jetBrainsMono(fontSize: 8.5, fontWeight: FontWeight.w700, color: color)),
+    );
+  }
+}
+
+class _StickyTabDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+  _StickyTabDelegate(this.tabBar);
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      color: Colors.black,
-      child: _tabBar,
-    );
+    return Container(color: _DT.bg, child: tabBar);
   }
 
   @override
-  bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
-    return false;
-  }
+  bool shouldRebuild(covariant _StickyTabDelegate oldDelegate) => false;
 }

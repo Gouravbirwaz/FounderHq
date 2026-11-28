@@ -275,7 +275,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                 final analysisAsync = ref.watch(stockAnalysisProvider(ticker));
                 return analysisAsync.when(
                   loading: () => const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFF0B90B)),
+                    child: CircularProgressIndicator(color: Colors.white),
                   ),
                   error: (err, stack) => Center(
                     child: Padding(
@@ -323,14 +323,14 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                         const SizedBox(height: 24),
                         Row(
                           children: [
-                            const Icon(Icons.analytics, color: Color(0xFFF0B90B), size: 24),
+                            const Icon(Icons.analytics, color: Colors.white, size: 24),
                             const SizedBox(width: 10),
                             Text(
                               'Founder Strategic Analysis',
                               style: GoogleFonts.outfit(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: const Color(0xFFF0B90B),
+                                color: Colors.white,
                               ),
                             ),
                           ],
@@ -352,13 +352,13 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF0B90B).withOpacity(0.1),
+                                color: Colors.white.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 condition.toUpperCase(),
                                 style: GoogleFonts.inter(
-                                  color: const Color(0xFFF0B90B),
+                                  color: Colors.white,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 11,
                                   letterSpacing: 0.5,
@@ -429,7 +429,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                             Text(
                               '$competitorIndex/100',
                               style: GoogleFonts.inter(
-                                color: const Color(0xFFF0B90B),
+                                color: Colors.white,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
                               ),
@@ -442,7 +442,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                           child: LinearProgressIndicator(
                             value: competitorIndex / 100.0,
                             backgroundColor: binanceBorder,
-                            color: const Color(0xFFF0B90B),
+                            color: Colors.white,
                             minHeight: 4,
                           ),
                         ),
@@ -1156,7 +1156,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                 child: ElevatedButton(
                   onPressed: () => _showAnalysisModal(context, ticker),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF0B90B), // premium gold
+                    backgroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     padding: EdgeInsets.zero,
                   ),

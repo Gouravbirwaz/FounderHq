@@ -1,61 +1,39 @@
 "use client";
 
-import { useEffect, useState, useRef, use } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { NeonButton } from "@/components/ui/NeonButton";
 import { useFundraiseSocket } from "@/hooks/useFundraiseSocket";
 import { useAuth } from "@/hooks/useAuth";
 import { apiFetch } from "@/lib/api";
+import { formatINR } from "@/lib/fundingUpload";
 import { toast, ToastProvider } from "@/components/ui/Toast";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-    ArrowLeft,
-    Calendar,
-    Users,
-    Globe,
-    FileText,
-    TrendingUp,
-    Shield,
-    Bell,
-    BellOff,
-    CheckCircle2,
-    Video,
-    Clock,
-    Linkedin,
-    Coins,
-    ArrowUpRight,
-    AlertCircle,
-    X,
-    Check,
-    Lock
+    ArrowLeft, Users, Globe, FileText, TrendingUp, Shield, ShieldCheck,
+    Bell, BellOff, Coins, ArrowUpRight, AlertCircle, X, Check, Lock, Video
 } from "lucide-react";
 
-// ─── Design Tokens (matches prospects/page.tsx) ──────────────────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
-    warnBg:     "rgba(196,160,58,0.08)",
-    neutral:    "#6B7280",
-    neutralBg:  "rgba(107,114,128,0.08)",
-    text:       "var(--text-primary, #F0EDE6)",
-    textMuted:  "var(--text-secondary, #8A8F9E)",
-    textDim:    "var(--text-tertiary, #4D5265)",
-    border:     "var(--border-subtle, rgba(255,255,255,0.07))",
+    gold:         "#F5C563",
+    goldMuted:    "#F5C56318",
+    goldBorder:   "#F5C56335",
+    up:           "#5BAF85",
+    upBg:         "rgba(91,175,133,0.08)",
+    warn:         "#C4A03A",
+    warnBg:       "rgba(196,160,58,0.08)",
+    text:         "var(--text-primary, #F0EDE6)",
+    textMuted:    "var(--text-secondary, #8A8F9E)",
+    textDim:      "var(--text-tertiary, #4D5265)",
+    border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:    "var(--surface-1, #10141F)",
-    card:       "var(--card-bg, #0E1219)",
-    mono:       "'DM Mono', monospace",
+    surface:      "var(--surface-1, #10141F)",
+    card:         "var(--card-bg, #0E1219)",
+    mono:         "'DM Mono', monospace",
 };
 
-const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
+const loadRazorpayScript = () =>
+    new Promise<boolean>((resolve) => {
         if (typeof window !== "undefined" && (window as any).Razorpay) {
             resolve(true);
             return;
@@ -66,164 +44,140 @@ const loadRazorpayScript = () => {
         script.onerror = () => resolve(false);
         document.body.appendChild(script);
     });
-};
 
-export default function FundingRoomPage() {
+export default function FundingDetailPage() {
     const params = useParams();
     const router = useRouter();
-    const sessionId = params.id as string;
+    const id = params.id as string;
     const { user } = useAuth();
 
+    const [entityType, setEntityType] = useState<"campaign" | "session" | null>(null);
+    const [campaign, setCampaign] = useState<any>(null);
     const [sessionDetails, setSessionDetails] = useState<any>(null);
-    const [loadingDetails, setLoadingDetails] = useState(true);
+    const [loading, setLoading] = useState(true);
+
+    // Live session controls
     const [showPledgeModal, setShowPledgeModal] = useState(false);
     const [pledgeAmount, setPledgeAmount] = useState("");
     const [isPledging, setIsPledging] = useState(false);
     const [isWatching, setIsWatching] = useState(false);
-    const [watchLoading, setWatchLoading] = useState(false);
 
-    // Live Socket hook
     const {
         connected,
         investorCount,
         pledges,
         totalPledged,
         sessionStatus,
-        triggerPledgeSim,
         setPledges,
         setTotalPledged,
-        setSessionStatus
-    } = useFundraiseSocket(sessionId);
-
-    // Fetch initial details
-    const fetchSession = async () => {
-        setLoadingDetails(true);
-        try {
-            const data = await apiFetch(`/fundraise/sessions/${sessionId}`);
-            setSessionDetails(data);
-            setTotalPledged(data.total_pledged || 0);
-            setSessionStatus(data.status);
-            setIsWatching(data.is_watching || false);
-            
-            // Load initial pledges
-            const initialPledges = await apiFetch(`/fundraise/sessions/${sessionId}/pledges`);
-            setPledges(initialPledges);
-        } catch (err: any) {
-            toast("error", "Initialization Error", err.message);
-        } finally {
-            setLoadingDetails(false);
-        }
-    };
+        setSessionStatus,
+    } = useFundraiseSocket(entityType === "session" ? id : null);
 
     useEffect(() => {
-        if (sessionId) {
-            fetchSession();
-        }
-    }, [sessionId]);
+        if (!id) return;
+        const load = async () => {
+            setLoading(true);
+            try {
+                // 1. Try Campaign first (Verified Raise Rounds)
+                const camp = await apiFetch(`/funding/campaigns/${id}`, { bypassCache: true }).catch(() => null);
+                if (camp && camp.id) {
+                    setCampaign(camp);
+                    setEntityType("campaign");
+                    setLoading(false);
+                    return;
+                }
+                // 2. Fall back to FundraiseSession (Live Pitch Sessions)
+                const sess = await apiFetch(`/fundraise/sessions/${id}`, { bypassCache: true });
+                setSessionDetails(sess);
+                setEntityType("session");
+                setTotalPledged(sess.total_pledged || 0);
+                setSessionStatus(sess.status);
+                setIsWatching(sess.is_watching || false);
+                const initialPledges = await apiFetch(`/fundraise/sessions/${id}/pledges`, { bypassCache: true }).catch(() => []);
+                setPledges(Array.isArray(initialPledges) ? initialPledges : []);
+            } catch (err: any) {
+                toast("error", "Not Found", err.message || "Could not load fundraising record.");
+            } finally {
+                setLoading(false);
+            }
+        };
+        load();
+    }, [id]);
 
-    const isOwner = sessionDetails && sessionDetails.venture_user_id === user?.user_id;
+    const borderLine = `1px solid ${T.border}`;
 
-    // Handle watch toggle
     const handleWatchToggle = async () => {
         if (!sessionDetails) return;
-        setWatchLoading(true);
         try {
             if (isWatching) {
-                await apiFetch(`/fundraise/sessions/${sessionId}/watch`, {
-                    method: "DELETE"
-                });
+                await apiFetch(`/fundraise/sessions/${id}/watch`, { method: "DELETE" });
                 setIsWatching(false);
-                setSessionDetails((prev: any) => ({ ...prev, watcher_count: Math.max(0, (prev.watcher_count || 0) - 1) }));
-                toast("success", "Notifications Off", `You will no longer be notified when ${sessionDetails.company_name} goes live.`);
+                toast("info", "Notifications Off", "Unsubscribed from session launch alerts.");
             } else {
-                await apiFetch(`/fundraise/sessions/${sessionId}/watch`, {
-                    method: "POST"
-                });
+                await apiFetch(`/fundraise/sessions/${id}/watch`, { method: "POST" });
                 setIsWatching(true);
-                setSessionDetails((prev: any) => ({ ...prev, watcher_count: (prev.watcher_count || 0) + 1 }));
-                toast("success", "Notifications On", `We will send you an email when ${sessionDetails.company_name} goes live!`);
+                toast("success", "Notifications On", "You will be notified when this pitch goes live.");
             }
         } catch (err: any) {
-            toast("error", "Subscription Failed", err.message);
-        } finally {
-            setWatchLoading(false);
+            toast("error", "Action Failed", err.message);
         }
     };
 
-    // Handle pledge submission
     const handlePledgeSubmit = async () => {
         const amount = parseFloat(pledgeAmount);
-        if (isNaN(amount) || amount <= 0) {
-            toast("error", "Invalid Amount", "Please enter a valid backing amount.");
+        if (isNaN(amount) || amount < 1000) {
+            toast("error", "Invalid Amount", "Minimum pledge commitment is ₹1,000.");
             return;
         }
-
-        if (amount < 1000) {
-            toast("error", "Below Minimum", "Minimum pledge commitment is ₹1,000.");
-            return;
-        }
-
-        if (totalPledged + amount > sessionDetails.funding_goal_hard_cap) {
-            toast("error", "Hard Cap Exceeded", "Your pledge would push the funding round beyond the hard cap.");
+        if (sessionDetails && totalPledged + amount > sessionDetails.funding_goal_hard_cap) {
+            toast("error", "Hard Cap Exceeded", "Amount exceeds remaining round capacity.");
             return;
         }
 
         setIsPledging(true);
         try {
-            const res = await apiFetch(`/fundraise/sessions/${sessionId}/pledge`, {
+            const res = await apiFetch(`/fundraise/sessions/${id}/pledge`, {
                 method: "POST",
-                body: JSON.stringify({ amount, gateway: "razorpay" })
+                body: JSON.stringify({ amount, gateway: "razorpay" }),
             });
 
-            if (res.status === "authorized") {
-                toast("success", "Pledge Authorized", `Card hold authorized for ₹${amount.toLocaleString()} successfully.`);
-                
-                if (!connected) {
-                    triggerPledgeSim({
-                        id: res.pledge_id,
-                        user_name: user?.name ? user.name.substring(0, 2) + "***" : "Anonymous",
-                        amount,
-                        created_at: new Date().toISOString()
-                    });
+            if (res.status === "pending" && res.gateway === "razorpay") {
+                if (!res.key_id) {
+                    toast("error", "Gateway Unconfigured", "Razorpay credentials are required for live pledge authorization.");
+                    setIsPledging(false);
+                    return;
                 }
-
-                setShowPledgeModal(false);
-                setPledgeAmount("");
-            } else if (res.status === "pending" && res.gateway === "razorpay") {
                 const scriptLoaded = await loadRazorpayScript();
                 if (!scriptLoaded) {
-                    toast("error", "SDK Load Failed", "Failed to load Razorpay SDK. Please check your internet connection.");
+                    toast("error", "SDK Error", "Failed to load Razorpay checkout script.");
                     setIsPledging(false);
                     return;
                 }
 
-                const options = {
+                const rzp = new (window as any).Razorpay({
                     key: res.key_id,
-                    amount: amount * 100, // paise
+                    amount: Math.round(amount * 100),
                     currency: "INR",
                     name: "FounderHQ",
-                    description: `Pledge Hold for ${res.company_name}`,
+                    description: `Pledge Authorization for ${res.company_name}`,
                     order_id: res.order_id,
-                    handler: async function (response: any) {
-                        setIsPledging(true);
+                    prefill: { name: user?.name || "", email: user?.email || "" },
+                    theme: { color: "#B8892A" },
+                    modal: { ondismiss: () => setIsPledging(false) },
+                    handler: async (response: any) => {
                         try {
-                            const verifyRes = await apiFetch(`/fundraise/sessions/${sessionId}/pledge/${res.pledge_id}/verify-razorpay`, {
+                            const verified = await apiFetch(`/fundraise/sessions/${id}/pledge/${res.pledge_id}/verify-razorpay`, {
                                 method: "POST",
                                 body: JSON.stringify({
                                     razorpay_order_id: response.razorpay_order_id,
                                     razorpay_payment_id: response.razorpay_payment_id,
-                                    razorpay_signature: response.razorpay_signature
-                                })
+                                    razorpay_signature: response.razorpay_signature,
+                                }),
                             });
-                            toast("success", "Pledge Authorized", `Card hold authorized for ₹${amount.toLocaleString()} successfully.`);
-                            if (!connected) {
-                                triggerPledgeSim({
-                                    id: res.pledge_id,
-                                    user_name: user?.name ? user.name.substring(0, 2) + "***" : "Anonymous",
-                                    amount,
-                                    created_at: new Date().toISOString()
-                                });
-                            }
+                            setTotalPledged(verified.total_pledged ?? totalPledged + amount);
+                            const refreshed = await apiFetch(`/fundraise/sessions/${id}/pledges`, { bypassCache: true }).catch(() => null);
+                            if (Array.isArray(refreshed)) setPledges(refreshed);
+                            toast("success", "Pledge Authorized", `Razorpay hold verified for ${formatINR(amount)}.`);
                             setShowPledgeModal(false);
                             setPledgeAmount("");
                         } catch (err: any) {
@@ -232,23 +186,11 @@ export default function FundingRoomPage() {
                             setIsPledging(false);
                         }
                     },
-                    prefill: {
-                        name: user?.name || "",
-                        email: user?.email || "",
-                    },
-                    theme: {
-                        color: "#C9A84C"
-                    },
-                    modal: {
-                        ondismiss: function() {
-                            setIsPledging(false);
-                        }
-                    }
-                };
-                const rzp = new (window as any).Razorpay(options);
+                });
                 rzp.open();
             } else {
-                toast("success", "Pledge Initiated", "Check instructions to complete payment.");
+                toast("error", "Unsupported Response", "Unexpected gateway state returned.");
+                setIsPledging(false);
             }
         } catch (err: any) {
             toast("error", "Authorization Failed", err.message);
@@ -256,638 +198,309 @@ export default function FundingRoomPage() {
         }
     };
 
-    if (loadingDetails) {
+    if (loading) {
         return (
             <DashboardLayout>
-                <div style={{ textAlign: "center", padding: "80px 0", color: T.textDim, fontSize: "12px", fontFamily: T.mono }}>Synchronizing pitching feeds…</div>
+                <div style={{ textAlign: "center", padding: "80px 0", color: T.textDim, fontSize: 12, fontFamily: T.mono }}>
+                    SYNCHRONIZING FUNDRAISING RECORD...
+                </div>
             </DashboardLayout>
         );
     }
 
-    if (!sessionDetails) {
+    if (!campaign && !sessionDetails) {
         return (
             <DashboardLayout>
-                <div style={{ maxWidth: "400px", margin: "80px auto", textAlign: "center", padding: "20px", border: `1px solid ${T.border}`, borderRadius: "12px", backgroundColor: T.card }}>
-                    <h2 style={{ fontSize: "16px", fontWeight: 700, color: T.text, marginBottom: "16px" }}>Session not found</h2>
+                <div style={{ maxWidth: 420, margin: "80px auto", textAlign: "center", padding: 28, border: borderLine, background: T.card }}>
+                    <h2 style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 16 }}>Fundraising round not found</h2>
                     <Link href="/funding">
-                        <button style={{
-                            padding: "8px 16px",
-                            fontSize: "11px",
-                            fontWeight: 600,
-                            fontFamily: T.mono,
-                            textTransform: "uppercase",
-                            color: T.gold,
-                            background: T.goldMuted,
-                            border: `1px solid ${T.goldBorder}`,
-                            borderRadius: "4px",
-                            cursor: "pointer"
-                        }}>Return to Funding Section</button>
+                        <button style={{ padding: "8px 16px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 11, cursor: "pointer" }}>
+                            Return to Funding Terminal
+                        </button>
                     </Link>
                 </div>
             </DashboardLayout>
         );
     }
 
+    /* ── VIEW A: Verified Raise Round (Campaign) ───────────────────────────── */
+    if (entityType === "campaign" && campaign) {
+        const cid = campaign.id || campaign._id;
+        const settledPct = campaign.funding_goal > 0 ? Math.min(100, Math.round((campaign.amount_raised / campaign.funding_goal) * 100)) : 0;
+
+        return (
+            <DashboardLayout>
+                <ToastProvider />
+                <div style={{ maxWidth: 1320, margin: "0 auto", padding: "28px 24px 80px", fontFamily: "Outfit, sans-serif" }}>
+                    <div style={{ marginBottom: 20 }}>
+                        <Link href="/funding" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontFamily: T.mono, color: T.textDim, textTransform: "uppercase", textDecoration: "none" }}>
+                            <ArrowLeft size={12} /> Back to Institutional Terminal
+                        </Link>
+                    </div>
+
+                    {/* Header */}
+                    <div style={{ padding: 28, background: T.card, border: `1px solid ${T.borderStrong}`, marginBottom: 24 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
+                            <div style={{ maxWidth: 740 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold }}>
+                                        {(campaign.instrument_type || "safe").toUpperCase()}
+                                    </span>
+                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, color: T.textMuted }}>
+                                        {campaign.sector || "Technology"} · {campaign.stage || "Seed"}
+                                    </span>
+                                    {campaign.kyb_verified && (
+                                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, background: T.upBg, color: T.up, border: "1px solid rgba(91,175,133,0.3)" }}>
+                                            <ShieldCheck size={10} /> KYB Verified {campaign.cin_or_ein ? `(${campaign.cin_or_ein})` : ""}
+                                        </span>
+                                    )}
+                                </div>
+                                <div style={{ fontFamily: T.mono, fontSize: 11, color: T.gold, marginBottom: 4 }}>{campaign.company_name || campaign.owner_name}</div>
+                                <h1 style={{ fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 10px" }}>{campaign.title}</h1>
+                                <p style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.65, margin: 0 }}>{campaign.description}</p>
+                            </div>
+
+                            <Link href={`/funding/${cid}/deal-room`} style={{ textDecoration: "none" }}>
+                                <button style={{ padding: "12px 22px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 11, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+                                    <Lock size={13} /> Enter NDA Deal Room & Invest
+                                </button>
+                            </Link>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: 24 }}>
+                        <div className="lg:col-span-2" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                            {/* Use of Funds */}
+                            <div style={{ padding: 22, background: T.card, border: borderLine }}>
+                                <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.gold, textTransform: "uppercase", margin: "0 0 14px" }}>
+                                    Structured Use of Funds
+                                </h2>
+                                <div className="grid grid-cols-2 md:grid-cols-5" style={{ gap: 10 }}>
+                                    {(campaign.use_of_funds || []).map((f: any, idx: number) => (
+                                        <div key={idx} style={{ padding: 12, background: T.surface, border: borderLine }}>
+                                            <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>{f.label}</div>
+                                            <div style={{ fontFamily: T.mono, fontSize: 18, fontWeight: 700, color: T.text, marginTop: 4 }}>{f.pct}%</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Escrow Tranches */}
+                            <div style={{ padding: 22, background: T.card, border: borderLine }}>
+                                <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.gold, textTransform: "uppercase", margin: "0 0 14px" }}>
+                                    Milestone Escrow Release Schedule
+                                </h2>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                    {(campaign.tranches || []).map((t: any, idx: number) => (
+                                        <div key={idx} style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                            <div>
+                                                <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{t.label}</div>
+                                                <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", marginTop: 2 }}>Status: {t.status}</div>
+                                            </div>
+                                            <span style={{ fontFamily: T.mono, fontSize: 14, fontWeight: 700, color: T.gold }}>{t.pct}%</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Pitch Deck if attached */}
+                            {campaign.pitch_deck_url && (
+                                <div style={{ padding: 22, background: T.card, border: borderLine }}>
+                                    <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.gold, textTransform: "uppercase", margin: "0 0 14px" }}>
+                                        Investor Pitch Deck
+                                    </h2>
+                                    <a href={campaign.pitch_deck_url} target="_blank" rel="noreferrer" style={{ color: T.gold, fontFamily: T.mono, fontSize: 12, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                        <FileText size={14} /> Open Uploaded Pitch Deck PDF <ArrowUpRight size={13} />
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Sidebar Metrics */}
+                        <div className="lg:col-span-1" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                            <div style={{ padding: 22, background: T.card, border: borderLine, display: "flex", flexDirection: "column", gap: 14 }}>
+                                <div style={{ fontFamily: T.mono, fontSize: 10, color: T.textDim, textTransform: "uppercase" }}>Escrow Progress</div>
+                                <div style={{ fontFamily: T.mono, fontSize: 26, fontWeight: 700, color: T.up }}>{formatINR(campaign.amount_raised)}</div>
+                                <div style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted }}>
+                                    of {formatINR(campaign.funding_goal)} goal ({settledPct}%)
+                                </div>
+                                <div style={{ width: "100%", height: 6, background: T.surface }}>
+                                    <div style={{ height: "100%", width: `${settledPct}%`, background: T.up }} />
+                                </div>
+                                <div className="grid grid-cols-2" style={{ gap: 10, paddingTop: 6 }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                        <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>VALUATION / CAP</div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.text }}>{formatINR(campaign.valuation)}</div>
+                                    </div>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                        <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>EQUITY OFFERED</div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.text }}>{campaign.equity_offered}%</div>
+                                    </div>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                        <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>MIN TICKET</div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 600, color: T.text }}>{formatINR(campaign.min_investment)}</div>
+                                    </div>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                        <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>MAX TICKET</div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 600, color: T.text }}>{formatINR(campaign.max_investment)}</div>
+                                    </div>
+                                </div>
+                                <Link href={`/funding/${cid}/deal-room`} style={{ textDecoration: "none", marginTop: 6 }}>
+                                    <button style={{ width: "100%", padding: "11px 14px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
+                                        Open Deal Room to Reserve Allocation
+                                    </button>
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </DashboardLayout>
+        );
+    }
+
+    /* ── VIEW B: Live Pitch Session (FundraiseSession) ─────────────────────── */
     const hardCap = sessionDetails.funding_goal_hard_cap;
     const softCap = sessionDetails.funding_goal_soft_cap;
-    const progressPct = Math.min(100, Math.round((totalPledged / hardCap) * 100));
-
+    const progressPct = hardCap > 0 ? Math.min(100, Math.round((totalPledged / hardCap) * 100)) : 0;
     const isLive = sessionStatus === "live";
-    const borderLine = `1px solid ${T.border}`;
+    const isOwner = sessionDetails.venture_user_id === (user?.id || user?.user_id);
 
     return (
         <DashboardLayout>
             <ToastProvider />
-            <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
-            `}</style>
-            
             <div style={{ maxWidth: 1400, margin: "0 auto", padding: "28px 24px 80px", fontFamily: "Outfit, sans-serif" }}>
-                
-                {/* Back / Navigation Bar */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-                    <Link href="/funding" style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: 600, color: T.textDim, fontFamily: T.mono, textTransform: "uppercase", textDecoration: "none" }}>
-                        <ArrowLeft size={12} /> Back to Funding listings
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+                    <Link href="/funding" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, color: T.textDim, fontFamily: T.mono, textTransform: "uppercase", textDecoration: "none" }}>
+                        <ArrowLeft size={12} /> Back to Funding Terminal
                     </Link>
-                    
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: connected ? T.up : "#EF4444", display: "inline-block" }} />
-                        <span style={{ fontSize: "9px", fontWeight: 700, fontFamily: T.mono, textTransform: "uppercase", color: T.textDim, letterSpacing: "0.08em" }}>
-                            {connected ? "Live Node Synced" : "Reconnecting Link..."}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: connected ? T.up : "#EF4444", display: "inline-block" }} />
+                        <span style={{ fontSize: 9, fontWeight: 700, fontFamily: T.mono, textTransform: "uppercase", color: T.textDim }}>
+                            {connected ? "WebSocket Orderbook Synced" : "WebSocket Offline"}
                         </span>
                     </div>
                 </div>
 
-                {/* Hero / Header Card (If not live) */}
-                {!isLive && (
-                    <div style={{
-                        padding: "28px",
-                        borderRadius: "20px",
-                        border: `1px solid ${T.borderStrong}`,
-                        backgroundColor: T.card,
-                        marginBottom: "28px"
-                    }}>
-                        <div className="flex flex-col md:flex-row" style={{ gap: "16px", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
-                                    <span style={{ 
-                                        padding: "2px 8px", 
-                                        borderRadius: "4px", 
-                                        fontSize: "9px", 
-                                        fontFamily: T.mono,
-                                        fontWeight: 600, 
-                                        textTransform: "uppercase", 
-                                        backgroundColor: T.goldMuted, 
-                                        color: T.gold, 
-                                        border: `1px solid ${T.goldBorder}` 
-                                    }}>
-                                        {sessionDetails.sector}
-                                    </span>
-                                    <span style={{ 
-                                        padding: "2px 8px", 
-                                        borderRadius: "4px", 
-                                        fontSize: "9px", 
-                                        fontFamily: T.mono,
-                                        fontWeight: 600, 
-                                        textTransform: "uppercase", 
-                                        backgroundColor: T.goldMuted, 
-                                        color: T.gold, 
-                                        border: `1px solid ${T.goldBorder}` 
-                                    }}>
-                                        {sessionDetails.round_type?.replace("_", " ")}
-                                    </span>
-                                    {sessionStatus === "scheduled" && (
-                                        <span style={{ 
-                                            padding: "2px 8px", 
-                                            borderRadius: "4px", 
-                                            fontSize: "9px", 
-                                            fontFamily: T.mono,
-                                            fontWeight: 600, 
-                                            textTransform: "uppercase", 
-                                            backgroundColor: T.warnBg, 
-                                            color: T.warn, 
-                                            border: `1px solid ${T.goldBorder}` 
-                                        }}>
-                                            Upcoming Pitch
-                                        </span>
-                                    )}
-                                    {sessionStatus === "completed" && (
-                                        <span style={{ 
-                                            padding: "2px 8px", 
-                                            borderRadius: "4px", 
-                                            fontSize: "9px", 
-                                            fontFamily: T.mono,
-                                            fontWeight: 600, 
-                                            textTransform: "uppercase", 
-                                            backgroundColor: T.upBg, 
-                                            color: T.up, 
-                                            border: `1px solid ${T.goldBorder}` 
-                                        }}>
-                                            Funded Successful
-                                        </span>
-                                    )}
-                                </div>
-                                <h1 style={{ fontSize: "28px", fontWeight: 700, color: T.text, margin: 0, letterSpacing: "-0.02em" }}>{sessionDetails.company_name}</h1>
-                                {sessionDetails.website_url && (
-                                    <a href={sessionDetails.website_url} target="_blank" rel="noreferrer" style={{ fontSize: "12px", color: T.gold, fontWeight: 600, display: "flex", alignItems: "center", gap: "4px", textDecoration: "none" }}>
-                                        <Globe size={13} /> {sessionDetails.website_url}
-                                    </a>
-                                )}
+                <div style={{ padding: 28, border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, marginBottom: 24 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
+                        <div>
+                            <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                                <span style={{ padding: "2px 8px", fontSize: 9, fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, color: T.gold, border: `1px solid ${T.goldBorder}` }}>
+                                    {sessionDetails.sector}
+                                </span>
+                                <span style={{ padding: "2px 8px", fontSize: 9, fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", background: isLive ? "#EF4444" : T.surface, color: isLive ? "#FFF" : T.textMuted, border: borderLine }}>
+                                    {sessionStatus}
+                                </span>
                             </div>
-
-                            {sessionStatus === "scheduled" && (
-                                <button 
-                                    onClick={handleWatchToggle}
-                                    style={{
-                                        padding: "10px 20px",
-                                        fontSize: "11px",
-                                        fontFamily: T.mono,
-                                        fontWeight: 700,
-                                        textTransform: "uppercase",
-                                        letterSpacing: "0.08em",
-                                        borderRadius: "4px",
-                                        backgroundColor: isWatching ? "transparent" : T.gold,
-                                        color: isWatching ? T.gold : "#000",
-                                        border: `1px solid ${isWatching ? T.goldBorder : T.gold}`,
-                                        cursor: "pointer",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "6px"
-                                    }}
-                                >
-                                    {isWatching ? (
-                                        <>
-                                            <BellOff size={12} /> Stop Notifications
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Bell size={12} /> Notify Me When Live
-                                        </>
-                                    )}
-                                </button>
-                            )}
+                            <h1 style={{ fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 8px" }}>{sessionDetails.company_name}</h1>
+                            <p style={{ fontSize: 13, color: T.textMuted, margin: 0 }}>{sessionDetails.company_description}</p>
                         </div>
-
-                        <p style={{ fontSize: "13px", color: T.textMuted, lineHeight: 1.6, margin: 0 }}>{sessionDetails.company_description}</p>
-                    </div>
-                )}
-
-                {/* Main View Columns */}
-                <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr]" style={{ gap: "28px" }}>
-                    
-                    {/* LEFT & CENTER: Stream representation or Details */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
-                        
-                        {isLive ? (
-                            /* Video Player Box */
-                            <div style={{ 
-                                position: "relative", 
-                                border: `1px solid ${T.borderStrong}`, 
-                                borderRadius: "20px", 
-                                overflow: "hidden", 
-                                aspectRatio: "16/9", 
-                                backgroundColor: "#000", 
-                                display: "flex", 
-                                flexDirection: "column", 
-                                alignItems: "center", 
-                                justifyContent: "center"
-                            }}>
-                                <div style={{ position: "absolute", top: "16px", left: "16px", zIndex: 10, backgroundColor: "#EF4444", color: "#FFFFFF", fontFamily: T.mono, fontWeight: 700, fontSize: "9px", letterSpacing: "0.1em", padding: "4px 10px", borderRadius: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
-                                    <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#FFFFFF", display: "inline-block" }} />
-                                    Live Stream
-                                </div>
-
-                                <div style={{ display: "flex", alignItems: "center", gap: "6px", zIndex: 10, marginBottom: "16px", height: "64px" }}>
-                                    {[...Array(12)].map((_, i) => (
-                                        <motion.div
-                                            key={i}
-                                            style={{ width: "4px", backgroundColor: T.gold, borderRadius: "2px" }}
-                                            animate={{ height: [12, 54, 20, 48, 12][i % 5] }}
-                                            transition={{
-                                                duration: 0.8 + (i % 3) * 0.1,
-                                                repeat: Infinity,
-                                                repeatType: "reverse",
-                                                ease: "easeInOut"
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-
-                                <div style={{ textAlign: "center", zIndex: 10, padding: "0 16px" }}>
-                                    <h2 style={{ fontSize: "18px", fontWeight: 700, color: "#FFFFFF", margin: "0 0 8px" }}>{sessionDetails.company_name} Live Pitch</h2>
-                                    <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.7)", maxWidth: "380px", margin: "0 auto", lineHeight: 1.5 }}>
-                                        Founder team is presenting their investor slide deck. Pledges made during this session are authorized in real-time.
-                                    </p>
-                                </div>
-                            </div>
-                        ) : (
-                            /* Pitch Deck Viewer */
-                            <div style={{
-                                padding: "24px",
-                                borderRadius: "20px",
-                                border: `1px solid ${T.border}`,
-                                backgroundColor: T.card,
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "16px"
-                            }}>
-                                <h2 style={{ fontSize: "16px", fontWeight: 700, color: T.text, margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <FileText size={16} style={{ color: T.gold }} /> Pitch Deck Document
-                                </h2>
-                                {sessionDetails.pitch_deck_url ? (
-                                    <div style={{ border: borderLine, borderRadius: "12px", overflow: "hidden", aspectRatio: "16/9", backgroundColor: T.surface, position: "relative" }}>
-                                        <iframe 
-                                            src={sessionDetails.pitch_deck_url} 
-                                            style={{ width: "100%", height: "100%", border: "none" }}
-                                            title="Pitch Deck PDF"
-                                        />
-                                    </div>
-                                ) : (
-                                    <div style={{ textAlign: "center", padding: "40px 0", backgroundColor: T.surface, border: borderLine, borderRadius: "12px", color: T.textDim, fontSize: "12px" }}>
-                                        No pitch deck file attached.
-                                    </div>
-                                )}
-                            </div>
+                        {sessionStatus === "scheduled" && (
+                            <button onClick={handleWatchToggle} style={{ padding: "10px 18px", background: isWatching ? "transparent" : T.gold, color: isWatching ? T.gold : "#000", border: `1px solid ${T.goldBorder}`, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                                {isWatching ? <><BellOff size={12} /> Stop Alerts</> : <><Bell size={12} /> Notify Me When Live</>}
+                            </button>
                         )}
-
-                        {/* Founding Team */}
-                        <div style={{
-                            padding: "24px",
-                            borderRadius: "20px",
-                            border: `1px solid ${T.border}`,
-                            backgroundColor: T.card,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "16px"
-                        }}>
-                            <h2 style={{ fontSize: "16px", fontWeight: 700, color: T.text, margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                                <Users size={16} style={{ color: T.gold }} /> Founding team
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: "16px" }}>
-                                {sessionDetails.founding_team && sessionDetails.founding_team.map((founder: any, idx: number) => (
-                                    <div key={idx} style={{ padding: "16px", backgroundColor: T.surface, border: borderLine, borderRadius: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
-                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                                            <div>
-                                                <h3 style={{ fontWeight: 700, color: T.text, fontSize: "13px", margin: 0 }}>{founder.name}</h3>
-                                                <p style={{ fontSize: "9px", fontFamily: T.mono, fontWeight: 600, color: T.textDim, textTransform: "uppercase", margin: "2px 0 0" }}>{founder.role}</p>
-                                            </div>
-                                            {founder.linkedin_url && (
-                                                <a href={founder.linkedin_url} target="_blank" rel="noreferrer" style={{ color: T.textDim }}>
-                                                    <Linkedin size={13} />
-                                                </a>
-                                            )}
-                                        </div>
-                                        <p style={{ fontSize: "12px", color: T.textMuted, lineHeight: 1.5, margin: 0 }}>{founder.bio || "No biography provided."}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* RIGHT: Real-Time Backing panel & Progress */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
-                        
-                        <div style={{
-                            padding: "24px",
-                            borderRadius: "20px",
-                            border: `1px solid ${isLive ? T.gold : T.border}`,
-                            backgroundColor: T.card,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "16px"
-                        }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: "12px" }}>
-                                <h2 style={{ fontSize: "11px", fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", color: T.textMuted, margin: 0, letterSpacing: "0.08em" }}>Commitment round</h2>
-                                <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: 600, color: T.textDim }}>
-                                    <Users size={12} style={{ color: T.gold }} />
-                                    <span>{investorCount} live</span>
-                                </div>
-                            </div>
-
-                            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                                <p style={{ fontSize: "9px", fontFamily: T.mono, fontWeight: 600, textTransform: "uppercase", color: T.textDim, margin: 0, letterSpacing: "0.08em" }}>Capital Pledged</p>
-                                <p style={{ fontSize: "28px", fontWeight: 700, color: T.up, fontFamily: T.mono, margin: 0 }}>₹{totalPledged.toLocaleString()}</p>
-                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "9px", fontFamily: T.mono, color: T.textDim, paddingTop: "4px" }}>
-                                    <span>Soft Cap: ₹{softCap.toLocaleString()}</span>
-                                    <span>Hard Cap: ₹{hardCap.toLocaleString()}</span>
-                                </div>
-                            </div>
-
-                            {/* Progress bar */}
-                            <div style={{ width: "100%", height: "8px", backgroundColor: T.surface, borderRadius: "4px", overflow: "hidden", position: "relative" }}>
-                                <div 
-                                    style={{ 
-                                        height: "100%", 
-                                        backgroundColor: T.gold,
-                                        width: `${progressPct}%`,
-                                        transition: "width 0.3s ease"
-                                    }}
-                                />
-                            </div>
-
-                            {/* CTAs */}
-                            <div style={{ display: "flex", flexDirection: "column", gap: "12px", paddingTop: "8px" }}>
-                                <Link href={`/funding/${sessionId}/deal-room`} style={{ textDecoration: "none" }}>
-                                    <button 
-                                        style={{
-                                            width: "100%",
-                                            padding: "10px 12px",
-                                            fontSize: "11px",
-                                            fontFamily: T.mono,
-                                            fontWeight: 700,
-                                            textTransform: "uppercase",
-                                            letterSpacing: "0.08em",
-                                            backgroundColor: "transparent",
-                                            color: T.gold,
-                                            border: `1px solid ${T.goldBorder}`,
-                                            borderRadius: "4px",
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            gap: "6px"
-                                        }}
-                                    >
-                                        <Shield size={12} style={{ color: T.gold }} /> Enter Gated Deal Room
-                                    </button>
-                                </Link>
-
-                                {isLive ? (
-                                    isOwner ? (
-                                        <div style={{ padding: "10px", backgroundColor: T.surface, border: borderLine, borderRadius: "8px", textAlign: "center", fontSize: "11px", fontWeight: 600, color: T.textDim }}>
-                                            Go to your dashboard to manage the live round.
-                                        </div>
-                                    ) : (
-                                        <button 
-                                            onClick={() => setShowPledgeModal(true)} 
-                                            style={{
-                                                width: "100%",
-                                                padding: "10px 12px",
-                                                fontSize: "11px",
-                                                fontFamily: T.mono,
-                                                fontWeight: 700,
-                                                textTransform: "uppercase",
-                                                letterSpacing: "0.08em",
-                                                backgroundColor: T.gold,
-                                                color: "#000000",
-                                                border: "none",
-                                                borderRadius: "4px",
-                                                cursor: "pointer",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                                gap: "6px"
-                                            }}
-                                        >
-                                            <Coins size={12} /> Back this Round
-                                        </button>
-                                    )
-                                ) : (
-                                    <div style={{ padding: "10px", backgroundColor: T.surface, border: borderLine, borderRadius: "8px", textAlign: "center", fontSize: "10px", fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", color: T.textDim, display: "flex", justifyContent: "center", alignItems: "center", gap: "6px" }}>
-                                        <Lock size={12} /> {sessionStatus === "scheduled" ? "Live stream upcoming" : `Round Closed (${sessionStatus})`}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Real-time commitments feed */}
-                        <div style={{
-                            flex: 1,
-                            minHeight: "300px",
-                            padding: "24px",
-                            borderRadius: "20px",
-                            border: `1px solid ${T.border}`,
-                            backgroundColor: T.card,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "12px"
-                        }}>
-                            <h3 style={{ fontSize: "11px", fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", color: T.textMuted, margin: 0, letterSpacing: "0.08em", borderBottom: borderLine, paddingBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
-                                <TrendingUp size={12} style={{ color: T.gold }} /> Pledge Stream
-                            </h3>
-
-                            <div style={{ flex: 1, overflowY: "auto", maxHeight: "320px", display: "flex", flexDirection: "column", gap: "10px" }}>
-                                {pledges.length === 0 ? (
-                                    <div style={{ textAlign: "center", padding: "60px 0", color: T.textDim, fontSize: "11px", fontFamily: T.mono }}>
-                                        Waiting for backing pledges…
-                                    </div>
-                                ) : (
-                                    pledges.map((p) => (
-                                        <div 
-                                            key={p.id}
-                                            style={{
-                                                padding: "12px",
-                                                backgroundColor: T.surface,
-                                                border: borderLine,
-                                                borderRadius: "8px",
-                                                display: "flex",
-                                                justifyContent: "space-between",
-                                                alignItems: "center"
-                                            }}
-                                        >
-                                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                                                <p style={{ fontSize: "12px", fontWeight: 700, color: T.text, margin: 0 }}>{p.user_name}</p>
-                                                <p style={{ fontSize: "9px", fontFamily: T.mono, color: T.textDim, margin: 0 }}>
-                                                    {new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                                                </p>
-                                            </div>
-                                            <span style={{ fontSize: "12px", fontFamily: T.mono, fontWeight: 700, color: T.up }}>
-                                                +₹{p.amount.toLocaleString()}
-                                            </span>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Public compliance documents */}
-                        {!isLive && (
-                            <div style={{
-                                padding: "24px",
-                                borderRadius: "20px",
-                                border: `1px solid ${T.border}`,
-                                backgroundColor: T.card,
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "16px"
-                            }}>
-                                <h2 style={{ fontSize: "16px", fontWeight: 700, color: T.text, margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <FileText size={16} style={{ color: T.gold }} /> Public Documents
-                                </h2>
-                                {sessionDetails.public_documents && sessionDetails.public_documents.length > 0 ? (
-                                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                                        {sessionDetails.public_documents.map((doc: any, idx: number) => (
-                                            <a 
-                                                key={idx} 
-                                                href={doc.url} 
-                                                target="_blank" 
-                                                rel="noreferrer"
-                                                style={{
-                                                    padding: "12px",
-                                                    backgroundColor: T.surface,
-                                                    border: borderLine,
-                                                    borderRadius: "8px",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    gap: "10px",
-                                                    fontSize: "12px",
-                                                    color: T.text,
-                                                    textDecoration: "none",
-                                                    transition: "all 0.2s"
-                                                }}
-                                            >
-                                                <FileText size={14} style={{ color: T.textDim }} />
-                                                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600 }}>{doc.name}</span>
-                                                <ArrowUpRight size={12} style={{ color: T.textDim }} />
-                                            </a>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div style={{ textAlign: "center", padding: "20px 0", backgroundColor: T.surface, border: borderLine, borderRadius: "8px", color: T.textDim, fontSize: "11px" }}>
-                                        No public compliance files loaded.
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
                     </div>
                 </div>
 
-                {/* Back Round Modal (Stripe manual capture authorization) */}
-                <AnimatePresence>
-                    {showPledgeModal && (
-                        <div style={{
-                            position: "fixed",
-                            inset: 0,
-                            zIndex: 50,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            padding: "16px",
-                            backgroundColor: "rgba(0,0,0,0.75)",
-                            backdropFilter: "blur(4px)"
-                        }}>
-                            <motion.div 
-                                initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: 30, scale: 0.95 }}
-                                style={{
-                                    width: "100%",
-                                    maxWidth: "440px",
-                                    backgroundColor: T.card,
-                                    border: `1px solid ${T.borderStrong}`,
-                                    borderRadius: "20px",
-                                    padding: "24px",
-                                    boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
-                                    position: "relative",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: "20px"
-                                }}
-                            >
-                                <button 
-                                    onClick={() => setShowPledgeModal(false)}
-                                    style={{
-                                        position: "absolute",
-                                        top: "16px",
-                                        right: "16px",
-                                        background: "transparent",
-                                        border: "none",
-                                        color: T.textDim,
-                                        cursor: "pointer"
-                                    }}
-                                >
-                                    <X size={16} />
-                                </button>
-
-                                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                                    <h3 style={{ fontSize: "18px", fontWeight: 700, color: T.text, margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                                        <Coins size={16} style={{ color: T.gold }} /> Back {sessionDetails.company_name}
-                                    </h3>
-                                    <p style={{ fontSize: "12px", color: T.textDim, margin: 0 }}>Authorize backing pledge via secure Stripe hold.</p>
+                <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr]" style={{ gap: 24 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+                        {/* Pitch Deck / Live Huddle Stage */}
+                        <div style={{ padding: 24, border: borderLine, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 16 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <h2 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                                    <FileText size={16} style={{ color: T.gold }} /> Pitch Deck & Live Room
+                                </h2>
+                                {isLive && (
+                                    <Link href="/huddle" style={{ textDecoration: "none" }}>
+                                        <button style={{ padding: "7px 14px", background: "#EF4444", border: "none", color: "#FFF", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                                            <Video size={12} /> Open Video Huddle
+                                        </button>
+                                    </Link>
+                                )}
+                            </div>
+                            {sessionDetails.pitch_deck_url ? (
+                                <div style={{ border: borderLine, aspectRatio: "16/9", backgroundColor: T.surface }}>
+                                    <iframe src={sessionDetails.pitch_deck_url} style={{ width: "100%", height: "100%", border: "none" }} title="Pitch Deck" />
                                 </div>
-
-                                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                                    <label style={{ fontSize: "10px", fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", color: T.textMuted, letterSpacing: "0.08em" }}>Pledge Amount (₹)</label>
-                                    <input 
-                                        type="number" 
-                                        value={pledgeAmount}
-                                        onChange={(e) => setPledgeAmount(e.target.value)}
-                                        placeholder="e.g. 50000" 
-                                        style={{
-                                            width: "100%",
-                                            backgroundColor: T.surface,
-                                            border: borderLine,
-                                            borderRadius: "8px",
-                                            height: "44px",
-                                            padding: "0 16px",
-                                            fontSize: "14px",
-                                            fontWeight: 700,
-                                            color: T.text,
-                                            fontFamily: T.mono,
-                                            outline: "none"
-                                        }}
-                                    />
-                                    <span style={{ fontSize: "10px", fontFamily: T.mono, color: T.textDim }}>
-                                        Min pledge: ₹1,000. Maximum allowed: ₹{(hardCap - totalPledged).toLocaleString()}
-                                    </span>
+                            ) : (
+                                <div style={{ padding: 40, textAlign: "center", background: T.surface, border: borderLine, color: T.textDim, fontSize: 12 }}>
+                                    No pitch deck PDF attached.
                                 </div>
-
-                                <div style={{ padding: "16px", backgroundColor: T.surface, border: borderLine, borderRadius: "12px", display: "flex", gap: "10px", fontSize: "11px", color: T.textMuted, lineHeight: 1.5 }}>
-                                    <AlertCircle size={14} style={{ color: T.gold, flexShrink: 0, marginTop: "2px" }} />
-                                    <p style={{ margin: 0 }}>
-                                        This is a commitment pledge. Your card will have a pre-authorization hold via Stripe. Funds will be captured only if this round hits the soft cap (₹{softCap.toLocaleString()}) by the end of the round.
-                                    </p>
-                                </div>
-
-                                <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-                                    <button 
-                                        onClick={() => setShowPledgeModal(false)}
-                                        style={{
-                                            padding: "8px 16px",
-                                            fontSize: "11px",
-                                            fontFamily: T.mono,
-                                            fontWeight: 700,
-                                            textTransform: "uppercase",
-                                            letterSpacing: "0.08em",
-                                            backgroundColor: "transparent",
-                                            color: T.textMuted,
-                                            border: borderLine,
-                                            borderRadius: "4px",
-                                            cursor: "pointer"
-                                        }}
-                                        disabled={isPledging}
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button 
-                                        onClick={handlePledgeSubmit}
-                                        style={{
-                                            padding: "8px 16px",
-                                            fontSize: "11px",
-                                            fontFamily: T.mono,
-                                            fontWeight: 700,
-                                            textTransform: "uppercase",
-                                            letterSpacing: "0.08em",
-                                            backgroundColor: T.gold,
-                                            color: "#000000",
-                                            border: "none",
-                                            borderRadius: "4px",
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "6px"
-                                        }}
-                                        disabled={isPledging}
-                                    >
-                                        Authorize Hold <Check size={12} />
-                                    </button>
-                                </div>
-                            </motion.div>
+                            )}
                         </div>
-                    )}
-                </AnimatePresence>
+                    </div>
 
+                    {/* Right Column: Live Orderbook */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                        <div style={{ padding: 24, border: `1px solid ${isLive ? T.gold : T.border}`, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.mono, fontSize: 10, color: T.textMuted }}>
+                                <span>COMMITMENT ROUND</span>
+                                <span><Users size={11} style={{ display: "inline", marginRight: 4 }} />{investorCount} live</span>
+                            </div>
+                            <div style={{ fontSize: 28, fontWeight: 700, color: T.up, fontFamily: T.mono }}>{formatINR(totalPledged)}</div>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontFamily: T.mono, color: T.textDim }}>
+                                <span>Soft Cap: {formatINR(softCap)}</span>
+                                <span>Hard Cap: {formatINR(hardCap)}</span>
+                            </div>
+                            <div style={{ width: "100%", height: 6, background: T.surface }}>
+                                <div style={{ height: "100%", width: `${progressPct}%`, background: T.gold }} />
+                            </div>
+                            {isLive && !isOwner ? (
+                                <button onClick={() => setShowPledgeModal(true)} style={{ width: "100%", padding: "11px 14px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
+                                    Authorize Pledge Hold (Razorpay)
+                                </button>
+                            ) : (
+                                <div style={{ padding: 10, background: T.surface, border: borderLine, textAlign: "center", fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
+                                    {isOwner ? "Manage session from Pitch Desk" : `Session status: ${sessionStatus}`}
+                                </div>
+                            )}
+                        </div>
+
+                        <div style={{ padding: 20, border: borderLine, backgroundColor: T.card }}>
+                            <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", marginBottom: 12 }}>
+                                <TrendingUp size={12} style={{ display: "inline", marginRight: 6, color: T.gold }} />Verified Pledge Stream
+                            </div>
+                            {pledges.length === 0 ? (
+                                <div style={{ padding: "32px 0", textAlign: "center", fontFamily: T.mono, fontSize: 11, color: T.textDim }}>
+                                    Waiting for verified pledges...
+                                </div>
+                            ) : (
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 300, overflowY: "auto" }}>
+                                    {pledges.map((p) => (
+                                        <div key={p.id} style={{ padding: 10, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                            <div>
+                                                <div style={{ fontSize: 12, fontWeight: 700, color: T.text }}>{p.user_name}</div>
+                                                <div style={{ fontSize: 9, fontFamily: T.mono, color: T.textDim }}>{new Date(p.created_at).toLocaleTimeString()}</div>
+                                            </div>
+                                            <span style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 700, color: T.up }}>+{formatINR(p.amount)}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Pledge Modal */}
+                {showPledgeModal && (
+                    <div style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+                        <div style={{ width: "100%", maxWidth: 440, background: T.card, border: `1px solid ${T.borderStrong}`, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <h3 style={{ margin: 0, fontSize: 17, color: T.text }}>Back {sessionDetails.company_name}</h3>
+                                <button onClick={() => setShowPledgeModal(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer" }}><X size={16} /></button>
+                            </div>
+                            <input type="number" value={pledgeAmount} onChange={(e) => setPledgeAmount(e.target.value)} placeholder="Pledge amount in INR (min ₹1,000)" style={{ padding: 11, background: T.surface, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 13 }} />
+                            <div style={{ padding: 12, background: T.surface, border: borderLine, fontSize: 11, color: T.textMuted, lineHeight: 1.5, display: "flex", gap: 8 }}>
+                                <AlertCircle size={14} style={{ color: T.gold, flexShrink: 0 }} />
+                                <span>Pledges create a manual-capture Razorpay authorization hold and are only captured if the round meets its soft cap ({formatINR(softCap)}).</span>
+                            </div>
+                            <button onClick={handlePledgeSubmit} disabled={isPledging} style={{ padding: "10px 16px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
+                                {isPledging ? "Authorizing..." : "Authorize Razorpay Hold"}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </DashboardLayout>
     );

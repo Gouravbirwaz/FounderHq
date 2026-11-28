@@ -42,7 +42,12 @@ from app.models.session_watcher import SessionWatcher
 from app.models.call_result import CallResult
 from app.models.allocation import RoundAllocation
 from app.models.deal_room import DealRoom
-from app.models.vault_document import VaultDocument, VaultAuditLog
+from app.models.vault_document import VaultDocument, VaultAuditLog, DocSendSession
+from app.models.safe_agreement import SafeAgreement
+from app.models.investor_update import InvestorUpdate
+from app.models.rnd_dossier import RndDossier
+from app.models.research_job import ResearchJob
+from app.models.research_report import ResearchReport
 
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.getenv("DB_NAME", "founderhq")
@@ -65,7 +70,9 @@ async def init_db():
             CommunityPost, CommunityComment, Schedule, Campaign,
             HuddleBooking, Notification,
             FundraiseApplication, FundraiseSession, Pledge, SessionWatcher,
-            CallResult, RoundAllocation, DealRoom, VaultDocument, VaultAuditLog
+            CallResult, RoundAllocation, DealRoom, VaultDocument, VaultAuditLog,
+            SafeAgreement, InvestorUpdate, DocSendSession, RndDossier,
+            ResearchJob, ResearchReport
         ],
     )
     

@@ -1,40 +1,137 @@
+import asyncio
+import hashlib
+import html
 import os
-import httpx
+import re
+import xml.etree.ElementTree as ET
 from datetime import datetime
-from app.models.market import NewsArticle
-from app.services.sentiment_service import analyze_text
-from app.services.cache_service import cache_service
+from email.utils import parsedate_to_datetime
+import httpx
 from dotenv import load_dotenv
+from app.models.market import NewsArticle
+from app.services.cache_service import cache_service
+from app.services.sentiment_service import analyze_text
 
 load_dotenv()
 
-# Finnhub API Configuration
 FINHUB_API_KEY = os.getenv("FINHUB_API_KEY")
 
-# Lightweight mock news fallback
+_STARTUP_RSS_FEEDS = [
+    ("Inc42", "https://inc42.com/feed/", "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&q=80&w=800"),
+    ("YourStory", "https://yourstory.com/feed", "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&q=80&w=800"),
+    ("Entrackr", "https://entrackr.com/feed/", "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&q=80&w=800"),
+    ("TechCrunch", "https://techcrunch.com/category/startups/feed/", "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&q=80&w=800"),
+]
+
 _MOCK_NEWS = [
-    {"title": "Zepto raises $350M in Series G, eyes quick commerce dominance", "source": "Zepto", "url": "https://zepto.com/", "summary": "Zepto's latest funding round values the company at $5B, making it one of India's fastest-growing unicorns.", "image_url": "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&q=80&w=800"},
-    {"title": "SEBI approves new framework for startup IPOs in India", "source": "SEBI", "url": "https://sebi.gov.in/", "summary": "New regulations ease the path for Indian tech startups to go public with reduced lock-in periods.", "image_url": "https://images.unsplash.com/photo-1611974717483-9b43793014b1?auto=format&fit=crop&q=80&w=800"},
-    {"title": "AI startup Sarvam raises $41M to build India's foundational model", "source": "Sarvam AI", "url": "https://sarvam.ai/", "summary": "Sarvam AI is building LLMs trained entirely on Indic languages, backed by Lightspeed and Peak XV.", "image_url": "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&q=80&w=800"},
-    {"title": "PhonePe crosses 550M registered users, becomes India's largest fintech", "source": "PhonePe", "url": "https://phonepe.com/", "summary": "PhonePe now processes over 50% of all UPI transactions in India monthly.", "image_url": "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&q=80&w=800"},
+    {
+        "title": "Zepto raises $350M Series G as Indian quick-commerce unit economics tighten",
+        "source": "Inc42",
+        "url": "https://inc42.com/",
+        "summary": "Zepto's latest growth round values the company at $5B while accelerating dark-store profitability across tier-1 corridors.",
+        "image_url": "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&q=80&w=800",
+    },
+    {
+        "title": "SEBI streamlines SME & startup IPO disclosure norms with shorter lock-in windows",
+        "source": "YourStory",
+        "url": "https://sebi.gov.in/",
+        "summary": "Updated capital markets framework reduces pre-IPO lock-in friction for ESOP holders and early seed syndicates.",
+        "image_url": "https://images.unsplash.com/photo-1611974717483-9b43793014b1?auto=format&fit=crop&q=80&w=800",
+    },
+    {
+        "title": "Sarvam AI closes $41M Series A for sovereign Indic foundational models",
+        "source": "TechCrunch",
+        "url": "https://sarvam.ai/",
+        "summary": "Peak XV and Lightspeed back Indic voice-first enterprise models targeting BFSI, healthcare, and public infrastructure.",
+        "image_url": "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&q=80&w=800",
+    },
+    {
+        "title": "RBI tightens digital lending TSP transparency norms for FinTech infrastructure startups",
+        "source": "Entrackr",
+        "url": "https://rbi.org.in/",
+        "summary": "Fintech platforms operating credit-line-on-UPI and B2B underwriting workflows must log explicit consent and APR disclosures.",
+        "image_url": "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&q=80&w=800",
+    },
 ]
 
 _cached_articles: list[dict] = []
 
-async def scrape_and_store():
-    """Attempt to fetch from Finnhub news; fall back to mock data."""
-    global _cached_articles
-    articles = []
 
-    if FINHUB_API_KEY:
-        try:
-            async with httpx.AsyncClient(timeout=15) as client:
+def _clean_html(raw: str) -> str:
+    if not raw:
+        return ""
+    unescaped = html.unescape(raw)
+    stripped = re.sub(r"<[^>]+>", " ", unescaped)
+    return re.sub(r"\s+", " ", stripped).strip()[:360]
+
+
+async def _fetch_rss_feed(client: httpx.AsyncClient, source: str, url: str, fallback_img: str) -> list[dict]:
+    items: list[dict] = []
+    try:
+        resp = await client.get(
+            url,
+            headers={"User-Agent": "FounderHQ-IntelBot/2.0 (+https://founderhq.app)"},
+            follow_redirects=True,
+        )
+        if resp.status_code != 200 or not resp.text:
+            return items
+        root = ET.fromstring(resp.text)
+        for node in root.findall(".//item")[:6]:
+            title = _clean_html(node.findtext("title") or "")
+            link = (node.findtext("link") or "").strip()
+            desc = _clean_html(node.findtext("description") or "")
+            pub_raw = (node.findtext("pubDate") or "").strip()
+            pub_at = datetime.utcnow()
+            if pub_raw:
+                try:
+                    dt = parsedate_to_datetime(pub_raw)
+                    pub_at = dt.replace(tzinfo=None) if dt.tzinfo else dt
+                except Exception:
+                    pass
+            img = fallback_img
+            enclosure = node.find("enclosure")
+            if enclosure is not None and enclosure.attrib.get("url"):
+                img = enclosure.attrib["url"]
+            else:
+                for child in node:
+                    if child.tag.endswith("content") and child.attrib.get("url"):
+                        img = child.attrib["url"]
+                        break
+            if title:
+                items.append({
+                    "title": title,
+                    "url": link,
+                    "source": source,
+                    "summary": desc,
+                    "image_url": img,
+                    "published_at": pub_at,
+                })
+    except Exception:
+        pass
+    return items
+
+
+async def scrape_and_store():
+    """Fetch Indian startup, policy, and global market signals with clean fallback."""
+    global _cached_articles
+    articles: list[dict] = []
+
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        rss_tasks = [
+            _fetch_rss_feed(client, src, url, img)
+            for src, url, img in _STARTUP_RSS_FEEDS
+        ]
+        rss_results = await asyncio.gather(*rss_tasks, return_exceptions=True)
+        for res in rss_results:
+            if isinstance(res, list):
+                articles.extend(res)
+
+        if FINHUB_API_KEY:
+            try:
                 url = f"https://finnhub.io/api/v1/news?category=general&token={FINHUB_API_KEY}"
                 resp = await client.get(url)
                 if resp.status_code == 200:
-                    data = resp.json()
-                    for item in data[:15]:
-                        # Map timestamp to ISO
+                    for item in resp.json()[:8]:
                         ts = item.get("datetime")
                         pub_at = datetime.fromtimestamp(ts) if ts else datetime.utcnow()
                         articles.append({
@@ -45,29 +142,34 @@ async def scrape_and_store():
                             "image_url": item.get("image", ""),
                             "published_at": pub_at,
                         })
-        except Exception as e:
-            print(f"Finnhub News API request failed: {e}")
+            except Exception as e:
+                print(f"Finnhub News API request failed: {e}")
 
     if len(articles) < 3:
-        articles = []
-        for mn in _MOCK_NEWS:
-            articles.append({
+        articles = [
+            {
                 "title": mn["title"],
                 "url": mn["url"],
                 "source": mn["source"],
                 "summary": mn["summary"],
                 "image_url": mn["image_url"],
-                "published_at": datetime.utcnow()
-            })
+                "published_at": datetime.utcnow(),
+            }
+            for mn in _MOCK_NEWS
+        ]
 
+    # Deduplicate by title hash
+    seen_ids: set[str] = set()
     stored = []
-    for art in articles[:15]:
-        score, label = analyze_text(art["title"] + " " + (art.get("summary") or ""))
-        
-        # Generate a stable 24-character hex ID based on title for detail lookups
-        import hashlib
+    for art in articles:
+        if not art.get("title"):
+            continue
         art_id = hashlib.md5(art["title"].encode("utf-8")).hexdigest()[:24]
-        
+        if art_id in seen_ids:
+            continue
+        seen_ids.add(art_id)
+
+        score, label = analyze_text(art["title"] + " " + (art.get("summary") or ""))
         doc = NewsArticle(
             id=art_id,
             title=art["title"],
@@ -82,43 +184,38 @@ async def scrape_and_store():
         try:
             await doc.insert()
         except Exception:
-            # If it already exists, fetch the existing one or just use the current doc in memory
             pass
         stored.append(doc)
+        if len(stored) >= 24:
+            break
 
-    # Convert to dict representation including the string ID
     _cached_articles = []
     for art in stored:
         d = art.model_dump() if hasattr(art, "model_dump") else art.dict()
         d["id"] = str(art.id)
         _cached_articles.append(d)
 
-    # Persist in Redis / memory cache for 30 minutes
     await cache_service.set("market:news:articles", _cached_articles, ttl_seconds=1800)
-    # Invalidate old user feeds and sentiment when new articles are stored
     await cache_service.delete_pattern("market:news:feed:*")
     await cache_service.delete("market:sentiment")
-
     return stored
 
+
 async def get_cached_news() -> list:
-    """Return cached articles from Redis/memory cache, database, or scraper."""
+    """Return cached articles from Redis/memory cache, database, or live startup feeds."""
     global _cached_articles
 
-    # 1. Check Redis / in-memory cache
     cached = await cache_service.get("market:news:articles")
     if cached and isinstance(cached, list) and len(cached) > 0:
         _cached_articles = cached
         return cached
 
-    # 2. Check local memory variable
     if _cached_articles:
         await cache_service.set("market:news:articles", _cached_articles, ttl_seconds=1800)
         return _cached_articles
 
-    # 3. Check MongoDB for existing articles before scraping
     try:
-        articles = await NewsArticle.find_all().sort(-NewsArticle.scraped_at).limit(20).to_list()
+        articles = await NewsArticle.find_all().sort(-NewsArticle.scraped_at).limit(24).to_list()
         if articles and len(articles) >= 3:
             docs = []
             for art in articles:
@@ -131,6 +228,5 @@ async def get_cached_news() -> list:
     except Exception as e:
         print(f"MongoDB news lookup fallback: {e}")
 
-    # 4. Scrape fresh articles
     await scrape_and_store()
     return _cached_articles

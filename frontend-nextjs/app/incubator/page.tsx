@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiFetch } from "@/lib/api";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { toast, ToastProvider } from "@/components/ui/Toast";
+import { DealMemoModal } from "@/components/memo/DealMemoModal";
 
 // ─── Design Tokens (Matches app/funding/page.tsx & prospects/page.tsx) ─────────
 const T = {
@@ -127,6 +128,7 @@ export default function IncubatorPage() {
 
     // Modals
     const [selectedPocForDossier, setSelectedPocForDossier] = useState<POCItem | null>(null);
+    const [selectedPocForMemo, setSelectedPocForMemo] = useState<POCItem | null>(null);
     const [showSubmitModal, setShowSubmitModal] = useState(false);
 
     // Form State
@@ -1049,6 +1051,32 @@ export default function IncubatorPage() {
                                             )}
 
                                             <button
+                                                onClick={e => {
+                                                    e.stopPropagation();
+                                                    setSelectedPocForMemo(poc);
+                                                }}
+                                                style={{
+                                                    padding: "6px 10px",
+                                                    fontSize: "10px",
+                                                    fontFamily: T.mono,
+                                                    fontWeight: 700,
+                                                    textTransform: "uppercase",
+                                                    backgroundColor: "rgba(245, 197, 99, 0.1)",
+                                                    color: T.gold,
+                                                    border: `1px solid ${T.goldBorder}`,
+                                                    borderRadius: "4px",
+                                                    cursor: "pointer",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "4px"
+                                                }}
+                                                title="Institutional AI 1-Page Deal Memo"
+                                            >
+                                                <Sparkles size={11} />
+                                                <span>Memo</span>
+                                            </button>
+
+                                            <button
                                                 onClick={() => setSelectedPocForDossier(poc)}
                                                 style={{
                                                     padding: "6px 12px",
@@ -1169,26 +1197,52 @@ export default function IncubatorPage() {
                                                     </button>
                                                 </td>
                                                 <td style={{ padding: "16px 20px", textAlign: "right" }}>
-                                                    <button
-                                                        onClick={e => {
-                                                            e.stopPropagation();
-                                                            setSelectedPocForDossier(poc);
-                                                        }}
-                                                        style={{
-                                                            padding: "6px 12px",
-                                                            fontSize: "10px",
-                                                            fontFamily: T.mono,
-                                                            fontWeight: 700,
-                                                            textTransform: "uppercase",
-                                                            backgroundColor: "transparent",
-                                                            color: T.gold,
-                                                            border: `1px solid ${T.goldBorder}`,
-                                                            borderRadius: "4px",
-                                                            cursor: "pointer"
-                                                        }}
-                                                    >
-                                                        Dossier
-                                                    </button>
+                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px" }}>
+                                                        <button
+                                                            onClick={e => {
+                                                                e.stopPropagation();
+                                                                setSelectedPocForMemo(poc);
+                                                            }}
+                                                            style={{
+                                                                padding: "6px 10px",
+                                                                fontSize: "10px",
+                                                                fontFamily: T.mono,
+                                                                fontWeight: 700,
+                                                                textTransform: "uppercase",
+                                                                backgroundColor: "rgba(245, 197, 99, 0.1)",
+                                                                color: T.gold,
+                                                                border: `1px solid ${T.goldBorder}`,
+                                                                borderRadius: "4px",
+                                                                cursor: "pointer",
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                gap: "4px"
+                                                            }}
+                                                        >
+                                                            <Sparkles size={11} />
+                                                            <span>Memo</span>
+                                                        </button>
+                                                        <button
+                                                            onClick={e => {
+                                                                e.stopPropagation();
+                                                                setSelectedPocForDossier(poc);
+                                                            }}
+                                                            style={{
+                                                                padding: "6px 12px",
+                                                                fontSize: "10px",
+                                                                fontFamily: T.mono,
+                                                                fontWeight: 700,
+                                                                textTransform: "uppercase",
+                                                                backgroundColor: "transparent",
+                                                                color: T.gold,
+                                                                border: `1px solid ${T.goldBorder}`,
+                                                                borderRadius: "4px",
+                                                                cursor: "pointer"
+                                                            }}
+                                                        >
+                                                            Dossier
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         );
@@ -1398,27 +1452,51 @@ export default function IncubatorPage() {
                                         </h2>
                                     </div>
 
-                                    {/* Upvote in modal */}
-                                    <button
-                                        onClick={() => handleUpvote(selectedPocForDossier.id)}
-                                        style={{
-                                            padding: "10px 18px",
-                                            borderRadius: "8px",
-                                            border: `1px solid ${T.goldBorder}`,
-                                            backgroundColor: starredIds.has(selectedPocForDossier.id) ? T.goldMuted : T.surface,
-                                            color: T.gold,
-                                            fontSize: "11px",
-                                            fontFamily: T.mono,
-                                            fontWeight: 700,
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "6px"
-                                        }}
-                                    >
-                                        <Star size={13} fill={starredIds.has(selectedPocForDossier.id) ? "currentColor" : "none"} />
-                                        <span>Endorse Proposal ({selectedPocForDossier.upvotes || 0})</span>
-                                    </button>
+                                    {/* Action Buttons in modal */}
+                                    <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                                        <button
+                                            onClick={() => setSelectedPocForMemo(selectedPocForDossier)}
+                                            style={{
+                                                padding: "10px 18px",
+                                                borderRadius: "8px",
+                                                border: `1px solid ${T.goldBorder}`,
+                                                backgroundColor: T.goldMuted,
+                                                color: T.gold,
+                                                fontSize: "11px",
+                                                fontFamily: T.mono,
+                                                fontWeight: 700,
+                                                cursor: "pointer",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "6px"
+                                            }}
+                                            title="Generate Institutional 1-Page Investment Memo"
+                                        >
+                                            <Sparkles size={13} />
+                                            <span>Generate AI Deal Memo</span>
+                                        </button>
+
+                                        <button
+                                            onClick={() => handleUpvote(selectedPocForDossier.id)}
+                                            style={{
+                                                padding: "10px 18px",
+                                                borderRadius: "8px",
+                                                border: `1px solid ${starredIds.has(selectedPocForDossier.id) ? T.goldBorder : T.border}`,
+                                                backgroundColor: starredIds.has(selectedPocForDossier.id) ? T.goldMuted : T.surface,
+                                                color: starredIds.has(selectedPocForDossier.id) ? T.gold : T.textMuted,
+                                                fontSize: "11px",
+                                                fontFamily: T.mono,
+                                                fontWeight: 700,
+                                                cursor: "pointer",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "6px"
+                                            }}
+                                        >
+                                            <Star size={13} fill={starredIds.has(selectedPocForDossier.id) ? "currentColor" : "none"} />
+                                            <span>Endorse ({selectedPocForDossier.upvotes || 0})</span>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {/* Founder Row */}
@@ -1905,6 +1983,25 @@ export default function IncubatorPage() {
                     </div>
                 )}
             </AnimatePresence>
+
+            {/* ── Institutional Deal Memo Modal ── */}
+            <DealMemoModal
+                isOpen={!!selectedPocForMemo}
+                onClose={() => setSelectedPocForMemo(null)}
+                pocId={selectedPocForMemo?.id}
+                ventureData={selectedPocForMemo ? {
+                    title: selectedPocForMemo.title,
+                    description: selectedPocForMemo.description,
+                    author_name: selectedPocForMemo.author_name,
+                    stage: selectedPocForMemo.stage,
+                    seeking: selectedPocForMemo.seeking,
+                    tags: selectedPocForMemo.tags,
+                    upvotes: selectedPocForMemo.upvotes
+                } : undefined}
+                onOpenSafe={(companyName, cap) => {
+                    router.push(`/safe?company=${encodeURIComponent(companyName)}&cap=${cap || 5000000}`);
+                }}
+            />
         </DashboardLayout>
     );
 }

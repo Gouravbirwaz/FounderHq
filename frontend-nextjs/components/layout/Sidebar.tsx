@@ -6,7 +6,8 @@ import {
     ChevronLeft, ChevronRight, LayoutDashboard, TrendingUp, 
     Lightbulb, Landmark, User, Zap, X, Newspaper as NewspaperIcon, 
     MessageCircle as CommunityIcon, MessageSquare as HuddleIcon, Rocket,
-    Wallet, Target, Coins, PhoneCall, Settings as SettingsIcon, ShieldCheck
+    Wallet, Target, Coins, PhoneCall, Settings as SettingsIcon, ShieldCheck,
+    FileCheck, Flame
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -18,6 +19,8 @@ const NAV = [
     { label: "Community", href: "/community", Icon: CommunityIcon },
     { label: "Funding Section", href: "/funding", Icon: Landmark },
     { label: "Incubator", href: "/incubator", Icon: Rocket },
+    { label: "SAFE Notes", href: "/safe", Icon: FileCheck },
+    { label: "Investor Updates", href: "/updates", Icon: Flame },
     { label: "Fundraise", href: "/fundraise", Icon: Coins },
     { label: "Secure Vault", href: "/vault", Icon: ShieldCheck },
     { label: "Prospects", href: "/prospects", Icon: Target },
@@ -78,7 +81,7 @@ function SidebarContent({ onCloseAction, huddleActive, isCollapsed, onToggleColl
             {/* Nav List */}
             <nav style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 4, flex: 1 }} className="custom-scrollbar overflow-y-auto">
                 {NAV.map(({ label, href, Icon }) => {
-                    const active = path.startsWith(href);
+                    const active = path.startsWith(href) || (href === "/advanced" && path.startsWith("/rnd"));
                     return (
                         <Link key={href} href={href} onClick={onCloseAction} style={{ textDecoration: "none" }}>
                             <motion.div

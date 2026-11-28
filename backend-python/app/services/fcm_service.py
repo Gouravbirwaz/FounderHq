@@ -1,29 +1,28 @@
+import asyncio
 import os
+from pathlib import Path
 import firebase_admin
 from firebase_admin import credentials, messaging
 from app.models.user import User
 from app.models.notification import Notification
 
-# Initialize Firebase Admin SDK if service key exists
-FIREBASE_INIT = False
-service_key_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY", "firebase-service-key.json")
+_BACKEND_ROOT = Path(__file__).resolve().parents[2]
+_CANDIDATE_KEY_PATHS = [
+    os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY", ""),
+    str(_BACKEND_ROOT / "firebase-service-key.json"),
+    "firebase-service-key.json",
+    os.path.join("..", "firebase-service-key.json"),
+]
 
-# Fallback: check parent directory since firebase.json might be in the root of the project
-if not os.path.exists(service_key_path):
-    parent_path = os.path.join("..", "firebase.json")
-    if os.path.exists(parent_path):
-        service_key_path = parent_path
-    else:
-        parent_key_path = os.path.join("..", "firebase-service-key.json")
-        if os.path.exists(parent_key_path):
-            service_key_path = parent_key_path
+FIREBASE_INIT = False
+service_key_path = next((p for p in _CANDIDATE_KEY_PATHS if p and os.path.exists(p)), "")
 
 try:
     firebase_admin.get_app()
     FIREBASE_INIT = True
     print("[Firebase] Firebase Admin is already initialized.")
 except ValueError:
-    if os.path.exists(service_key_path):
+    if service_key_path:
         try:
             cred = credentials.Certificate(service_key_path)
             firebase_admin.initialize_app(cred)
@@ -32,54 +31,90 @@ except ValueError:
         except Exception as e:
             print(f"[Firebase] [ERROR] Failed to initialize Firebase Admin: {e}")
     else:
-        print(f"[Firebase] [WARNING] Firebase Service Account Key not found (checked {service_key_path}). FCM notifications will be simulated in console logs.")
+        print("[Firebase] [WARNING] Firebase Service Account Key not found. FCM push will be skipped.")
 
 
-async def send_fcm_notification(user_id: str, title: str, body: str, notification_type: str = "general", data: dict = None):
-    """Sends notification events (in-app and push) to the RabbitMQ broker for notification-service processing."""
+async def send_fcm_notification(
+    user_id: str,
+    title: str,
+    body: str,
+    notification_type: str = "general",
+    data: dict = None,
+):
+    """
+    Persists an in-app notification and dispatches a high-priority FCM push directly
+    to the user's registered device token so it renders in the OS notification bar.
+    """
     user = await User.get(user_id)
     if not user:
         print(f"[Firebase] [ERROR] FCM Dispatch skipped: User {user_id} not found.")
         return False
 
-    from app.services.queue_publisher import publish_event
-    
-    # Prepare payload
-    payload = {
-        "title": title,
-        "body": body,
-        "type": notification_type,
-        "link": data.get("link") if data else None
-    }
+    link = data.get("link") if isinstance(data, dict) else None
 
-    # 1. Publish in-app 'app' notification event
-    app_published = publish_event(
-        event_type="app",
-        user_id=user_id,
-        recipient=user_id,
-        template_id="custom",
-        payload=payload
-    )
-    if app_published:
-        print(f"✅ App notification event successfully published to queue for User {user_id}")
-    else:
-        print(f"❌ Failed to publish App notification event for User {user_id}")
-
-    # 2. Publish mobile 'push' notification event (if user has a token)
-    fcm_token = user.fcm_token
-    if fcm_token:
-        push_published = publish_event(
-            event_type="push",
-            user_id=user_id,
-            recipient=fcm_token,
-            template_id="custom",
-            payload=payload
+    # 1. Persist in-app notification directly (non-fatal)
+    try:
+        notif = Notification(
+            user_id=str(user.id),
+            title=title,
+            content=body,
+            type=notification_type,
+            link=link,
         )
-        if push_published:
-            print(f"✅ Push notification event successfully published to queue for Device Token {fcm_token}")
-        else:
-            print(f"❌ Failed to publish Push notification event for Device Token {fcm_token}")
-    else:
-        print(f"[Firebase] User {user.name} ({user_id}) has no registered FCM token. Skipping push dispatch.")
+        await notif.insert()
+    except Exception as db_err:
+        print(f"[Firebase] In-app notification persist warning: {db_err}")
 
-    return True
+    # 2. Direct FCM Dispatch via firebase-admin
+    fcm_token = getattr(user, "fcm_token", None)
+    fcm_sent = False
+    if FIREBASE_INIT and fcm_token:
+        try:
+            str_data = {
+                "type": str(notification_type),
+                "title": str(title),
+                "body": str(body),
+            }
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    if v is not None:
+                        str_data[str(k)] = str(v)
+
+            msg = messaging.Message(
+                token=fcm_token,
+                notification=messaging.Notification(title=title, body=body),
+                android=messaging.AndroidConfig(
+                    priority="high",
+                    notification=messaging.AndroidNotification(
+                        channel_id="founderhq_high_priority",
+                        sound="default",
+                        priority="high",
+                        default_sound=True,
+                    ),
+                ),
+                apns=messaging.APNSConfig(
+                    payload=messaging.APNSPayload(
+                        aps=messaging.Aps(
+                            alert=messaging.ApsAlert(title=title, body=body),
+                            sound="default",
+                        )
+                    )
+                ),
+                data=str_data,
+            )
+            msg_id = await asyncio.to_thread(messaging.send, msg)
+            fcm_sent = True
+            print(f"[Firebase] Direct FCM push sent to user {user_id}: {msg_id}")
+        except messaging.UnregisteredError:
+            print(f"[Firebase] Clearing unregistered FCM token for user {user_id}")
+            try:
+                user.fcm_token = None
+                await user.save()
+            except Exception:
+                pass
+        except Exception as e:
+            print(f"[Firebase] Direct FCM send failed for user {user_id}: {e}")
+    elif not fcm_token:
+        print(f"[Firebase] User {getattr(user, 'name', user_id)} ({user_id}) has no registered FCM token.")
+
+    return fcm_sent

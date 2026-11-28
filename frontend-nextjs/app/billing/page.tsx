@@ -47,7 +47,7 @@ const PLANS: Plan[] = [
         cta: "Active Plan", popular: false,
     },
     {
-        id: "pro", name: "Founder Pro", price: "₹999", priceRaw: 999, tier: "02",
+        id: "pro", name: "Founder Pro", price: "1", priceRaw: 1, tier: "02",
         description: "Active fundraising and relationship management.",
         features: [
             "Unlimited Huddle calls — 60 min cap",

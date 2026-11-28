@@ -55,26 +55,50 @@
             {
               "id": "maxRetries",
               "name": "maxRetries",
-              "value": "=2",
+              "value": "={{ $json.body.maxRetries ?? $json.maxRetries ?? 2 }}",
               "type": "number"
             },
             {
               "id": "retryDelayMinutes",
               "name": "retryDelayMinutes",
-              "value": "=30",
+              "value": "={{ $json.body.retryDelayMinutes ?? $json.retryDelayMinutes ?? 30 }}",
               "type": "number"
             },
             {
               "id": "enableVoicemail",
               "name": "enableVoicemail",
-              "value": "=true",
+              "value": "={{ $json.body.enableVoicemail ?? $json.enableVoicemail ?? true }}",
               "type": "boolean"
             },
             {
               "id": "enableFollowUpEmail",
               "name": "enableFollowUpEmail",
-              "value": "=true",
+              "value": "={{ $json.body.enableFollowUpEmail ?? $json.enableFollowUpEmail ?? true }}",
               "type": "boolean"
+            },
+            {
+              "id": "campaignId",
+              "name": "campaignId",
+              "value": "={{ $json.body.campaignId ?? $json.campaignId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "agentPersona",
+              "name": "agentPersona",
+              "value": "={{ $json.body.agentPersona ?? $json.agentPersona ?? 'founder_direct' }}",
+              "type": "string"
+            },
+            {
+              "id": "voiceProfile",
+              "name": "voiceProfile",
+              "value": "={{ $json.body.voiceProfile ?? $json.voiceProfile ?? 'alloy_confident' }}",
+              "type": "string"
+            },
+            {
+              "id": "callbackUrl",
+              "name": "callbackUrl",
+              "value": "={{ $json.body.callbackUrl ?? $json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
+              "type": "string"
             }
           ]
         },
@@ -128,13 +152,55 @@
             {
               "id": "leadCompany",
               "name": "leadCompany",
-              "value": "=",
+              "value": "={{ $json.leadCompany ?? '' }}",
               "type": "string"
             },
             {
               "id": "leadTitle",
               "name": "leadTitle",
-              "value": "=",
+              "value": "={{ $json.leadTitle ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callResultId",
+              "name": "callResultId",
+              "value": "={{ $json.callResultId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "campaignId",
+              "name": "campaignId",
+              "value": "={{ $('Extract Campaign Data').item.json.campaignId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "agentPersona",
+              "name": "agentPersona",
+              "value": "={{ $('Extract Campaign Data').item.json.agentPersona ?? 'founder_direct' }}",
+              "type": "string"
+            },
+            {
+              "id": "voiceProfile",
+              "name": "voiceProfile",
+              "value": "={{ $('Extract Campaign Data').item.json.voiceProfile ?? 'alloy_confident' }}",
+              "type": "string"
+            },
+            {
+              "id": "openingHook",
+              "name": "openingHook",
+              "value": "={{ $json.openingHook ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "valueProp",
+              "name": "valueProp",
+              "value": "={{ $json.valueProp ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callbackUrl",
+              "name": "callbackUrl",
+              "value": "={{ $('Extract Campaign Data').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
               "type": "string"
             },
             {
@@ -224,7 +290,7 @@
         "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ {\n  \"phoneNumberId\": \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": Math.max(10, Number($json.callDuration || 180)),\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are a warm, professional sales representative. Your name is Alex. You are calling on behalf of FounderHQ.\\n\\nLead context:\\n- Name: \" + $json.leadName + \"\\n- Company: \" + ($json.leadCompany || \"their company\") + \"\\n- Title: \" + ($json.leadTitle || \"unknown\") + \"\\n\\nYour objective: \" + $json.objectives + \"\\n\\nUse this pitch naturally in conversation: \" + $json.pitch + \"\\n\\n- Keep the tone conversational and friendly, never pushy\\n- Listen actively and address objections empathetically\\n- Ask open-ended questions to understand their pain points\\n- Reference their company or title when relevant to show you did your homework\\n- If they show interest, ask for their preferred meeting time and timezone\\n- If they want a callback, ask for their preferred time and note it clearly\\n- If they prefer not to proceed, thank them politely and end gracefully\\n- Keep calls under \" + $json.callDuration + \" seconds\\n- This is attempt #\" + (Number($json.retryCount) + 1) + \" to reach them\"\n        }\n      ],\n      \"temperature\": 0.6\n    },\n    \"voice\": {\n      \"provider\": \"11labs\",\n      \"voiceId\": \"21m00Tcm4TlvDq8ikWAM\"\n    },\n    \"firstMessage\": \"Hi, am I speaking with \" + $json.leadName + \"? This is Alex calling from FounderHQ. Do you have a couple of minutes to chat?\",\n    \"endCallPhrases\": [\n      \"goodbye\",\n      \"not interested\",\n      \"take me off your list\",\n      \"please do not call again\",\n      \"stop calling\"\n    ],\n    \"recordingEnabled\": true,\n    \"analysisPlan\": {\n      \"summaryPrompt\": \"Summarize the call outcome in 2-3 sentences. Note: was the lead interested, any objections raised, any next steps agreed, preferred callback time if mentioned.\",\n      \"successEvaluationPrompt\": \"Did the call result in a meeting booked, callback scheduled, or clear buying interest? Answer: success, partial, or failed.\",\n      \"successEvaluationRubric\": \"PassFail\"\n    }\n  }\n} }}",
+        "jsonBody": "={{ {\n  \"phoneNumberId\": \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": Math.max(10, Number($json.callDuration || 180)),\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are a warm, professional sales representative operating in persona: \" + ($json.agentPersona || \"founder_direct\") + \". Your name is Alex. You are calling on behalf of FounderHQ.\\n\\nLead context:\\n- Name: \" + $json.leadName + \"\\n- Company: \" + ($json.leadCompany || \"their company\") + \"\\n- Title: \" + ($json.leadTitle || \"unknown\") + \"\\n\\nYour objective: \" + $json.objectives + \"\\n\\nUse this pitch naturally in conversation: \" + ($json.valueProp || $json.pitch) + \"\\n\\n- Keep the tone conversational and friendly, never pushy\\n- Listen actively and address objections empathetically\\n- Ask open-ended BANT qualification questions (Budget, Authority, Need, Timeline)\\n- Reference their company or title when relevant to show you did your homework\\n- If they show interest, ask for their preferred meeting time and timezone\\n- If they want a callback, ask for their preferred time and note it clearly\\n- If they prefer not to proceed, thank them politely and end gracefully\\n- Keep calls under \" + $json.callDuration + \" seconds\\n- This is attempt #\" + (Number($json.retryCount) + 1) + \" to reach them\"\n        }\n      ],\n      \"temperature\": 0.6\n    },\n    \"voice\": {\n      \"provider\": \"11labs\",\n      \"voiceId\": $json.voiceProfile === \"nova_warm\" ? \"EXAVITQu4vr4xnSDxMaL\" : ($json.voiceProfile === \"echo_analytical\" ? \"VR6AewLTigWG4xSOukaG\" : \"21m00Tcm4TlvDq8ikWAM\")\n    },\n    \"firstMessage\": $json.openingHook ? $json.openingHook : (\"Hi, am I speaking with \" + $json.leadName + \"? This is Alex calling from FounderHQ. Do you have a couple of minutes to chat?\"),\n    \"endCallPhrases\": [\n      \"goodbye\",\n      \"not interested\",\n      \"take me off your list\",\n      \"please do not call again\",\n      \"stop calling\"\n    ],\n    \"recordingEnabled\": true,\n    \"analysisPlan\": {\n      \"summaryPrompt\": \"Summarize the call outcome in 2-3 sentences. Note: was the lead interested, any objections raised, any next steps agreed, preferred callback time if mentioned.\",\n      \"successEvaluationPrompt\": \"Did the call result in a meeting booked, callback scheduled, or clear buying interest? Answer: success, partial, or failed.\",\n      \"successEvaluationRubric\": \"PassFail\"\n    }\n  }\n} }}",
         "options": {}
       },
       "id": "57f2efc2-4836-419b-a322-ca9452724673",
@@ -346,6 +412,24 @@
               "id": "callAttemptStart",
               "name": "callAttemptStart",
               "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            },
+            {
+              "id": "callResultId",
+              "name": "callResultId",
+              "value": "={{ $('Extract Lead Data').item.json.callResultId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "campaignId",
+              "name": "campaignId",
+              "value": "={{ $('Extract Lead Data').item.json.campaignId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callbackUrl",
+              "name": "callbackUrl",
+              "value": "={{ $('Extract Lead Data').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
               "type": "string"
             }
           ]
@@ -532,6 +616,24 @@
               "name": "vapiAnalysis",
               "value": "={{ $json.analysis ?? {} }}",
               "type": "object"
+            },
+            {
+              "id": "callResultId",
+              "name": "callResultId",
+              "value": "={{ $('Extract Call ID').item.json.callResultId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "campaignId",
+              "name": "campaignId",
+              "value": "={{ $('Extract Call ID').item.json.campaignId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callbackUrl",
+              "name": "callbackUrl",
+              "value": "={{ $('Extract Call ID').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
+              "type": "string"
             }
           ]
         },
@@ -875,7 +977,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  contents: [{\n    parts: [{\n      text: `You are an expert sales call analyst. Analyze the following cold call transcript and return a structured JSON analysis.\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"interestLevel\": \"High|Medium|Low|None\",\n  \"score\": 7,\n  \"interestedInMeeting\": true,\n  \"wantsCallback\": false,\n  \"callbackTime\": \"\",\n  \"suggestedMeetingTime\": \"Tuesday 3pm\",\n  \"timezone\": \"EST\",\n  \"objections\": [\"Too expensive\"],\n  \"objectionsAddressed\": true,\n  \"topicsDiscussed\": [\"pricing\", \"ROI\"],\n  \"nextSteps\": [\"Send case study\", \"Follow up in 2 days\"],\n  \"summaryBullets\": [\"Lead was receptive\", \"Asked about pricing\"],\n  \"callDurationSeconds\": 120,\n  \"callDisposition\": \"interested|callback|not_interested|no_answer|left_voicemail\",\n  \"urgency\": \"high|medium|low\",\n  \"buyingSignals\": [\"asked about pricing\", \"mentioned budget cycle\"],\n  \"recommendedFollowUpEmail\": true,\n  \"followUpEmailSubject\": \"Quick follow-up from our call\",\n  \"followUpEmailBody\": \"Hi [name], great speaking with you...\"\n}\n\nTranscript: ${$json.transcript || '(no transcript — call may not have connected)'}\n\nLead: ${$json.leadName}, ${$json.leadTitle || ''} at ${$json.leadCompany || 'their company'}\nCall status: ${$json.callStatus}, ended reason: ${$json.endedReason || 'N/A'}\nCall duration: ${$json.callDurationActual || 0} seconds`\n    }]\n  }]\n}) }}",
+        "jsonBody": "={{ JSON.stringify({\n  contents: [{\n    parts: [{\n      text: `You are an expert sales call analyst. Analyze the following cold call transcript and return a structured JSON analysis.\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"interestLevel\": \"High|Medium|Low|None\",\n  \"score\": 7,\n  \"sentimentScore\": 0.65,\n  \"sentimentLabel\": \"positive|neutral|skeptical|negative\",\n  \"bantScores\": {\n    \"budget\": {\"score\": 7, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"},\n    \"authority\": {\"score\": 8, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"},\n    \"need\": {\"score\": 8, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"},\n    \"timeline\": {\"score\": 7, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"}\n  },\n  \"interestedInMeeting\": true,\n  \"wantsCallback\": false,\n  \"callbackTime\": \"\",\n  \"suggestedMeetingTime\": \"Tuesday 3pm\",\n  \"timezone\": \"EST\",\n  \"objections\": [\"Too expensive\"],\n  \"objectionsAddressed\": true,\n  \"topicsDiscussed\": [\"pricing\", \"ROI\"],\n  \"nextSteps\": [\"Send case study\", \"Follow up in 2 days\"],\n  \"summaryBullets\": [\"Lead was receptive\", \"Asked about pricing\"],\n  \"callDurationSeconds\": 120,\n  \"callDisposition\": \"interested|callback|not_interested|no_answer|left_voicemail\",\n  \"urgency\": \"high|medium|low\",\n  \"buyingSignals\": [\"asked about pricing\", \"mentioned budget cycle\"],\n  \"recommendedFollowUpEmail\": true,\n  \"followUpEmailSubject\": \"Quick follow-up from our call\",\n  \"followUpEmailBody\": \"Hi [name], great speaking with you...\"\n}\n\nTranscript: ${$json.transcript || '(no transcript — call may not have connected)'}\n\nLead: ${$json.leadName}, ${$json.leadTitle || ''} at ${$json.leadCompany || 'their company'}\nCall status: ${$json.callStatus}, ended reason: ${$json.endedReason || 'N/A'}\nCall duration: ${$json.callDurationActual || 0} seconds`\n    }]\n  }]\n}) }}",
         "options": {}
       },
       "id": "c7af7807-c6ea-4f87-b229-da678cb56405",
@@ -889,7 +991,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const geminiText = $input.item.json.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';\n\nlet analysis;\ntry {\n  const cleaned = geminiText.replace(/```json|```/g, '').trim();\n  analysis = JSON.parse(cleaned);\n} catch (e) {\n  analysis = {\n    interestLevel: 'Unknown', score: 0, interestedInMeeting: false,\n    wantsCallback: false, callbackTime: '',\n    suggestedMeetingTime: '', timezone: 'UTC',\n    objections: [], objectionsAddressed: false,\n    topicsDiscussed: [], nextSteps: [],\n    summaryBullets: ['Failed to parse AI analysis'], callDurationSeconds: 0,\n    callDisposition: 'unknown', urgency: 'low', buyingSignals: [],\n    recommendedFollowUpEmail: false,\n    followUpEmailSubject: 'Following up from our call',\n    followUpEmailBody: ''\n  };\n}\n\nconst storeNode = $('Store Call Status').item.json;\n\nreturn {\n  ...analysis,\n  leadName:     storeNode.leadName,\n  leadEmail:    storeNode.leadEmail,\n  leadCompany:  storeNode.leadCompany,\n  leadTitle:    storeNode.leadTitle,\n  leadPhone:    storeNode.leadPhone,\n  userEmail:    storeNode.userEmail,\n  transcript:   storeNode.transcript,\n  recordingUrl: storeNode.recordingUrl,\n  callId:       storeNode.callId,\n  callStatus:   storeNode.callStatus,\n  endedReason:  storeNode.endedReason,\n  callDurationActual: storeNode.callDurationActual,\n  retryCount:   storeNode.retryCount,\n  maxRetries:   storeNode.maxRetries,\n  enableFollowUpEmail: storeNode.enableFollowUpEmail,\n  timezone:     storeNode.timezone,\n  vapiAnalysis: storeNode.vapiAnalysis,\n  analyzedAt:   new Date().toISOString()\n};"
+        "jsCode": "const geminiText = $input.item.json.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';\n\nlet analysis;\ntry {\n  const cleaned = geminiText.replace(/```json|```/g, '').trim();\n  analysis = JSON.parse(cleaned);\n} catch (e) {\n  analysis = {\n    interestLevel: 'Unknown', score: 0, sentimentScore: 0, sentimentLabel: 'neutral',\n    bantScores: {}, interestedInMeeting: false,\n    wantsCallback: false, callbackTime: '',\n    suggestedMeetingTime: '', timezone: 'UTC',\n    objections: [], objectionsAddressed: false,\n    topicsDiscussed: [], nextSteps: [],\n    summaryBullets: ['Failed to parse AI analysis'], callDurationSeconds: 0,\n    callDisposition: 'unknown', urgency: 'low', buyingSignals: [],\n    recommendedFollowUpEmail: false,\n    followUpEmailSubject: 'Following up from our call',\n    followUpEmailBody: ''\n  };\n}\n\nconst storeNode = $('Store Call Status').item.json;\n\nreturn {\n  ...analysis,\n  callResultId: storeNode.callResultId,\n  campaignId:   storeNode.campaignId,\n  callbackUrl:  storeNode.callbackUrl,\n  leadName:     storeNode.leadName,\n  leadEmail:    storeNode.leadEmail,\n  leadCompany:  storeNode.leadCompany,\n  leadTitle:    storeNode.leadTitle,\n  leadPhone:    storeNode.leadPhone,\n  userEmail:    storeNode.userEmail,\n  transcript:   storeNode.transcript,\n  recordingUrl: storeNode.recordingUrl,\n  callId:       storeNode.callId,\n  callStatus:   storeNode.callStatus,\n  endedReason:  storeNode.endedReason,\n  callDurationActual: storeNode.callDurationActual,\n  retryCount:   storeNode.retryCount,\n  maxRetries:   storeNode.maxRetries,\n  enableFollowUpEmail: storeNode.enableFollowUpEmail,\n  timezone:     storeNode.timezone,\n  vapiAnalysis: storeNode.vapiAnalysis,\n  analyzedAt:   new Date().toISOString()\n};"
       },
       "id": "31c6747a-4c79-481f-abe9-3af9013adc15",
       "name": "Parse Analysis",
@@ -1353,6 +1455,78 @@
               "name": "processedAt",
               "value": "={{ new Date().toISOString() }}",
               "type": "string"
+            },
+            {
+              "id": "callResultId",
+              "name": "callResultId",
+              "value": "={{ $('Parse Analysis').item.json.callResultId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "campaignId",
+              "name": "campaignId",
+              "value": "={{ $('Parse Analysis').item.json.campaignId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "leadPhone",
+              "name": "leadPhone",
+              "value": "={{ $('Parse Analysis').item.json.leadPhone ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callId",
+              "name": "callId",
+              "value": "={{ $('Parse Analysis').item.json.callId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "transcript",
+              "name": "transcript",
+              "value": "={{ $('Parse Analysis').item.json.transcript ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callDurationSeconds",
+              "name": "callDurationSeconds",
+              "value": "={{ $('Parse Analysis').item.json.callDurationActual ?? $('Parse Analysis').item.json.callDurationSeconds ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "bantScores",
+              "name": "bantScores",
+              "value": "={{ $('Parse Analysis').item.json.bantScores ?? {} }}",
+              "type": "object"
+            },
+            {
+              "id": "sentimentScore",
+              "name": "sentimentScore",
+              "value": "={{ $('Parse Analysis').item.json.sentimentScore ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "sentimentLabel",
+              "name": "sentimentLabel",
+              "value": "={{ $('Parse Analysis').item.json.sentimentLabel ?? 'neutral' }}",
+              "type": "string"
+            },
+            {
+              "id": "followUpEmailSubject",
+              "name": "followUpEmailSubject",
+              "value": "={{ $('Parse Analysis').item.json.followUpEmailSubject ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "followUpEmailBody",
+              "name": "followUpEmailBody",
+              "value": "={{ $('Parse Analysis').item.json.followUpEmailBody ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "callbackUrl",
+              "name": "callbackUrl",
+              "value": "={{ $('Parse Analysis').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
+              "type": "string"
             }
           ]
         },
@@ -1370,7 +1544,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://unengaged-slatier-anibal.ngrok-free.devapi/call-results",
+        "url": "={{ $json.callbackUrl || 'http://backend:8000/prospects/leads/summary' }}",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
@@ -1419,6 +1593,11 @@
         [
           {
             "node": "Split Leads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -1770,17 +1949,6 @@
         [
           {
             "node": "POST to FounderHQ",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "POST to FounderHQ": {
-      "main": [
-        [
-          {
-            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
