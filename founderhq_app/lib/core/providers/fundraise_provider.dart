@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
 
@@ -48,6 +50,61 @@ class FundraiseActionNotifier extends Notifier<AsyncValue<void>> {
   @override
   AsyncValue<void> build() {
     return const AsyncValue.data(null);
+  }
+
+  Future<bool> submitBookPitch({
+    required String companyId,
+    required String problemStatement,
+    required String solutionDescription,
+    required String targetMarket,
+    required String revenueModel,
+    required File pitchDeckFile,
+    required double softCap,
+    required double hardCap,
+    required String roundType,
+    double? equityOffered,
+    double? safeValuationCap,
+    double? revenueSharePercentage,
+    required int requestedDuration,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      final fileName = pitchDeckFile.path.split(Platform.pathSeparator).last;
+      final uploadForm = FormData.fromMap({
+        'file': await MultipartFile.fromFile(pitchDeckFile.path, filename: fileName),
+        'title': 'Pitch Deck - $fileName',
+        'category': 'pitch_deck',
+        'tags': 'vault-first,pitch_deck',
+      });
+      final uploadResp = await client.dio.post('/api/v1/vault/documents/upload', data: uploadForm);
+      final vaultDocId = (uploadResp.data as Map)['id'].toString();
+
+      await client.dio.post(
+        '/api/v1/fundraise/apply',
+        data: {
+          'company_id': companyId,
+          'problem_statement': problemStatement,
+          'solution_description': solutionDescription,
+          'target_market': targetMarket,
+          'revenue_model': revenueModel,
+          'pitch_deck_vault_doc_id': vaultDocId,
+          'funding_goal_soft_cap': softCap,
+          'funding_goal_hard_cap': hardCap,
+          'round_type': roundType,
+          if (equityOffered != null) 'equity_offered': equityOffered,
+          if (safeValuationCap != null) 'safe_valuation_cap': safeValuationCap,
+          if (revenueSharePercentage != null) 'revenue_share_percentage': revenueSharePercentage,
+          'requested_duration_minutes': requestedDuration,
+        },
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(fundraiseApplicationsProvider);
+      return true;
+    } catch (err, stack) {
+      state = AsyncValue.error(err, stack);
+      return false;
+    }
   }
 
   Future<bool> submitApplication({

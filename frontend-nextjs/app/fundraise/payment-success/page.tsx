@@ -53,9 +53,9 @@ function FundraisePaymentSuccessContent() {
 
                 {/* Direct Action Buttons */}
                 <div className="mt-8 flex flex-col gap-3">
-                    <NeonButton variant="primary" onClick={() => router.push("/fundraise")} size="md" className="w-full">
+                    <NeonButton variant="primary" onClick={() => router.push("/funding?view=pitches")} size="md" className="w-full">
                         <CalendarDays size={16} />
-                        Go to Fundraise Console
+                        Go to Live Pitch Sessions
                     </NeonButton>
                     <NeonButton variant="secondary" onClick={() => router.push("/vault")} size="md" className="w-full">
                         <ArrowLeft size={14} />

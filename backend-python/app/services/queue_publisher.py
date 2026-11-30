@@ -52,6 +52,58 @@ def publish_event(event_type: str, user_id: str, recipient: str, template_id: st
         return False
 
 
+def publish_batch_events(events: list[dict]) -> int:
+    """
+    Publish a batch of notification events over a single RabbitMQ channel
+    to notification.exchange (consuming into notification-service).
+    Returns the number of messages successfully published.
+    """
+    if not events:
+        return 0
+    connection = None
+    published = 0
+    try:
+        parameters = pika.URLParameters(RABBITMQ_URL)
+        parameters.socket_timeout = 3.0
+        connection = pika.BlockingConnection(parameters)
+        channel = connection.channel()
+        channel.exchange_declare(
+            exchange="notification.exchange",
+            exchange_type="direct",
+            durable=True,
+        )
+        props = pika.BasicProperties(
+            delivery_mode=2,
+            content_type="application/json",
+        )
+        for ev in events:
+            message = {
+                "eventType": ev.get("event_type", "email"),
+                "userId": str(ev.get("user_id") or "system"),
+                "recipient": ev.get("recipient", ""),
+                "templateId": ev.get("template_id", "raw_email"),
+                "payload": ev.get("payload", {}),
+                "retryCount": 0,
+            }
+            channel.basic_publish(
+                exchange="notification.exchange",
+                routing_key="notification",
+                body=json.dumps(message),
+                properties=props,
+            )
+            published += 1
+        return published
+    except Exception as e:
+        print(f"❌ [RabbitMQ Batch Publisher] Failed ({published}/{len(events)} sent) to {RABBITMQ_URL}: {e}")
+        return published
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                pass
+
+
 def publish_lead_created(lead_id: str, text: str):
     """
     Publishes a lead creation event to RabbitMQ for embedding calculation.

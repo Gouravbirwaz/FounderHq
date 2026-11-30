@@ -98,6 +98,7 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
   }
 
   Future<bool> createCampaign({
+    String? companyId,
     String? companyName,
     required String title,
     required String description,
@@ -122,6 +123,7 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
       await client.dio.post(
         '/api/v1/funding/campaigns',
         data: {
+          if (companyId != null) 'company_id': companyId,
           if (companyName != null) 'company_name': companyName,
           'title': title,
           'description': description,
@@ -385,6 +387,22 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
       return true;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<bool> toggleWatch({required String campaignId, required bool watchingNow}) async {
+    try {
+      final client = ref.read(apiClientProvider);
+      if (watchingNow) {
+        await client.dio.delete('/api/v1/funding/campaigns/$campaignId/watch');
+      } else {
+        await client.dio.post('/api/v1/funding/campaigns/$campaignId/watch');
+      }
+      ref.invalidate(campaignDetailProvider(campaignId));
+      ref.invalidate(campaignsListProvider);
+      return true;
+    } catch (_) {
       return false;
     }
   }

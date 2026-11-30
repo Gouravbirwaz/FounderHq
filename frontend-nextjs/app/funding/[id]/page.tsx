@@ -227,6 +227,35 @@ export default function FundingDetailPage() {
     if (entityType === "campaign" && campaign) {
         const cid = campaign.id || campaign._id;
         const settledPct = campaign.funding_goal > 0 ? Math.min(100, Math.round((campaign.amount_raised / campaign.funding_goal) * 100)) : 0;
+        const secRem = Number(campaign.seconds_remaining || 0);
+        const daysLeft = Math.floor(secRem / 86400);
+        const hrsLeft = Math.floor((secRem % 86400) / 3600);
+        const windowLabel =
+            campaign.status === "pending_approval"
+                ? "Awaiting Admin Approval"
+                : campaign.status === "completed"
+                ? "Closed · Successful"
+                : campaign.status === "rolled_back"
+                ? "Closed · Unsuccessful"
+                : campaign.is_expired || secRem <= 0
+                ? "Window Expired"
+                : `${daysLeft}d ${hrsLeft}h Left`;
+
+        const handleToggleCampaignWatch = async () => {
+            try {
+                if (campaign.is_watching) {
+                    const res = await apiFetch(`/funding/campaigns/${cid}/watch`, { method: "DELETE" });
+                    setCampaign((prev: any) => ({ ...prev, is_watching: false, watchers_count: res.watchers_count ?? Math.max(0, (prev.watchers_count || 1) - 1) }));
+                    toast("info", "Alerts Muted", "Unsubscribed from round lifecycle notifications.");
+                } else {
+                    const res = await apiFetch(`/funding/campaigns/${cid}/watch`, { method: "POST" });
+                    setCampaign((prev: any) => ({ ...prev, is_watching: true, watchers_count: res.watchers_count ?? (prev.watchers_count || 0) + 1 }));
+                    toast("success", "Watching Round", "You will receive live notifications on reservations, threshold milestones & closing.");
+                }
+            } catch (err: any) {
+                toast("error", "Watch Failed", err?.message || "Could not update round subscription.");
+            }
+        };
 
         return (
             <DashboardLayout>
@@ -241,13 +270,16 @@ export default function FundingDetailPage() {
                     {/* Header */}
                     <div style={{ padding: 28, background: T.card, border: `1px solid ${T.borderStrong}`, marginBottom: 24 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
-                            <div style={{ maxWidth: 740 }}>
+                            <div style={{ maxWidth: 720 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
                                     <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold }}>
                                         {(campaign.instrument_type || "safe").toUpperCase()}
                                     </span>
                                     <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, color: T.textMuted }}>
                                         {campaign.sector || "Technology"} · {campaign.stage || "Seed"}
+                                    </span>
+                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, color: campaign.status === "completed" ? T.up : campaign.status === "rolled_back" ? "#F43F5E" : T.gold }}>
+                                        {windowLabel}
                                     </span>
                                     {campaign.kyb_verified && (
                                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, background: T.upBg, color: T.up, border: "1px solid rgba(91,175,133,0.3)" }}>
@@ -260,11 +292,34 @@ export default function FundingDetailPage() {
                                 <p style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.65, margin: 0 }}>{campaign.description}</p>
                             </div>
 
-                            <Link href={`/funding/${cid}/deal-room`} style={{ textDecoration: "none" }}>
-                                <button style={{ padding: "12px 22px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 11, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-                                    <Lock size={13} /> Enter NDA Deal Room & Invest
+                            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                                <button
+                                    type="button"
+                                    onClick={handleToggleCampaignWatch}
+                                    style={{
+                                        padding: "11px 16px",
+                                        background: campaign.is_watching ? T.goldMuted : T.surface,
+                                        border: `1px solid ${campaign.is_watching ? T.goldBorder : T.borderStrong}`,
+                                        color: campaign.is_watching ? T.gold : T.text,
+                                        fontFamily: T.mono,
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                        textTransform: "uppercase",
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                    }}
+                                >
+                                    {campaign.is_watching ? <BellOff size={13} /> : <Bell size={13} />}
+                                    {campaign.is_watching ? `Watching (${campaign.watchers_count || 0})` : `Follow Round (${campaign.watchers_count || 0})`}
                                 </button>
-                            </Link>
+                                <Link href={`/funding/${cid}/deal-room`} style={{ textDecoration: "none" }}>
+                                    <button style={{ padding: "12px 22px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 11, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+                                        <Lock size={13} /> Enter Live Deal Room
+                                    </button>
+                                </Link>
+                            </div>
                         </div>
                     </div>
 

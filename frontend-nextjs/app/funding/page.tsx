@@ -7,7 +7,8 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { ToastProvider, toast } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import { uploadFundingDocumentToS3, formatINR } from "@/lib/fundingUpload";
+import { formatINR } from "@/lib/fundingUpload";
+import VaultDocumentPicker, { VaultDocSummary } from "@/components/vault/VaultDocumentPicker";
 import {
     Landmark, Search, ShieldCheck, Lock, Play, Calendar, Users,
     Coins, ArrowUpRight, Plus, UploadCloud, FileText, CheckCircle2,
@@ -104,6 +105,41 @@ interface PitchSession {
     watcher_count: number;
 }
 
+function estimateSlotFee(duration: number): number {
+    const tiers = [
+        { min: 30, fee: 2500 },
+        { min: 60, fee: 5000 },
+        { min: 120, fee: 8000 },
+        { min: 240, fee: 12000 },
+        { min: 480, fee: 20000 },
+        { min: 1440, fee: 50000 },
+    ];
+    const dur = Math.max(30, Math.min(1440, duration));
+    for (let i = 0; i < tiers.length - 1; i++) {
+        const low = tiers[i];
+        const high = tiers[i + 1];
+        if (dur >= low.min && dur <= high.min) {
+            const ratio = (dur - low.min) / (high.min - low.min);
+            return Math.round(low.fee + ratio * (high.fee - low.fee));
+        }
+    }
+    return 50000;
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+    return new Promise((resolve) => {
+        if (typeof window !== "undefined" && (window as any).Razorpay) {
+            resolve(true);
+            return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.body.appendChild(script);
+    });
+}
+
 export default function FundingPage() {
     const router = useRouter();
     const { user } = useAuth();
@@ -122,9 +158,31 @@ export default function FundingPage() {
     const [selectedInstrument, setSelectedInstrument] = useState("All");
     const [statusTab, setStatusTab] = useState<"all" | "active" | "pending_approval" | "completed">("all");
 
+    // Registered Companies (Canonical Profile)
+    const [registeredCompanies, setRegisteredCompanies] = useState<any[]>([]);
+    const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
+
     // Launch Round Modal State
     const [showLaunchModal, setShowLaunchModal] = useState(false);
     const [submittingRound, setSubmittingRound] = useState(false);
+
+    // Book Live Pitch Modal State (consolidated from legacy /fundraise)
+    const [myPitchApp, setMyPitchApp] = useState<any>(null);
+    const [showPitchModal, setShowPitchModal] = useState(false);
+    const [submittingPitch, setSubmittingPitch] = useState(false);
+    const [pitchActionBusy, setPitchActionBusy] = useState<string | null>(null);
+    const [pitchProblem, setPitchProblem] = useState("");
+    const [pitchSolution, setPitchSolution] = useState("");
+    const [pitchMarket, setPitchMarket] = useState("");
+    const [pitchRevModel, setPitchRevModel] = useState("");
+    const [pitchSoftCap, setPitchSoftCap] = useState("2500000");
+    const [pitchHardCap, setPitchHardCap] = useState("5000000");
+    const [pitchRoundType, setPitchRoundType] = useState<"safe" | "equity" | "revenue_share">("safe");
+    const [pitchEquityPct, setPitchEquityPct] = useState("10");
+    const [pitchRevSharePct, setPitchRevSharePct] = useState("5");
+    const [pitchSafeCap, setPitchSafeCap] = useState("40000000");
+    const [pitchDurationMins, setPitchDurationMins] = useState(60);
+    const [pitchModalDeckDoc, setPitchModalDeckDoc] = useState<VaultDocSummary | null>(null);
 
     // Form fields
     const [companyName, setCompanyName] = useState("");
@@ -164,24 +222,60 @@ export default function FundingPage() {
         { label: "Revenue / Scale Target Verification", pct: 25 },
     ]);
 
-    // Real S3 Documents
-    const [mcaDocUrl, setMcaDocUrl] = useState("");
-    const [capTableDocUrl, setCapTableDocUrl] = useState("");
-    const [financialDocUrl, setFinancialDocUrl] = useState("");
-    const [pitchDeckUrl, setPitchDeckUrl] = useState("");
-    const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+    // Secure Vault Document References
+    const [mcaVaultDoc, setMcaVaultDoc] = useState<VaultDocSummary | null>(null);
+    const [capTableVaultDoc, setCapTableVaultDoc] = useState<VaultDocSummary | null>(null);
+    const [financialVaultDoc, setFinancialVaultDoc] = useState<VaultDocSummary | null>(null);
+    const [pitchDeckVaultDoc, setPitchDeckVaultDoc] = useState<VaultDocSummary | null>(null);
+
+    const applyRegisteredCompany = (company: any) => {
+        if (!company) return;
+        setCompanyName(company.company_name || "");
+        setSector(company.sector || "FinTech");
+        setStage(company.stage || "Seed");
+        setCinOrEin(company.cin_or_ein || "");
+        setWebsiteUrl(company.website_url || "");
+        const incMeta = company.compliance_docs?.cert_incorporation;
+        if (!mcaVaultDoc && incMeta?.vault_doc_id) {
+            setMcaVaultDoc({
+                id: incMeta.vault_doc_id,
+                title: incMeta.original_filename || "Certificate of Incorporation",
+                filename: incMeta.original_filename || "Certificate of Incorporation",
+                sha256_hash: incMeta.sha256_hash,
+            });
+        }
+    };
+
+    const selectedCompany = useMemo(
+        () => registeredCompanies.find((c) => c.id === selectedCompanyId) || registeredCompanies[0] || null,
+        [registeredCompanies, selectedCompanyId]
+    );
 
     const loadAllData = async () => {
         setLoading(true);
         try {
-            const [statsRes, campsRes, sessRes] = await Promise.all([
+            const [statsRes, campsRes, sessRes, companiesRes, appsRes] = await Promise.all([
                 apiFetch("/funding/stats", { bypassCache: true }).catch(() => null),
                 apiFetch("/funding/campaigns", { bypassCache: true }).catch(() => []),
                 apiFetch("/fundraise/sessions/all", { bypassCache: true }).catch(() => []),
+                apiFetch("/companies/me", { bypassCache: true }).catch(() => ({ companies: [] })),
+                apiFetch("/fundraise/my-applications", { bypassCache: true }).catch(() => []),
             ]);
             setStats(statsRes);
             setCampaigns(Array.isArray(campsRes) ? campsRes : []);
             setSessions(Array.isArray(sessRes) ? sessRes : []);
+            setMyPitchApp(Array.isArray(appsRes) && appsRes.length > 0 ? appsRes[0] : null);
+            const coList = Array.isArray(companiesRes?.companies) ? companiesRes.companies : [];
+            setRegisteredCompanies(coList);
+            const activeCo =
+                coList.find((c: any) => c.id === companiesRes?.active_company?.id) ||
+                coList.find((c: any) => c.is_default) ||
+                coList[0] ||
+                null;
+            if (activeCo) {
+                setSelectedCompanyId(activeCo.id);
+                applyRegisteredCompany(activeCo);
+            }
         } catch (err: any) {
             toast("error", "Sync Error", err.message || "Failed to load capital markets feed.");
         } finally {
@@ -196,6 +290,12 @@ export default function FundingPage() {
             router.push("/login");
             return;
         }
+        if (typeof window !== "undefined") {
+            const viewParam = new URLSearchParams(window.location.search).get("view");
+            if (viewParam === "pitches") {
+                setViewMode("pitches");
+            }
+        }
         loadAllData();
     }, []);
 
@@ -207,32 +307,18 @@ export default function FundingPage() {
         }
     }, [user]);
 
-    const handleS3Upload = async (
-        e: React.ChangeEvent<HTMLInputElement>,
-        slot: "mca" | "cap_table" | "financials" | "pitch_deck",
-        setter: (url: string) => void
-    ) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        setUploadingKey(slot);
-        try {
-            const { public_url } = await uploadFundingDocumentToS3(file);
-            setter(public_url);
-            toast("success", "Document Uploaded", `${file.name} securely stored in S3.`);
-        } catch (err: any) {
-            toast("error", "Upload Failed", err.message || "Could not upload document to S3.");
-        } finally {
-            setUploadingKey(null);
-        }
-    };
-
     const uofSum = uofProduct + uofGtm + uofHiring + uofOperations + uofReserve;
     const trancheSum = tranches.reduce((acc, t) => acc + (Number(t.pct) || 0), 0);
 
     const handleLaunchRound = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!companyName.trim() || !title.trim() || !description.trim()) {
-            toast("error", "Missing Details", "Company name, round title, and thesis description are required.");
+        if (!selectedCompany && (user as any)?.role !== "admin") {
+            toast("error", "Primary Company Required", "Register your company in My Company before launching a round.");
+            return;
+        }
+        const resolvedName = (selectedCompany?.company_name || companyName).trim();
+        if (!resolvedName || !title.trim() || !description.trim()) {
+            toast("error", "Missing Details", "Registered company, round title, and thesis description are required.");
             return;
         }
         if (uofSum !== 100) {
@@ -243,8 +329,11 @@ export default function FundingPage() {
             toast("error", "Escrow Tranches Invalid", `Milestone tranches must total 100% (currently ${trancheSum}%).`);
             return;
         }
-        if (!mcaDocUrl || !capTableDocUrl || !financialDocUrl) {
-            toast("error", "Compliance Vault Incomplete", "Upload all 3 mandatory compliance documents (MCA/Incorporation, Cap Table, Financial Model) to S3.");
+
+        const incMeta = selectedCompany?.compliance_docs?.cert_incorporation;
+        const resolvedMcaDocId = mcaVaultDoc?.id || incMeta?.vault_doc_id || "";
+        if (!resolvedMcaDocId || !capTableVaultDoc?.id || !financialVaultDoc?.id) {
+            toast("error", "Secure Vault Incomplete", "Attach all 3 mandatory compliance documents (MCA/Incorporation, Cap Table, Financial Model) via Secure Vault.");
             return;
         }
 
@@ -253,15 +342,16 @@ export default function FundingPage() {
             const created = await apiFetch("/funding/campaigns", {
                 method: "POST",
                 body: JSON.stringify({
-                    company_name: companyName.trim(),
+                    company_id: selectedCompany?.id || undefined,
+                    company_name: resolvedName,
                     title: title.trim(),
                     description: description.trim(),
-                    sector,
-                    stage,
+                    sector: selectedCompany?.sector || sector,
+                    stage: selectedCompany?.stage || stage,
                     instrument_type: instrumentType,
-                    cin_or_ein: cinOrEin.trim() || undefined,
-                    website_url: websiteUrl.trim() || undefined,
-                    pitch_deck_url: pitchDeckUrl || undefined,
+                    cin_or_ein: selectedCompany?.cin_or_ein || cinOrEin.trim() || undefined,
+                    website_url: selectedCompany?.website_url || websiteUrl.trim() || undefined,
+                    pitch_deck_vault_doc_id: pitchDeckVaultDoc?.id || undefined,
                     valuation: parseFloat(valuation),
                     funding_goal: parseFloat(fundingGoal),
                     equity_offered: parseFloat(equityOffered),
@@ -286,9 +376,21 @@ export default function FundingPage() {
                     ],
                     tranches,
                     documents: [
-                        { name: "Certificate of Incorporation / MCA Filing", file_url: mcaDocUrl, category: "mca" },
-                        { name: "Certified Cap Table", file_url: capTableDocUrl, category: "cap_table" },
-                        { name: "Financial Model & MIS", file_url: financialDocUrl, category: "financials" },
+                        {
+                            name: mcaVaultDoc?.filename || incMeta?.original_filename || "Certificate of Incorporation / MCA Filing",
+                            vault_doc_id: resolvedMcaDocId,
+                            category: "mca",
+                        },
+                        {
+                            name: capTableVaultDoc.filename || "Certified Cap Table",
+                            vault_doc_id: capTableVaultDoc.id,
+                            category: "cap_table",
+                        },
+                        {
+                            name: financialVaultDoc.filename || "Financial Model & MIS",
+                            vault_doc_id: financialVaultDoc.id,
+                            category: "financials",
+                        },
                     ],
                 }),
             });
@@ -316,6 +418,126 @@ export default function FundingPage() {
             loadAllData();
         } catch (err: any) {
             toast("error", "Approval Failed", err.message);
+        }
+    };
+
+    const handleSubmitPitchApplication = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!selectedCompany) {
+            toast("error", "Primary Company Required", "Register your company in My Company before booking a Live Pitch Session.");
+            return;
+        }
+        if (!pitchProblem.trim() || !pitchSolution.trim() || !pitchMarket.trim() || !pitchRevModel.trim()) {
+            toast("error", "Missing Pitch Thesis", "Complete problem, solution, target market, and revenue model.");
+            return;
+        }
+        if (!pitchModalDeckDoc?.id) {
+            toast("error", "Pitch Deck Required", "Upload or select your encrypted Pitch Deck from Secure Vault.");
+            return;
+        }
+        const softCap = parseFloat(pitchSoftCap);
+        const hardCap = parseFloat(pitchHardCap);
+        if (!softCap || !hardCap || softCap > hardCap) {
+            toast("error", "Invalid Funding Caps", "Ensure 0 < Soft Cap <= Hard Cap.");
+            return;
+        }
+
+        setSubmittingPitch(true);
+        try {
+            const coDocs = selectedCompany.compliance_docs || {};
+            await apiFetch("/fundraise/apply", {
+                method: "POST",
+                body: JSON.stringify({
+                    company_id: selectedCompany.id,
+                    problem_statement: pitchProblem.trim(),
+                    solution_description: pitchSolution.trim(),
+                    target_market: pitchMarket.trim(),
+                    revenue_model: pitchRevModel.trim(),
+                    pitch_deck_vault_doc_id: pitchModalDeckDoc.id,
+                    profit_loss_vault_doc_id: coDocs.financials?.vault_doc_id || undefined,
+                    cap_table_vault_doc_id: coDocs.cap_table?.vault_doc_id || undefined,
+                    funding_goal_soft_cap: softCap,
+                    funding_goal_hard_cap: hardCap,
+                    round_type: pitchRoundType,
+                    equity_offered: pitchRoundType === "equity" ? parseFloat(pitchEquityPct) || 10 : undefined,
+                    revenue_share_percentage: pitchRoundType === "revenue_share" ? parseFloat(pitchRevSharePct) || 5 : undefined,
+                    safe_valuation_cap: pitchRoundType === "safe" ? parseFloat(pitchSafeCap) || 40000000 : undefined,
+                    requested_duration_minutes: pitchDurationMins,
+                }),
+            });
+            toast("success", "Pitch Slot Requested", "Your live pitch application has been submitted for vetting.");
+            setShowPitchModal(false);
+            setViewMode("pitches");
+            loadAllData();
+        } catch (err: any) {
+            toast("error", "Submission Failed", err?.message || "Could not submit pitch application.");
+        } finally {
+            setSubmittingPitch(false);
+        }
+    };
+
+    const handleTriggerPitchKyb = async (appId: string) => {
+        setPitchActionBusy("kyb");
+        try {
+            await apiFetch(`/fundraise/applications/${appId}/kyb-trigger`, { method: "POST" });
+            toast("success", "KYB Checked", "Business verification status updated.");
+            loadAllData();
+        } catch (err: any) {
+            toast("error", "KYB Failed", err?.message || "Unable to trigger KYB.");
+        } finally {
+            setPitchActionBusy(null);
+        }
+    };
+
+    const handlePayPitchSlotRazorpay = async (appId: string) => {
+        setPitchActionBusy("pay");
+        try {
+            const res = await apiFetch(`/fundraise/applications/${appId}/create-checkout?gateway=razorpay`, {
+                method: "POST",
+            });
+            const scriptLoaded = await loadRazorpayScript();
+            if (!scriptLoaded) {
+                toast("error", "Payment SDK Error", "Unable to load Razorpay checkout SDK.");
+                setPitchActionBusy(null);
+                return;
+            }
+            const options = {
+                key: res.key_id,
+                amount: res.amount,
+                currency: "INR",
+                name: "FounderHQ",
+                description: `Live Pitch Slot Fee for ${res.company_name}`,
+                order_id: res.order_id,
+                handler: async function (response: any) {
+                    try {
+                        await apiFetch(`/fundraise/applications/${appId}/verify-razorpay-payment`, {
+                            method: "POST",
+                            body: JSON.stringify({
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature,
+                            }),
+                        });
+                        toast("success", "Slot Fee Paid", "Your Live Pitch Session slot has been secured.");
+                        loadAllData();
+                    } catch (err: any) {
+                        toast("error", "Verification Failed", err?.message || "Payment verification failed.");
+                    } finally {
+                        setPitchActionBusy(null);
+                    }
+                },
+                prefill: {
+                    name: user?.name || "",
+                    email: user?.email || "",
+                },
+                theme: { color: "#F5C563" },
+                modal: { ondismiss: () => setPitchActionBusy(null) },
+            };
+            const rzp = new (window as any).Razorpay(options);
+            rzp.open();
+        } catch (err: any) {
+            toast("error", "Checkout Error", err?.message || "Could not start slot payment.");
+            setPitchActionBusy(null);
         }
     };
 
@@ -358,7 +580,12 @@ export default function FundingPage() {
     const borderLine = `1px solid ${T.border}`;
     const isAdmin = user?.role === "admin";
     const canLaunchRound = user?.role === "founder" || isAdmin;
-    const isKybVerified = Boolean((user as any)?.kyb_verified || user?.vetting_badge || isAdmin);
+    const isKybVerified = Boolean(
+        (user as any)?.kyb_verified ||
+        user?.vetting_badge ||
+        selectedCompany?.kyb_status === "verified" ||
+        isAdmin
+    );
     const isInvestorVerified = Boolean((user as any)?.kyc_verified || user?.vetting_badge || user?.is_accredited_investor);
 
     return (
@@ -422,32 +649,54 @@ export default function FundingPage() {
                                 </Link>
                             )}
                             {canLaunchRound && (
-                                <button
-                                    onClick={() => {
-                                        if (!isKybVerified) {
-                                            toast("info", "KYB Required", "Complete Corporate KYB verification in /fundraise before launching a round.");
-                                            router.push("/fundraise");
-                                            return;
-                                        }
-                                        setShowLaunchModal(true);
-                                    }}
-                                    style={{
-                                        padding: "10px 20px", background: T.gold, border: `1px solid ${T.gold}`,
-                                        color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700,
-                                        textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer",
-                                        display: "flex", alignItems: "center", gap: 6,
-                                    }}
-                                >
-                                    <Plus size={13} /> Launch Raise Round
-                                </button>
+                                <>
+                                    <button
+                                        onClick={() => {
+                                            if (!selectedCompany && !isAdmin) {
+                                                toast("info", "Company Required", "Register your primary startup in My Company first.");
+                                                router.push("/company");
+                                                return;
+                                            }
+                                            if (!isKybVerified) {
+                                                toast("info", "KYB Required", "Complete Corporate KYB verification in My Company before launching a round.");
+                                                router.push("/company");
+                                                return;
+                                            }
+                                            setShowLaunchModal(true);
+                                        }}
+                                        style={{
+                                            padding: "10px 20px", background: T.gold, border: `1px solid ${T.gold}`,
+                                            color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                                            textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer",
+                                            display: "flex", alignItems: "center", gap: 6,
+                                        }}
+                                    >
+                                        <Plus size={13} /> Launch Raise Round
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setViewMode("pitches");
+                                            setShowPitchModal(true);
+                                        }}
+                                        style={{
+                                            padding: "10px 16px", background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                            color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                                            textTransform: "uppercase", letterSpacing: "0.08em", cursor: "pointer",
+                                            display: "flex", alignItems: "center", gap: 6,
+                                        }}
+                                    >
+                                        <Play size={12} /> Book Live Pitch
+                                    </button>
+                                </>
                             )}
-                            <Link href="/fundraise" style={{ textDecoration: "none" }}>
+                            <Link href="/company" style={{ textDecoration: "none" }}>
                                 <button style={{
                                     padding: "10px 16px", background: T.surface, border: borderLine,
                                     color: T.textMuted, fontFamily: T.mono, fontSize: 10, fontWeight: 600,
                                     textTransform: "uppercase", letterSpacing: "0.08em", cursor: "pointer",
+                                    display: "flex", alignItems: "center", gap: 6,
                                 }}>
-                                    Pitch Desk & KYB
+                                    <Building2 size={12} /> My Company
                                 </button>
                             </Link>
                         </div>
@@ -667,8 +916,21 @@ export default function FundingPage() {
 
                                             {/* Title & Description */}
                                             <div>
-                                                <div style={{ fontFamily: T.mono, fontSize: 10, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>
-                                                    {c.company_name || c.owner_name}
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 2 }}>
+                                                    <div style={{ fontFamily: T.mono, fontSize: 10, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                                        {c.company_name || c.owner_name}
+                                                    </div>
+                                                    <span style={{ fontFamily: T.mono, fontSize: 9, color: c.status === "pending_approval" ? T.warn : (c as any).is_expired ? T.down : T.textMuted }}>
+                                                        {c.status === "pending_approval"
+                                                            ? "Pending Admin"
+                                                            : c.status === "completed"
+                                                            ? "Closed · Successful"
+                                                            : c.status === "rolled_back"
+                                                            ? "Closed · Refunded"
+                                                            : (c as any).is_expired || !(c as any).seconds_remaining
+                                                            ? "Window Closed"
+                                                            : `${Math.floor(((c as any).seconds_remaining || 0) / 86400)}d ${Math.floor((((c as any).seconds_remaining || 0) % 86400) / 3600)}h left`}
+                                                    </span>
                                                 </div>
                                                 <h3 style={{ fontSize: 17, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>{c.title}</h3>
                                                 <p style={{
@@ -769,78 +1031,166 @@ export default function FundingPage() {
                     )
                 ) : (
                     /* ── Live Pitch Sessions View ──────────────────────────── */
-                    filteredSessions.length === 0 ? (
-                        <div style={{ textAlign: "center", padding: "72px 24px", border: `1px dashed ${T.borderStrong}`, background: T.card }}>
-                            <Play size={28} style={{ color: T.textDim, margin: "0 auto 12px" }} />
-                            <h3 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>No scheduled pitch sessions</h3>
-                            <p style={{ fontSize: 12, color: T.textMuted, margin: 0 }}>
-                                Apply for a live scheduled pitch slot via the Pitch Desk.
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3" style={{ gap: 20 }}>
-                            {filteredSessions.map((s) => {
-                                const sid = s.id || s._id || "";
-                                const pct = s.funding_goal_hard_cap > 0
-                                    ? Math.min(100, Math.round(((s.total_pledged || 0) / s.funding_goal_hard_cap) * 100))
-                                    : 0;
-                                return (
-                                    <div
-                                        key={sid}
-                                        onClick={() => router.push(`/funding/${sid}`)}
-                                        style={{
-                                            background: T.card, border: borderLine, padding: 22,
-                                            display: "flex", flexDirection: "column", justifyContent: "space-between",
-                                            gap: 16, cursor: "pointer",
-                                        }}
-                                    >
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                        {canLaunchRound && (
+                            <div style={{ background: T.card, border: `1px solid ${T.goldBorder}`, padding: "18px 22px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+                                {myPitchApp ? (
+                                    <>
                                         <div>
-                                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                                                <span style={{
-                                                    padding: "2px 8px", fontFamily: T.mono, fontSize: 8, fontWeight: 700, textTransform: "uppercase",
-                                                    background: s.status === "live" ? "#EF4444" : T.goldMuted,
-                                                    color: s.status === "live" ? "#FFF" : T.gold,
-                                                    border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`,
-                                                }}>
-                                                    {s.status}
+                                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                                                    Your Live Pitch Slot Application
                                                 </span>
-                                                <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>
-                                                    {s.sector} · {s.round_type}
+                                                <span style={{ padding: "2px 8px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
+                                                    {String(myPitchApp.status || "").replace(/_/g, " ")}
                                                 </span>
                                             </div>
-                                            <h3 style={{ fontSize: 17, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>{s.company_name}</h3>
-                                            <p style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.5, margin: "0 0 12px" }}>
-                                                {s.company_description}
-                                            </p>
-                                            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
-                                                <Calendar size={11} style={{ color: T.gold }} />
-                                                {new Date(s.scheduled_at).toLocaleString()}
+                                            <div style={{ fontSize: 14, fontWeight: 700, color: T.text }}>
+                                                {myPitchApp.company_name} · {myPitchApp.requested_duration_minutes} mins · Cap {formatINR(myPitchApp.funding_goal_hard_cap)}
+                                            </div>
+                                            <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>
+                                                Slot Fee: {formatINR(myPitchApp.slot_fee_amount)} · KYB Status: {myPitchApp.kyb_status || "pending"}
                                             </div>
                                         </div>
+                                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                                            {myPitchApp.status === "pending_review" && (
+                                                <button
+                                                    type="button"
+                                                    disabled={pitchActionBusy === "kyb"}
+                                                    onClick={() => handleTriggerPitchKyb(myPitchApp.id || myPitchApp._id)}
+                                                    style={{ padding: "9px 14px", background: T.surface, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                                >
+                                                    {pitchActionBusy === "kyb" ? "Checking KYB..." : "Run Automated KYB"}
+                                                </button>
+                                            )}
+                                            {(myPitchApp.status === "approved" || myPitchApp.status === "slot_payment_pending") && (
+                                                <button
+                                                    type="button"
+                                                    disabled={pitchActionBusy === "pay"}
+                                                    onClick={() => handlePayPitchSlotRazorpay(myPitchApp.id || myPitchApp._id)}
+                                                    style={{ padding: "9px 16px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                                >
+                                                    {pitchActionBusy === "pay" ? "Opening Checkout..." : `Pay Slot Fee (${formatINR(myPitchApp.slot_fee_amount)})`}
+                                                </button>
+                                            )}
+                                            {myPitchApp.status === "rejected" && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowPitchModal(true)}
+                                                    style={{ padding: "9px 16px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                                >
+                                                    Apply for New Slot
+                                                </button>
+                                            )}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div>
+                                            <div style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                                                Moderated Investor Arena
+                                            </div>
+                                            <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginTop: 2 }}>
+                                                Present your startup live to accredited investors
+                                            </div>
+                                            <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>
+                                                Uses your registered My Company profile — attach your Secure Vault Pitch Deck and choose a session slot.
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPitchModal(true)}
+                                            style={{ padding: "10px 18px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
+                                        >
+                                            <Play size={12} /> Book Live Pitch Session
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        )}
 
-                                        <div>
-                                            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.mono, fontSize: 9, color: T.textMuted, marginBottom: 6 }}>
-                                                <span>PLEDGED: {formatINR(s.total_pledged)}</span>
-                                                <span>CAP: {formatINR(s.funding_goal_hard_cap)} ({pct}%)</span>
+                        {filteredSessions.length === 0 ? (
+                            <div style={{ textAlign: "center", padding: "72px 24px", border: `1px dashed ${T.borderStrong}`, background: T.card }}>
+                                <Play size={28} style={{ color: T.textDim, margin: "0 auto 12px" }} />
+                                <h3 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>No scheduled pitch sessions</h3>
+                                <p style={{ fontSize: 12, color: T.textMuted, margin: "0 0 16px" }}>
+                                    Book a moderated live pitch slot using your registered My Company profile.
+                                </p>
+                                {canLaunchRound && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPitchModal(true)}
+                                        style={{ padding: "10px 18px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                    >
+                                        Book Live Pitch Session
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3" style={{ gap: 20 }}>
+                                {filteredSessions.map((s) => {
+                                    const sid = s.id || s._id || "";
+                                    const pct = s.funding_goal_hard_cap > 0
+                                        ? Math.min(100, Math.round(((s.total_pledged || 0) / s.funding_goal_hard_cap) * 100))
+                                        : 0;
+                                    return (
+                                        <div
+                                            key={sid}
+                                            onClick={() => router.push(`/funding/${sid}`)}
+                                            style={{
+                                                background: T.card, border: borderLine, padding: 22,
+                                                display: "flex", flexDirection: "column", justifyContent: "space-between",
+                                                gap: 16, cursor: "pointer",
+                                            }}
+                                        >
+                                            <div>
+                                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                                                    <span style={{
+                                                        padding: "2px 8px", fontFamily: T.mono, fontSize: 8, fontWeight: 700, textTransform: "uppercase",
+                                                        background: s.status === "live" ? "#EF4444" : T.goldMuted,
+                                                        color: s.status === "live" ? "#FFF" : T.gold,
+                                                        border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`,
+                                                    }}>
+                                                        {s.status}
+                                                    </span>
+                                                    <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>
+                                                        {s.sector} · {s.round_type}
+                                                    </span>
+                                                </div>
+                                                <h3 style={{ fontSize: 17, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>{s.company_name}</h3>
+                                                <p style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.5, margin: "0 0 12px" }}>
+                                                    {s.company_description}
+                                                </p>
+                                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
+                                                    <Calendar size={11} style={{ color: T.gold }} />
+                                                    {new Date(s.scheduled_at).toLocaleString()}
+                                                </div>
                                             </div>
-                                            <div style={{ width: "100%", height: 4, background: T.surface }}>
-                                                <div style={{ height: "100%", width: `${pct}%`, background: T.gold }} />
+
+                                            <div>
+                                                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.mono, fontSize: 9, color: T.textMuted, marginBottom: 6 }}>
+                                                    <span>PLEDGED: {formatINR(s.total_pledged)}</span>
+                                                    <span>CAP: {formatINR(s.funding_goal_hard_cap)} ({pct}%)</span>
+                                                </div>
+                                                <div style={{ width: "100%", height: 4, background: T.surface }}>
+                                                    <div style={{ height: "100%", width: `${pct}%`, background: T.gold }} />
+                                                </div>
+                                                <button style={{
+                                                    width: "100%", marginTop: 14, padding: "9px 12px",
+                                                    background: s.status === "live" ? "#EF4444" : "transparent",
+                                                    border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`,
+                                                    color: s.status === "live" ? "#FFF" : T.gold,
+                                                    fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer",
+                                                }}>
+                                                    {s.status === "live" ? "Enter Live Pitch Room" : "View Pitch Briefing"}
+                                                </button>
                                             </div>
-                                            <button style={{
-                                                width: "100%", marginTop: 14, padding: "9px 12px",
-                                                background: s.status === "live" ? "#EF4444" : "transparent",
-                                                border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`,
-                                                color: s.status === "live" ? "#FFF" : T.gold,
-                                                fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer",
-                                            }}>
-                                                {s.status === "live" ? "Enter Live Pitch Room" : "View Pitch Briefing"}
-                                            </button>
                                         </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
                 )}
             </div>
 
@@ -869,43 +1219,85 @@ export default function FundingPage() {
                         </div>
 
                         <form onSubmit={handleLaunchRound} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                            {/* Canonical Company Context */}
+                            {!selectedCompany ? (
+                                <div style={{ padding: 16, background: T.warnBg, border: `1px solid ${T.warn}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                    <div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
+                                            Primary Company Required
+                                        </div>
+                                        <div style={{ fontSize: 12, color: T.textMuted, marginTop: 4 }}>
+                                            Register your startup entity & legal documents once in My Company before launching a funding round.
+                                        </div>
+                                    </div>
+                                    <Link href="/company" style={{ padding: "8px 14px", background: T.gold, color: "#0B0D14", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", textDecoration: "none" }}>
+                                        Open My Company
+                                    </Link>
+                                </div>
+                            ) : (
+                                <div style={{ padding: 14, background: T.surface, border: `1px solid ${T.goldBorder}`, display: "flex", flexDirection: "column", gap: 10 }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textTransform: "uppercase", letterSpacing: "0.1em", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                            <Building2 size={12} /> Registered Company Entity
+                                        </span>
+                                        <Link href="/company" style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textDecoration: "underline", textTransform: "uppercase" }}>
+                                            Edit in My Company
+                                        </Link>
+                                    </div>
+                                    {registeredCompanies.length > 1 && (
+                                        <select
+                                            value={selectedCompany.id}
+                                            onChange={(e) => {
+                                                const co = registeredCompanies.find((c) => c.id === e.target.value);
+                                                if (co) {
+                                                    setSelectedCompanyId(co.id);
+                                                    applyRegisteredCompany(co);
+                                                }
+                                            }}
+                                            style={{ width: "100%", padding: 9, background: T.card, border: borderLine, color: T.text, fontSize: 12 }}
+                                        >
+                                            {registeredCompanies.map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {c.company_name} ({c.cin_or_ein}) {c.is_default ? "— Active" : ""}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                    <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 10, fontSize: 11 }}>
+                                        <div>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, display: "block" }}>LEGAL NAME</span>
+                                            <span style={{ color: T.text, fontWeight: 700 }}>{selectedCompany.company_name}</span>
+                                        </div>
+                                        <div>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, display: "block" }}>CIN / EIN</span>
+                                            <span style={{ color: T.textMuted }}>{selectedCompany.cin_or_ein}</span>
+                                        </div>
+                                        <div>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, display: "block" }}>SECTOR · STAGE</span>
+                                            <span style={{ color: T.textMuted }}>{selectedCompany.sector} · {selectedCompany.stage}</span>
+                                        </div>
+                                        <div>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, display: "block" }}>PRIMARY CONTACT</span>
+                                            <span style={{ color: T.textMuted }}>{selectedCompany.primary_contact_name}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Section 1: Core Round Terms */}
                             <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 14 }}>
-                                <div>
-                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Legal Entity Name *</label>
-                                    <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} required placeholder="Acme Robotics Pvt Ltd" style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Round Title *</label>
                                     <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Seed Round — Post-Money SAFE" style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
-                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Sector</label>
-                                    <select value={sector} onChange={(e) => setSector(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
-                                        {["FinTech", "DeepTech / AI", "SaaS", "ClimateTech", "HealthTech", "Enterprise Infra", "Consumer"].map((s) => <option key={s}>{s}</option>)}
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Security Instrument</label>
+                                    <select value={instrumentType} onChange={(e) => setInstrumentType(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
+                                        <option value="safe">Post-Money SAFE</option>
+                                        <option value="equity">Priced Equity</option>
+                                        <option value="ccd">CCD</option>
+                                        <option value="revenue_share">Revenue Share</option>
                                     </select>
-                                </div>
-                                <div>
-                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Instrument & Stage</label>
-                                    <div className="grid grid-cols-2" style={{ gap: 8 }}>
-                                        <select value={instrumentType} onChange={(e) => setInstrumentType(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
-                                            <option value="safe">Post-Money SAFE</option>
-                                            <option value="equity">Priced Equity</option>
-                                            <option value="ccd">CCD</option>
-                                            <option value="revenue_share">Revenue Share</option>
-                                        </select>
-                                        <select value={stage} onChange={(e) => setStage(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
-                                            {["Pre-Seed", "Seed", "Series A", "Bridge"].map((st) => <option key={st}>{st}</option>)}
-                                        </select>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>CIN / EIN</label>
-                                    <input value={cinOrEin} onChange={(e) => setCinOrEin(e.target.value)} placeholder="U72200DL2026PTC123456" style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                </div>
-                                <div>
-                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Company Website</label>
-                                    <input value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://company.com" style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
                                 </div>
                             </div>
 
@@ -1018,31 +1410,54 @@ export default function FundingPage() {
                                 </div>
                             </div>
 
-                            {/* Real S3 Compliance Uploads */}
+                            {/* Secure Vault Compliance Documents */}
                             <div style={{ padding: 16, background: T.surface, border: borderLine }}>
-                                <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase", marginBottom: 12 }}>
-                                    Mandatory S3 Compliance Vault (PDF / XLSX / CSV)
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
+                                    <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
+                                        Mandatory Secure Vault Compliance Locker (Encrypted SHA-256)
+                                    </span>
+                                    <Link href="/vault" style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textDecoration: "underline", textTransform: "uppercase" }}>
+                                        Open Secure Vault
+                                    </Link>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 12 }}>
-                                    {[
-                                        { key: "mca" as const, label: "Certificate of Incorporation / MCA *", url: mcaDocUrl, set: setMcaDocUrl },
-                                        { key: "cap_table" as const, label: "Certified Cap Table *", url: capTableDocUrl, set: setCapTableDocUrl },
-                                        { key: "financials" as const, label: "Financial Model / P&L MIS *", url: financialDocUrl, set: setFinancialDocUrl },
-                                        { key: "pitch_deck" as const, label: "Investor Pitch Deck (Optional)", url: pitchDeckUrl, set: setPitchDeckUrl },
-                                    ].map((doc) => (
-                                        <label key={doc.key} style={{
-                                            padding: 12, background: T.card, border: `1px dashed ${doc.url ? T.up : T.borderStrong}`,
-                                            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
-                                        }}>
-                                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                                {doc.url ? <CheckCircle2 size={14} style={{ color: T.up }} /> : <UploadCloud size={14} style={{ color: T.gold }} />}
-                                                <span style={{ fontSize: 12, color: doc.url ? T.up : T.text }}>
-                                                    {uploadingKey === doc.key ? "Uploading to S3..." : doc.url ? `${doc.label} (Uploaded)` : doc.label}
-                                                </span>
-                                            </div>
-                                            <input type="file" accept=".pdf,.xlsx,.xls,.csv,.docx" style={{ display: "none" }} onChange={(e) => handleS3Upload(e, doc.key, doc.set)} />
-                                        </label>
-                                    ))}
+                                    <VaultDocumentPicker
+                                        label="Certificate of Incorporation / MCA"
+                                        category="legal"
+                                        required
+                                        hint={selectedCompany?.compliance_docs?.cert_incorporation?.vault_doc_id ? "Pre-linked from My Company Vault" : "Upload to Secure Vault or pick existing file"}
+                                        selectedDoc={mcaVaultDoc}
+                                        selectedDocId={mcaVaultDoc?.id || selectedCompany?.compliance_docs?.cert_incorporation?.vault_doc_id}
+                                        selectedFilename={mcaVaultDoc?.filename || selectedCompany?.compliance_docs?.cert_incorporation?.original_filename}
+                                        onSelect={setMcaVaultDoc}
+                                        accept=".pdf,.png,.jpg,.jpeg,.docx"
+                                    />
+                                    <VaultDocumentPicker
+                                        label="Certified Cap Table"
+                                        category="cap_table"
+                                        required
+                                        hint="Must originate from Secure Vault"
+                                        selectedDoc={capTableVaultDoc}
+                                        onSelect={setCapTableVaultDoc}
+                                        accept=".pdf,.xlsx,.xls,.csv"
+                                    />
+                                    <VaultDocumentPicker
+                                        label="Financial Model / P&L MIS"
+                                        category="financials"
+                                        required
+                                        hint="Must originate from Secure Vault"
+                                        selectedDoc={financialVaultDoc}
+                                        onSelect={setFinancialVaultDoc}
+                                        accept=".pdf,.xlsx,.xls,.csv"
+                                    />
+                                    <VaultDocumentPicker
+                                        label="Investor Pitch Deck (Optional)"
+                                        category="pitch_deck"
+                                        hint="Optional encrypted deck for investor Data Room"
+                                        selectedDoc={pitchDeckVaultDoc}
+                                        onSelect={setPitchDeckVaultDoc}
+                                        accept=".pdf,.pptx,.ppt"
+                                    />
                                 </div>
                             </div>
 
@@ -1050,8 +1465,153 @@ export default function FundingPage() {
                                 <button type="button" onClick={() => setShowLaunchModal(false)} style={{ padding: "10px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 10, textTransform: "uppercase", cursor: "pointer" }}>
                                     Cancel
                                 </button>
-                                <button type="submit" disabled={submittingRound || !!uploadingKey} style={{ padding: "10px 24px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", opacity: submittingRound ? 0.6 : 1 }}>
+                                <button type="submit" disabled={submittingRound} style={{ padding: "10px 24px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", opacity: submittingRound ? 0.6 : 1 }}>
                                     {submittingRound ? "Submitting Round..." : "Submit Raise Round"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* ── Book Live Pitch Session Modal ─────────────────────────────── */}
+            {showPitchModal && (
+                <div style={{
+                    position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.78)",
+                    backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+                }}>
+                    <div style={{
+                        width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto",
+                        background: T.card, border: `1px solid ${T.goldBorder}`, padding: 28,
+                    }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                            <div>
+                                <div style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textTransform: "uppercase", letterSpacing: "0.14em" }}>
+                                    Live Pitch Arena · Slot Application
+                                </div>
+                                <h2 style={{ fontSize: 20, fontWeight: 700, color: T.text, margin: "4px 0 0" }}>
+                                    Book Moderated Live Pitch Session
+                                </h2>
+                            </div>
+                            <button onClick={() => setShowPitchModal(false)} style={{ background: "none", border: "none", color: T.textMuted, cursor: "pointer" }}>
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmitPitchApplication} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                            {!selectedCompany ? (
+                                <div style={{ padding: 14, background: T.warnBg, border: `1px solid ${T.warn}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                    <div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
+                                            Primary Company Required
+                                        </div>
+                                        <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2 }}>
+                                            Register your company once in My Company before booking a Live Pitch Session.
+                                        </div>
+                                    </div>
+                                    <Link href="/company" style={{ padding: "8px 14px", background: T.gold, color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", textDecoration: "none" }}>
+                                        Open My Company
+                                    </Link>
+                                </div>
+                            ) : (
+                                <div style={{ padding: 14, background: T.surface, border: `1px solid ${T.goldBorder}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                    <div>
+                                        <div style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textTransform: "uppercase" }}>
+                                            Using Registered Company
+                                        </div>
+                                        <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginTop: 2 }}>
+                                            {selectedCompany.company_name} ({selectedCompany.cin_or_ein})
+                                        </div>
+                                    </div>
+                                    <Link href="/company" style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textDecoration: "underline", textTransform: "uppercase" }}>
+                                        Edit in My Company
+                                    </Link>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 12 }}>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Problem Statement *</label>
+                                    <textarea rows={2} required value={pitchProblem} onChange={(e) => setPitchProblem(e.target.value)} placeholder="Customer pain point being solved..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                </div>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Solution & Moat *</label>
+                                    <textarea rows={2} required value={pitchSolution} onChange={(e) => setPitchSolution(e.target.value)} placeholder="How your product solves it uniquely..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                </div>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Target Market *</label>
+                                    <input required value={pitchMarket} onChange={(e) => setPitchMarket(e.target.value)} placeholder="TAM / ICP segment..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                </div>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Revenue Model *</label>
+                                    <input required value={pitchRevModel} onChange={(e) => setPitchRevModel(e.target.value)} placeholder="B2B SaaS subscription, take-rate..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 12 }}>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Round Type</label>
+                                    <select value={pitchRoundType} onChange={(e) => setPitchRoundType(e.target.value as any)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
+                                        <option value="safe">SAFE</option>
+                                        <option value="equity">Equity</option>
+                                        <option value="revenue_share">Revenue Share</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Soft Cap (₹)</label>
+                                    <input type="number" required value={pitchSoftCap} onChange={(e) => setPitchSoftCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                </div>
+                                <div>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Hard Cap (₹)</label>
+                                    <input type="number" required value={pitchHardCap} onChange={(e) => setPitchHardCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                </div>
+                                {pitchRoundType === "equity" ? (
+                                    <div>
+                                        <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Equity (%)</label>
+                                        <input type="number" step="0.1" value={pitchEquityPct} onChange={(e) => setPitchEquityPct(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    </div>
+                                ) : pitchRoundType === "revenue_share" ? (
+                                    <div>
+                                        <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Rev Share (%)</label>
+                                        <input type="number" step="0.1" value={pitchRevSharePct} onChange={(e) => setPitchRevSharePct(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Valuation Cap (₹)</label>
+                                        <input type="number" value={pitchSafeCap} onChange={(e) => setPitchSafeCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    </div>
+                                )}
+                            </div>
+
+                            <div style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                                <div style={{ flex: "1 1 260px" }}>
+                                    <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>
+                                        Session Slot Duration: {pitchDurationMins} mins
+                                    </label>
+                                    <input type="range" min={30} max={240} step={30} value={pitchDurationMins} onChange={(e) => setPitchDurationMins(Number(e.target.value))} style={{ width: "100%", accentColor: T.gold }} />
+                                </div>
+                                <div style={{ textAlign: "right" }}>
+                                    <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>Estimated Slot Fee</div>
+                                    <div style={{ fontFamily: T.mono, fontSize: 18, fontWeight: 700, color: T.gold }}>₹{estimateSlotFee(pitchDurationMins).toLocaleString()}</div>
+                                </div>
+                            </div>
+
+                            <VaultDocumentPicker
+                                label="Pitch Deck (Required)"
+                                category="pitch_deck"
+                                required
+                                hint="Upload or pick your encrypted Pitch Deck from Secure Vault"
+                                selectedDoc={pitchModalDeckDoc}
+                                onSelect={setPitchModalDeckDoc}
+                                accept=".pdf,.pptx,.ppt"
+                            />
+
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+                                <button type="button" onClick={() => setShowPitchModal(false)} style={{ padding: "10px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 10, textTransform: "uppercase", cursor: "pointer" }}>
+                                    Cancel
+                                </button>
+                                <button type="submit" disabled={submittingPitch} style={{ padding: "10px 22px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", opacity: submittingPitch ? 0.6 : 1 }}>
+                                    {submittingPitch ? "Submitting..." : "Submit Pitch Slot Request"}
                                 </button>
                             </div>
                         </form>

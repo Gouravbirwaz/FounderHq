@@ -1,15 +1,10 @@
 import os
 import json
 import httpx
-from pathlib import Path
 from typing import Dict, Any, List
-from dotenv import load_dotenv
+from app.env_loader import load_project_env
 
-for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
-    env_path = parent / ".env"
-    if env_path.exists():
-        load_dotenv(dotenv_path=env_path)
-        break
+load_project_env(__file__)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 

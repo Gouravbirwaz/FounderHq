@@ -7,13 +7,14 @@ import {
     Lightbulb, Landmark, User, Zap, X, Newspaper as NewspaperIcon, 
     MessageCircle as CommunityIcon, MessageSquare as HuddleIcon, Rocket,
     Wallet, Target, Coins, PhoneCall, Settings as SettingsIcon, ShieldCheck,
-    FileCheck, Flame
+    FileCheck, Flame, Building2
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const NAV = [
     { label: "Dashboard", href: "/dashboard", Icon: LayoutDashboard },
+    { label: "My Company", href: "/company", Icon: Building2 },
     { label: "Terminal", href: "/market", Icon: TrendingUp },
     { label: "News", href: "/news", Icon: NewspaperIcon },
     { label: "Community", href: "/community", Icon: CommunityIcon },
@@ -21,7 +22,6 @@ const NAV = [
     { label: "Incubator", href: "/incubator", Icon: Rocket },
     { label: "SAFE Notes", href: "/safe", Icon: FileCheck },
     { label: "Investor Updates", href: "/updates", Icon: Flame },
-    { label: "Fundraise", href: "/fundraise", Icon: Coins },
     { label: "Secure Vault", href: "/vault", Icon: ShieldCheck },
     { label: "Prospects", href: "/prospects", Icon: Target },
     { label: "Advanced Features", href: "/advanced", Icon: Zap },

@@ -1,13 +1,8 @@
 import os
-from pathlib import Path
-from dotenv import load_dotenv
+from app.env_loader import load_project_env
 
-# Load env variables first
-for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
-    env_path = parent / ".env"
-    if env_path.exists():
-        load_dotenv(dotenv_path=env_path)
-        break
+# Load env variables from backend-python/.env and repo root .env
+load_project_env(__file__)
 
 from datetime import datetime, timedelta
 from fastapi import FastAPI, WebSocket
@@ -16,8 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.database import init_db
-from app.api.v1 import auth, market, poc, jobs, funding, community, schedule, huddle, prospects, fundraise, griller, billing, vault, cold_email, safe, investor_updates, notifications, rnd
+from app.api.v1 import auth, market, poc, jobs, funding, community, schedule, huddle, prospects, fundraise, griller, billing, vault, cold_email, safe, investor_updates, notifications, rnd, dashboard, league, companies, admin
 from app.sockets.market_socket import market_ws_endpoint
+from app.services.deal_room_ws import deal_room_ws_endpoint
 from app.services.news_scraper import scrape_and_store
 from app.services.market_service import poll_market_data
 import asyncio
@@ -102,6 +98,8 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(check_session_go_live())
     asyncio.create_task(check_session_reminders())
     asyncio.create_task(check_session_auto_close())
+    asyncio.create_task(check_campaign_deadlines())
+    asyncio.create_task(check_campaign_closing_reminders())
     # Kick off initial news scrape on startup (non-blocking)
     try:
         await scrape_and_store()
@@ -178,6 +176,10 @@ for prefix in ["/server/api/v1", "/api/v1"]:
     app.include_router(investor_updates.router, prefix=prefix)
     app.include_router(notifications.router, prefix=prefix)
     app.include_router(rnd.router, prefix=prefix)
+    app.include_router(dashboard.router, prefix=prefix)
+    app.include_router(companies.router, prefix=prefix)
+    app.include_router(league.router, prefix=prefix)
+    app.include_router(admin.router, prefix=prefix)
     app.include_router(huddle.router, prefix=prefix + "/vault")
 
 # Huddle Service Proxy Routing (Resolves 404s when frontend requests huddle API directly via port 8000)
@@ -405,6 +407,12 @@ async def websocket_market(websocket: WebSocket):
     await market_ws_endpoint(websocket)
 
 
+@app.websocket("/ws/deal-room/{campaign_id}")
+@app.websocket("/server/ws/deal-room/{campaign_id}")
+async def websocket_deal_room(websocket: WebSocket, campaign_id: str):
+    await deal_room_ws_endpoint(websocket, campaign_id)
+
+
 @app.get("/")
 async def root():
     return {"message": "FounderHQ API is live 🚀", "docs": "/docs"}
@@ -538,3 +546,94 @@ async def check_session_reminders():
             print(f"Error in session reminders check: {e}")
         
         await asyncio.sleep(300)  # check every 5 minutes
+
+
+async def check_campaign_deadlines():
+    """Background task: expire overdue soft reservations and settle/close time-boxed campaigns."""
+    from app.models.campaign import Campaign
+    from app.models.allocation import RoundAllocation
+    from app.api.v1.funding import (
+        finalize_campaign_outcome,
+        _naive_utc,
+        _invalidate_funding_cache,
+    )
+    from app.services.deal_room_ws import broadcast_deal_room_event
+    from app.services.notification_service import send_notification
+
+    print("[Funding] STARTED TIME-BOXED CAMPAIGN AUTO-SETTLEMENT TASK")
+    while True:
+        try:
+            now = datetime.utcnow()
+            # 1. Release expired unpaid soft commitments so quota returns to live pool
+            stale_holds = await RoundAllocation.find(
+                RoundAllocation.status == "soft_commitment",
+                RoundAllocation.locked_until != None,
+                RoundAllocation.locked_until <= now,
+            ).to_list()
+            for hold in stale_holds:
+                hold.status = "cancelled"
+                hold.notes = ((hold.notes or "") + " | Auto-expired after reservation hold timeout").strip(" |")
+                hold.updated_at = now
+                await hold.save()
+                await _invalidate_funding_cache()
+                await broadcast_deal_room_event(
+                    hold.campaign_id,
+                    "allocation_cancelled",
+                    {"allocation_id": str(hold.id), "amount": hold.amount, "reason": "hold_expired"},
+                )
+                if hold.investor_id:
+                    await send_notification(
+                        user_id=str(hold.investor_id),
+                        title="Allocation Hold Expired",
+                        content=f"Your ₹{hold.amount:,.0f} reservation hold expired and returned to the pool.",
+                        notification_type="funding_round",
+                        link=f"/funding/{hold.campaign_id}/deal-room",
+                    )
+
+            # 2. Finalize any active time-boxed campaigns past closing_date / deadline
+            active_campaigns = await Campaign.find(Campaign.status == "active").to_list()
+            for camp in active_campaigns:
+                closing_dt = _naive_utc(camp.closing_date or camp.deadline)
+                if closing_dt and now >= closing_dt:
+                    print(f"[Funding] Finalizing expired campaign {camp.id} ({camp.company_name or camp.title})")
+                    await finalize_campaign_outcome(str(camp.id), actor_user=None, force=False)
+        except Exception as e:
+            print(f"Error in campaign deadline check: {e}")
+
+        await asyncio.sleep(30)
+
+
+async def check_campaign_closing_reminders():
+    """Background task: notify founder & interested/NDA/investing participants 24h before deadline."""
+    from app.models.campaign import Campaign
+    from app.api.v1.funding import _naive_utc, _notify_campaign_participants
+
+    print("[Funding] STARTED CAMPAIGN 24H CLOSING REMINDER TASK")
+    while True:
+        try:
+            now = datetime.utcnow()
+            horizon = now + timedelta(hours=24)
+            active_campaigns = await Campaign.find(
+                Campaign.status == "active",
+                Campaign.notified_24h_closing == False,
+            ).to_list()
+            for camp in active_campaigns:
+                closing_dt = _naive_utc(camp.closing_date or camp.deadline)
+                if closing_dt and now < closing_dt <= horizon:
+                    camp.notified_24h_closing = True
+                    await camp.save()
+                    await _notify_campaign_participants(
+                        camp,
+                        title=f"Closing in <24h · {camp.company_name or camp.title}",
+                        content=(
+                            f"Fundraising window closes on {closing_dt.strftime('%d %b %Y %H:%M UTC')}. "
+                            f"Settled: ₹{camp.amount_raised:,.0f} / Goal ₹{camp.funding_goal:,.0f}."
+                        ),
+                        notification_type="funding_round",
+                        include_owner=True,
+                        notify_admin=True,
+                    )
+        except Exception as e:
+            print(f"Error in campaign closing reminders: {e}")
+
+        await asyncio.sleep(300)

@@ -12,20 +12,15 @@ import uuid
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
-from pathlib import Path
-from dotenv import load_dotenv
+from app.env_loader import load_project_env
 
-# Load .env from project root
-for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
-    env_path = parent / ".env"
-    if env_path.exists():
-        load_dotenv(dotenv_path=env_path)
-        break
+# Load .env from backend-python and repo root without stopping at partial local .env files
+load_project_env(__file__)
 
-AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY", "")
-AWS_SECRET_KEY = os.getenv("AWS_ACCESS_SECRETE_KEY", "")
-AWS_S3_BUCKET = os.getenv("AWS_S3_BUCKET", "ounderhq-community-uploads-954712210364-ap-south-1-an")
-AWS_S3_REGION = os.getenv("AWS_S3_REGION", "ap-south-1")
+AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY", "").strip()
+AWS_SECRET_KEY = os.getenv("AWS_ACCESS_SECRETE_KEY", "").strip()
+AWS_S3_BUCKET = os.getenv("AWS_S3_BUCKET", "ounderhq-community-uploads-954712210364-us-east-1-an").strip()
+AWS_S3_REGION = os.getenv("AWS_S3_REGION", "us-east-1").strip()
 
 PRESIGNED_URL_EXPIRY = 600  # 10 minutes
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50 MB
@@ -84,6 +79,9 @@ def generate_presigned_post_data(
         }
     """
     # Generate unique object key preserving file extension
+    if not AWS_ACCESS_KEY or not AWS_SECRET_KEY:
+        raise RuntimeError("AWS S3 credentials are not configured in environment.")
+
     ext = os.path.splitext(file_name)[1].lower() if "." in file_name else ""
     object_key = f"{folder}/{uuid.uuid4()}{ext}"
 
@@ -180,6 +178,9 @@ def generate_presigned_put_url(
         }
 
     # Generate unique object key preserving file extension
+    if not AWS_ACCESS_KEY or not AWS_SECRET_KEY:
+        raise RuntimeError("AWS S3 credentials are not configured in environment.")
+
     ext = os.path.splitext(file_name)[1].lower() if "." in file_name else ""
     object_key = f"{folder}/{uuid.uuid4()}{ext}"
 

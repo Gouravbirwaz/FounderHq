@@ -7,6 +7,7 @@ from pydantic import Field
 class Campaign(Document):
     owner_id: str
     owner_name: str
+    company_id: Optional[str] = None
     company_name: Optional[str] = None
     title: str
     description: str
@@ -31,7 +32,16 @@ class Campaign(Document):
     max_investment: float = 1000000.0  # target ticket max
     opening_date: Optional[datetime] = None
     closing_date: Optional[datetime] = None
+    duration_days: int = 30
     premium_level: str = "free"  # "free" | "featured_gold" | "featured_platinum"
+    watchers: List[str] = []  # Interested investors subscribed to lifecycle updates
+    threshold_notified: bool = False
+    notified_24h_closing: bool = False
+    outcome: Optional[str] = None  # "successful" | "unsuccessful"
+    closed_at: Optional[datetime] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    settlement_summary: Dict[str, Any] = {}
 
     # Real reported financials (entered/updated by founder, audited on change)
     financials: Dict[str, Any] = {}  # {"mrr": float, "arr": float, "burn_rate": float, "runway_months": float, "paying_customers": int, "mom_growth_pct": float, "gross_margin_pct": float, "fiscal_period": str}

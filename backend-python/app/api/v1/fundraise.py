@@ -18,6 +18,7 @@ from app.models.pledge import Pledge
 from app.models.session_watcher import SessionWatcher
 from app.models.transaction import Transaction
 from app.auth import get_current_user, require_roles
+from app.api.v1.companies import resolve_user_company, resolve_vault_document, vault_download_url
 from app.services.notification_service import send_notification, notify_admins
 from sqlalchemy.orm import Session
 from app.database import get_sql_db
@@ -41,14 +42,16 @@ class TeamMember(BaseModel):
 
 class DocumentInfo(BaseModel):
     name: str
-    url: str
+    url: Optional[str] = None
+    vault_doc_id: Optional[str] = None
     is_public: bool = False
     category: str = "other"  # pitch_deck | financials | cap_table | legal | other
 
 class FundraiseApplicationCreate(BaseModel):
-    company_name: str
-    company_description: str
-    sector: str
+    company_id: Optional[str] = None
+    company_name: Optional[str] = None
+    company_description: Optional[str] = None
+    sector: Optional[str] = None
     website_url: Optional[str] = None
     
     # Step 1: Company Info
@@ -86,7 +89,8 @@ class FundraiseApplicationCreate(BaseModel):
     current_customers: Optional[str] = None
     monthly_revenue: Optional[float] = 0.0
     team_size: Optional[int] = 1
-    pitch_deck_url: str
+    pitch_deck_url: Optional[str] = None
+    pitch_deck_vault_doc_id: Optional[str] = None
     product_screenshots_urls: Optional[List[str]] = []
     product_demo_video_url: Optional[str] = None
     
@@ -99,9 +103,13 @@ class FundraiseApplicationCreate(BaseModel):
     current_valuation: Optional[float] = 0.0
     bank_statements_urls: Optional[List[str]] = []
     profit_loss_url: Optional[str] = None
+    profit_loss_vault_doc_id: Optional[str] = None
     balance_sheet_url: Optional[str] = None
+    balance_sheet_vault_doc_id: Optional[str] = None
     cash_flow_url: Optional[str] = None
+    cash_flow_vault_doc_id: Optional[str] = None
     cap_table_url: Optional[str] = None
+    cap_table_vault_doc_id: Optional[str] = None
     
     # Step 5: Legal Info
     founders_agreement_url: Optional[str] = None
@@ -220,38 +228,107 @@ async def submit_application(
     
     # Calculate slot fee
     slot_fee = FundraiseApplication.calculate_slot_fee(body.requested_duration_minutes)
-    
+
+    company = resolve_user_company(db, user, body.company_id)
+    if not company and not body.company_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please register your primary Company in My Company before applying for Fundraise.",
+        )
+
+    docs = (company.compliance_docs or {}) if company else {}
+
+    def _doc_ref(slot: str, explicit: Optional[str]) -> Optional[str]:
+        if explicit:
+            return explicit
+        slot_meta = docs.get(slot)
+        if isinstance(slot_meta, dict) and slot_meta.get("vault_doc_id"):
+            return vault_download_url(str(slot_meta["vault_doc_id"]))
+        if company and slot in docs:
+            return f"/api/v1/companies/{company.id}/documents/{slot}"
+        return None
+
+    async def _resolve_optional_vault(vault_doc_id: Optional[str], explicit_url: Optional[str], slot_label: str) -> tuple[Optional[str], Optional[str]]:
+        if vault_doc_id:
+            vdoc = await resolve_vault_document(
+                vault_doc_id,
+                user,
+                action="link_fundraise",
+                details=f"Attached {slot_label} ({vault_doc_id}) to Live Fundraise application",
+            )
+            return str(vdoc.id), vault_download_url(str(vdoc.id))
+        return None, explicit_url
+
+    pitch_vid, resolved_pitch_url = await _resolve_optional_vault(
+        body.pitch_deck_vault_doc_id, body.pitch_deck_url, "pitch_deck"
+    )
+    if not resolved_pitch_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pitch deck must be uploaded to Secure Vault and attached before submitting.",
+        )
+
+    pl_vid, resolved_pl_url = await _resolve_optional_vault(
+        body.profit_loss_vault_doc_id, body.profit_loss_url, "profit_loss"
+    )
+    bs_vid, resolved_bs_url = await _resolve_optional_vault(
+        body.balance_sheet_vault_doc_id, body.balance_sheet_url, "balance_sheet"
+    )
+    cf_vid, resolved_cf_url = await _resolve_optional_vault(
+        body.cash_flow_vault_doc_id, body.cash_flow_url, "cash_flow"
+    )
+    cap_vid, resolved_cap_url = await _resolve_optional_vault(
+        body.cap_table_vault_doc_id, body.cap_table_url, "cap_table"
+    )
+
+    resolved_additional_docs: List[Dict[str, Any]] = []
+    for item in body.additional_documents:
+        dumped = item.model_dump()
+        if item.vault_doc_id:
+            vdoc = await resolve_vault_document(
+                item.vault_doc_id,
+                user,
+                action="link_fundraise",
+                details=f"Attached additional document {item.vault_doc_id} to Live Fundraise",
+            )
+            dumped["vault_doc_id"] = str(vdoc.id)
+            dumped["url"] = vault_download_url(str(vdoc.id))
+            if not dumped.get("name"):
+                dumped["name"] = vdoc.title or vdoc.filename
+        resolved_additional_docs.append(dumped)
+
     application = FundraiseApplication(
         venture_user_id=str(user.id),
-        company_name=body.company_name,
-        company_description=body.company_description,
-        sector=body.sector,
-        website_url=body.website_url,
-        
-        # Step 1: Company Info
-        legal_entity_name=body.legal_entity_name,
-        cin_number=body.cin_number,
-        registration_date=body.registration_date,
-        industry=body.industry,
-        country=body.country,
-        state=body.state,
-        registered_address=body.registered_address,
-        linkedin_url=body.linkedin_url,
-        product_demo_url=body.product_demo_url,
-        cert_incorporation_url=body.cert_incorporation_url,
-        company_pan_url=body.company_pan_url,
-        gst_certificate_url=body.gst_certificate_url,
-        company_address_proof_url=body.company_address_proof_url,
-        
-        # Step 2: Founder Info
-        founder_name=body.founder_name,
-        founder_email=body.founder_email,
-        founder_phone=body.founder_phone,
-        designation=body.designation,
-        founder_linkedin=body.founder_linkedin,
-        founder_pan_url=body.founder_pan_url,
-        founder_aadhaar_url=body.founder_aadhaar_url,
-        founder_selfie_url=body.founder_selfie_url,
+        company_id=company.id if company else None,
+        company_name=body.company_name or (company.company_name if company else ""),
+        company_description=body.company_description or (company.profile_summary if company else "") or "",
+        sector=body.sector or (company.sector if company else "Technology"),
+        website_url=body.website_url or (company.website_url if company else None),
+
+        # Step 1: Company Info (hydrated from canonical Company record)
+        legal_entity_name=body.legal_entity_name or (company.legal_entity_name if company else None),
+        cin_number=body.cin_number or (company.cin_or_ein if company else None),
+        registration_date=body.registration_date or (company.incorporation_date if company else None),
+        industry=body.industry or (company.sector if company else None),
+        country=body.country or (company.country if company else "India"),
+        state=body.state or (company.state if company else None),
+        registered_address=body.registered_address or (company.registered_address if company else None),
+        linkedin_url=body.linkedin_url or (company.linkedin_url if company else None),
+        product_demo_url=body.product_demo_url or (company.product_demo_url if company else None),
+        cert_incorporation_url=_doc_ref("cert_incorporation", body.cert_incorporation_url),
+        company_pan_url=_doc_ref("company_pan", body.company_pan_url),
+        gst_certificate_url=_doc_ref("gst_certificate", body.gst_certificate_url),
+        company_address_proof_url=_doc_ref("company_address_proof", body.company_address_proof_url),
+
+        # Step 2: Founder Info (hydrated from canonical Company record)
+        founder_name=body.founder_name or (company.primary_contact_name if company else None),
+        founder_email=body.founder_email or (company.primary_contact_email if company else None),
+        founder_phone=body.founder_phone or (company.primary_contact_phone if company else None),
+        designation=body.designation or (company.primary_contact_role if company else None),
+        founder_linkedin=body.founder_linkedin or (company.primary_contact_linkedin if company else None),
+        founder_pan_url=_doc_ref("founder_pan", body.founder_pan_url),
+        founder_aadhaar_url=_doc_ref("founder_aadhaar", body.founder_aadhaar_url),
+        founder_selfie_url=_doc_ref("founder_selfie", body.founder_selfie_url),
         founder_address_proof_url=body.founder_address_proof_url,
         
         # Step 3: Business Info
@@ -263,7 +340,8 @@ async def submit_application(
         current_customers=body.current_customers,
         monthly_revenue=body.monthly_revenue,
         team_size=body.team_size,
-        pitch_deck_url=body.pitch_deck_url,
+        pitch_deck_url=resolved_pitch_url,
+        pitch_deck_vault_doc_id=pitch_vid,
         product_screenshots_urls=body.product_screenshots_urls,
         product_demo_video_url=body.product_demo_video_url,
         
@@ -275,10 +353,14 @@ async def submit_application(
         previous_funding=body.previous_funding,
         current_valuation=body.current_valuation,
         bank_statements_urls=body.bank_statements_urls,
-        profit_loss_url=body.profit_loss_url,
-        balance_sheet_url=body.balance_sheet_url,
-        cash_flow_url=body.cash_flow_url,
-        cap_table_url=body.cap_table_url,
+        profit_loss_url=resolved_pl_url,
+        profit_loss_vault_doc_id=pl_vid,
+        balance_sheet_url=resolved_bs_url,
+        balance_sheet_vault_doc_id=bs_vid,
+        cash_flow_url=resolved_cf_url,
+        cash_flow_vault_doc_id=cf_vid,
+        cap_table_url=resolved_cap_url,
+        cap_table_vault_doc_id=cap_vid,
         
         # Step 5: Legal Info
         founders_agreement_url=body.founders_agreement_url,
@@ -290,7 +372,7 @@ async def submit_application(
         
         founding_team=[t.model_dump() for t in body.founding_team],
         financials_url=body.financials_url,
-        additional_documents=[d.model_dump() for d in body.additional_documents],
+        additional_documents=resolved_additional_docs,
         funding_goal_soft_cap=body.funding_goal_soft_cap,
         funding_goal_hard_cap=body.funding_goal_hard_cap,
         round_type=body.round_type,

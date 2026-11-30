@@ -13,6 +13,8 @@ interface User {
     role: "founder" | "investor" | "student" | "mentor" | string;
     vetting_badge?: boolean;
     is_accredited_investor?: boolean;
+    kyc_verified?: boolean;
+    kyb_verified?: boolean;
     avatar_url?: string;
     is_pro?: boolean;
     plan?: "free" | "pro" | string;
@@ -54,6 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 role: data.role,
                 vetting_badge: data.vetting_badge,
                 is_accredited_investor: data.is_accredited_investor,
+                kyc_verified: Boolean(data.kyc_verified),
+                kyb_verified: Boolean(data.kyb_verified),
                 avatar_url: data.avatar_url,
                 is_pro: data.is_pro,
                 plan: data.plan,

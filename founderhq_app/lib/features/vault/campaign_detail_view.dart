@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
+import '../../services/deal_room_ws_service.dart';
 import '../../shared/razorpay_checkout_sheet.dart';
 
 class _DT {
@@ -44,6 +46,11 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
   final _questionCtrl = TextEditingController();
   bool _ndaChecked = false;
   bool _signingNda = false;
+  DealRoomWsClient? _wsClient;
+  bool _wsConnected = false;
+  int _activeViewers = 1;
+  int? _secondsLeft;
+  Timer? _countdownTimer;
 
   String get _campaignId => (widget.campaign['id'] ?? widget.campaign['_id']).toString();
 
@@ -51,10 +58,59 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    final rawSec = widget.campaign['seconds_remaining'];
+    if (rawSec is num) {
+      _secondsLeft = rawSec.toInt();
+    }
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if ((_secondsLeft ?? 0) > 0) {
+        setState(() => _secondsLeft = (_secondsLeft ?? 1) - 1);
+      }
+    });
+    _wsClient = DealRoomWsClient(
+      campaignId: _campaignId,
+      onPresence: (connected, viewers) {
+        if (!mounted) return;
+        setState(() {
+          _wsConnected = connected;
+          _activeViewers = viewers;
+        });
+      },
+      onEvent: (evt) {
+        if (!mounted) return;
+        if (evt.event == 'presence_update') return;
+        _refreshAll();
+        ref.invalidate(campaignsListProvider);
+        String? note;
+        if (evt.event == 'allocation_reserved') {
+          note = 'Live pool update: ${_fmtInr(evt.payload['amount'])} reserved.';
+        } else if (evt.event == 'allocation_cancelled') {
+          note = 'Allocation freed: ${_fmtInr(evt.payload['amount'])} returned to pool.';
+        } else if (evt.event == 'allocation_settled') {
+          note = 'Escrow settled: ${_fmtInr(evt.payload['amount'])} verified.';
+        } else if (evt.event == 'campaign_status_changed') {
+          note = 'Round status updated: ${(evt.payload['status'] ?? '').toString().replaceAll('_', ' ')}';
+        } else if (evt.event == 'qa_asked') {
+          note = 'New diligence question posted.';
+        } else if (evt.event == 'qa_answered') {
+          note = 'Founder answered a diligence question.';
+        } else if (evt.event == 'document_shared') {
+          note = 'New document shared to Data Room.';
+        }
+        if (note != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(note), duration: const Duration(seconds: 2)),
+          );
+        }
+      },
+    )..connect();
   }
 
   @override
   void dispose() {
+    _wsClient?.dispose();
+    _countdownTimer?.cancel();
     _tabController.dispose();
     _ndaNameCtrl.dispose();
     _questionCtrl.dispose();
@@ -349,13 +405,25 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
         );
     final bool isOwner = liveCamp['owner_id']?.toString() == currentUserId;
     final String status = (liveCamp['status'] ?? 'pending_approval').toString();
+    final int secRem = _secondsLeft ?? (liveCamp['seconds_remaining'] as num?)?.toInt() ?? 0;
+    final bool windowOpen = status == 'active' && secRem > 0 && liveCamp['is_expired'] != true;
+    final bool isWatching = liveCamp['is_watching'] == true;
+    final String countdownText = status == 'pending_approval'
+        ? 'PENDING ADMIN'
+        : status == 'completed'
+            ? 'CLOSED · SUCCESS'
+            : status == 'rolled_back'
+                ? 'CLOSED · REFUNDED'
+                : secRem <= 0
+                    ? 'WINDOW EXPIRED'
+                    : '${secRem ~/ 86400}D ${(secRem % 86400) ~/ 3600}H ${(secRem % 3600) ~/ 60}M';
 
     return Scaffold(
       backgroundColor: _DT.bg,
       body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
           SliverAppBar(
-            expandedHeight: 155,
+            expandedHeight: 165,
             pinned: true,
             backgroundColor: _DT.bg,
             elevation: 0,
@@ -364,6 +432,28 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
               onPressed: () => Navigator.pop(context),
             ),
             actions: [
+              IconButton(
+                icon: Icon(
+                  isWatching ? Icons.notifications_active : Icons.notifications_none,
+                  color: isWatching ? _DT.up : _DT.textMuted,
+                  size: 20,
+                ),
+                tooltip: isWatching ? 'Mute Round Alerts' : 'Watch Round Alerts',
+                onPressed: () async {
+                  await ref.read(campaignActionProvider.notifier).toggleWatch(
+                        campaignId: _campaignId,
+                        watchingNow: isWatching,
+                      );
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(isWatching ? 'Round alerts muted.' : 'Following round updates.'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
               IconButton(
                 icon: const Icon(Icons.refresh, color: _DT.textMuted, size: 20),
                 onPressed: _refreshAll,
@@ -394,9 +484,15 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                       children: [
                         _MiniBadge((liveCamp['instrument_type'] ?? 'safe').toString().toUpperCase(), _DT.gold),
                         const SizedBox(width: 6),
-                        if (liveCamp['kyb_verified'] == true) _MiniBadge('KYB VERIFIED', _DT.up),
+                        if (_wsConnected) ...[
+                          _MiniBadge('LIVE WS · $_activeViewers', _DT.up),
+                          const SizedBox(width: 6),
+                        ],
                         const Spacer(),
-                        _MiniBadge(status.replaceAll('_', ' ').toUpperCase(), status == 'active' ? _DT.up : _DT.warn),
+                        _MiniBadge(
+                          countdownText,
+                          status == 'completed' || windowOpen ? _DT.up : (status == 'rolled_back' ? _DT.down : _DT.warn),
+                        ),
                       ],
                     ),
                   ],
@@ -435,7 +531,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
           ],
         ),
       ),
-      bottomNavigationBar: (status == 'active' && !isOwner)
+      bottomNavigationBar: (windowOpen && !isOwner)
           ? SafeArea(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -490,10 +586,56 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
     final financials = (camp['financials'] as Map<String, dynamic>?) ?? {};
     final useOfFunds = (camp['use_of_funds'] as List<dynamic>?) ?? [];
     final tranches = (camp['tranches'] as List<dynamic>?) ?? [];
+    final String status = (camp['status'] ?? 'pending_approval').toString();
+    final settlementSummary = camp['settlement_summary'] as Map<String, dynamic>?;
+    final List nextSteps = (settlementSummary?['next_steps'] as List<dynamic>?) ?? [];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 90),
       children: [
+        if (status == 'pending_approval' || status == 'completed' || status == 'rolled_back' || status == 'rejected' || status == 'frozen') ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: (status == 'completed' ? _DT.up : (status == 'pending_approval' ? _DT.warn : _DT.down)).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: (status == 'completed' ? _DT.up : (status == 'pending_approval' ? _DT.warn : _DT.down)).withOpacity(0.45),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  status == 'pending_approval'
+                      ? 'PENDING ADMIN APPROVAL — CLOCK STARTS ON APPROVAL'
+                      : status == 'completed'
+                          ? 'SUCCESSFUL ROUND CLOSE · THRESHOLD MET'
+                          : status == 'rolled_back'
+                              ? 'UNSUCCESSFUL CLOSE · ESCROW ROLLBACK & REFUNDS'
+                              : status == 'frozen'
+                                  ? 'COMPLIANCE FREEZE ACTIVE'
+                                  : 'ROUND DECLINED BY COMPLIANCE',
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: status == 'completed' ? _DT.up : (status == 'pending_approval' ? _DT.warn : _DT.down),
+                  ),
+                ),
+                if (nextSteps.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  ...nextSteps.map(
+                    (step) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('• $step', style: GoogleFonts.inter(fontSize: 11.5, color: _DT.textMuted, height: 1.4)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         _SectionCard(
           title: 'INVESTMENT THESIS',
           child: Text(
@@ -863,7 +1005,16 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                           Expanded(
                             child: Text(a['investor_name']?.toString() ?? 'Investor', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: _DT.text)),
                           ),
-                          _MiniBadge(st.replaceAll('_', ' ').toUpperCase(), st == 'completed' ? _DT.up : st == 'funds_pending' ? _DT.warn : _DT.gold),
+                          _MiniBadge(
+                            st.replaceAll('_', ' ').toUpperCase(),
+                            st == 'completed'
+                                ? _DT.up
+                                : (st == 'refund_pending' || st == 'refunded')
+                                    ? _DT.down
+                                    : st == 'funds_pending'
+                                        ? _DT.warn
+                                        : _DT.gold,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -871,7 +1022,14 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                         '${_fmtInr(a['amount'])} · ${a['implied_equity_pct'] ?? 0}% indicative',
                         style: GoogleFonts.jetBrainsMono(fontSize: 11, color: _DT.textMuted),
                       ),
-                      if (isSelf && st != 'completed' && st != 'cancelled') ...[
+                      if (a['refund_reference'] != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Refund Ref: ${a['refund_reference']}',
+                          style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _DT.down),
+                        ),
+                      ],
+                      if (isSelf && st != 'completed' && st != 'cancelled' && st != 'refund_pending' && st != 'refunded') ...[
                         const SizedBox(height: 10),
                         Row(
                           children: [

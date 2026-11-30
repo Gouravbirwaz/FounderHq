@@ -6,12 +6,13 @@ import { useParams, useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { ToastProvider, toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useDealRoomSocket } from "@/hooks/useDealRoomSocket";
 import { apiFetch } from "@/lib/api";
 import { uploadFundingDocumentToS3, formatINR } from "@/lib/fundingUpload";
 import {
     ArrowLeft, Lock, Unlock, FileText, Download, MessageSquare, Send,
     Clock, AlertTriangle, CheckCircle2, Sliders, Sparkles, Plus, Check,
-    ShieldCheck, UploadCloud, CreditCard, Building, X, Trash2, FileCheck
+    ShieldCheck, UploadCloud, CreditCard, Building, X, Trash2, FileCheck, Radio, Bell, BellOff
 } from "lucide-react";
 
 const T = {
@@ -109,9 +110,10 @@ export default function DealRoomPage() {
 
     // Tab
     const [activeTab, setActiveTab] = useState<"ai" | "docs" | "qa" | "ledger" | "logs">("ai");
+    const [secondsLeft, setSecondsLeft] = useState<number>(0);
 
-    const fetchData = async () => {
-        setLoading(true);
+    const fetchData = async (silent: boolean = false) => {
+        if (!silent) setLoading(true);
         try {
             const [campData, roomData] = await Promise.all([
                 apiFetch(`/funding/campaigns/${campaignId}`, { bypassCache: true }),
@@ -119,11 +121,14 @@ export default function DealRoomPage() {
             ]);
             setCampaign(campData);
             setDealRoom(roomData);
+            if (typeof campData?.seconds_remaining === "number") {
+                setSecondsLeft(campData.seconds_remaining);
+            }
 
-            if (campData?.min_investment) {
+            if (!silent && campData?.min_investment) {
                 setReservationAmount(campData.min_investment);
             }
-            if (campData?.financials) {
+            if (!silent && campData?.financials) {
                 setFinMrr(String(campData.financials.mrr ?? ""));
                 setFinBurn(String(campData.financials.burn_rate ?? ""));
                 setFinRunway(String(campData.financials.runway_months ?? ""));
@@ -140,20 +145,54 @@ export default function DealRoomPage() {
                 setAllocations(allocData);
             }
         } catch (err: any) {
-            toast("error", "Deal Room Error", err.message || "Could not load Deal Room.");
+            if (!silent) toast("error", "Deal Room Error", err.message || "Could not load Deal Room.");
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     };
 
     useEffect(() => {
-        if (campaignId) fetchData();
+        if (campaignId) fetchData(false);
     }, [campaignId]);
+
+    useEffect(() => {
+        if (!campaign || campaign.status !== "active" || secondsLeft <= 0) return;
+        const timer = setInterval(() => {
+            setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [campaign?.status, secondsLeft > 0]);
 
     const currentUserId = user?.id || user?.user_id;
     const isOwner = Boolean(campaign && campaign.owner_id === currentUserId);
     const isAdmin = user?.role === "admin";
     const borderLine = `1px solid ${T.border}`;
+
+    const { wsConnected, activeViewers } = useDealRoomSocket(
+        campaignId,
+        Boolean(campaign),
+        (evt) => {
+            if (evt.event === "presence_update") return;
+            if (evt.event === "allocation_reserved") {
+                toast("info", "Live Pool Update", `New allocation reserved: ${formatINR(evt.payload?.amount)}.`);
+            } else if (evt.event === "allocation_cancelled") {
+                toast("info", "Allocation Freed", `${formatINR(evt.payload?.amount)} returned to live pool.`);
+            } else if (evt.event === "allocation_settled") {
+                toast("success", "Escrow Settled Live", `${formatINR(evt.payload?.amount)} cleared into escrow.`);
+            } else if (evt.event === "campaign_status_changed") {
+                toast("info", "Round Status Changed", `Round is now ${String(evt.payload?.status || "").replace("_", " ").toUpperCase()}.`);
+            } else if (evt.event === "qa_asked") {
+                toast("info", "New Diligence Question", evt.payload?.investor_name || "Investor posted a question.");
+            } else if (evt.event === "qa_answered") {
+                toast("success", "Founder Answered Q&A", "Diligence board updated live.");
+            } else if (evt.event === "document_shared") {
+                toast("info", "New Document Shared", evt.payload?.document?.name || "Data room updated.");
+            } else if (evt.event === "milestone_updated") {
+                toast("info", "Escrow Milestone Updated", `${evt.payload?.label || "Tranche"} -> ${evt.payload?.status}.`);
+            }
+            fetchData(true);
+        }
+    );
 
     const handleSignNda = async () => {
         if (!ndaChecked) {
@@ -279,9 +318,39 @@ export default function DealRoomPage() {
                 method: "POST",
             });
             toast("success", "Settlement Verified", "Funds credited to round escrow.");
-            fetchData();
+            fetchData(true);
         } catch (err: any) {
             toast("error", "Verification Failed", err.message);
+        }
+    };
+
+    const handleMarkRefunded = async (allocId: string) => {
+        try {
+            await apiFetch(`/funding/campaigns/${campaignId}/allocation/${allocId}/mark-refunded`, {
+                method: "POST",
+                body: JSON.stringify({}),
+            });
+            toast("success", "Refund Recorded", "Investor contribution marked refunded.");
+            fetchData(true);
+        } catch (err: any) {
+            toast("error", "Refund Failed", err.message);
+        }
+    };
+
+    const handleToggleWatch = async () => {
+        if (!campaign) return;
+        try {
+            if (campaign.is_watching) {
+                const res = await apiFetch(`/funding/campaigns/${campaignId}/watch`, { method: "DELETE" });
+                setCampaign((prev: any) => ({ ...prev, is_watching: false, watchers_count: res.watchers_count ?? 0 }));
+                toast("info", "Alerts Muted", "Unsubscribed from round updates.");
+            } else {
+                const res = await apiFetch(`/funding/campaigns/${campaignId}/watch`, { method: "POST" });
+                setCampaign((prev: any) => ({ ...prev, is_watching: true, watchers_count: res.watchers_count ?? 1 }));
+                toast("success", "Subscribed", "You will receive live notifications on every change.");
+            }
+        } catch (err: any) {
+            toast("error", "Watch Error", err.message);
         }
     };
 
@@ -470,7 +539,7 @@ export default function DealRoomPage() {
             <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap');`}</style>
 
             <div style={{ maxWidth: 1400, margin: "0 auto", padding: "28px 24px 80px", fontFamily: "Outfit, sans-serif" }}>
-                {/* Top Navigation */}
+                {/* Top Navigation + Live WebSocket & Time Window Status */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22, flexWrap: "wrap", gap: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                         <Link href={`/funding/${campaignId}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, color: T.textDim, fontFamily: T.mono, textTransform: "uppercase", textDecoration: "none" }}>
@@ -480,8 +549,54 @@ export default function DealRoomPage() {
                             All Rounds
                         </Link>
                     </div>
-                    <div style={{ fontSize: 11, fontWeight: 700, fontFamily: T.mono, color: hasSignedNda ? T.up : T.warn, display: "flex", alignItems: "center", gap: 6 }}>
-                        {hasSignedNda ? <><Unlock size={12} /> NDA EXECUTED · DATA ROOM ACTIVE</> : <><Lock size={12} /> NDA SIGNATURE REQUIRED</>}
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        {campaign && (
+                            <span style={{
+                                display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px",
+                                background: wsConnected ? T.upBg : T.warnBg,
+                                border: `1px solid ${wsConnected ? "rgba(91,175,133,0.35)" : "rgba(196,160,58,0.35)"}`,
+                                fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                                color: wsConnected ? T.up : T.warn, textTransform: "uppercase",
+                            }}>
+                                <Radio size={11} />
+                                {wsConnected ? `LIVE WS · ${activeViewers} ONLINE` : "WS RECONNECTING"}
+                            </span>
+                        )}
+                        <span style={{
+                            display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px",
+                            background: T.card, border: borderLine,
+                            fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                            color: campaign.status === "completed" ? T.up : campaign.status === "rolled_back" ? T.down : T.gold,
+                            textTransform: "uppercase",
+                        }}>
+                            <Clock size={11} />
+                            {campaign.status === "pending_approval"
+                                ? "PENDING ADMIN APPROVAL"
+                                : campaign.status === "completed"
+                                ? "CLOSED · SUCCESSFUL"
+                                : campaign.status === "rolled_back"
+                                ? "CLOSED · UNSUCCESSFUL"
+                                : secondsLeft <= 0
+                                ? "WINDOW EXPIRED"
+                                : `${Math.floor(secondsLeft / 86400)}D ${Math.floor((secondsLeft % 86400) / 3600)}H ${Math.floor((secondsLeft % 3600) / 60)}M ${secondsLeft % 60}S LEFT`}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={handleToggleWatch}
+                            style={{
+                                display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px",
+                                background: campaign.is_watching ? T.goldMuted : T.card,
+                                border: `1px solid ${campaign.is_watching ? T.goldBorder : T.border}`,
+                                fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                                color: campaign.is_watching ? T.gold : T.textMuted, cursor: "pointer", textTransform: "uppercase",
+                            }}
+                        >
+                            {campaign.is_watching ? <BellOff size={11} /> : <Bell size={11} />}
+                            {campaign.is_watching ? "Watching" : "Watch Alerts"}
+                        </button>
+                        <div style={{ fontSize: 11, fontWeight: 700, fontFamily: T.mono, color: hasSignedNda ? T.up : T.warn, display: "flex", alignItems: "center", gap: 6 }}>
+                            {hasSignedNda ? <><Unlock size={12} /> NDA ACTIVE</> : <><Lock size={12} /> NDA REQUIRED</>}
+                        </div>
                     </div>
                 </div>
 
@@ -550,6 +665,30 @@ export default function DealRoomPage() {
                                     <FileCheck size={13} /> Inspect {(campaign.instrument_type || "safe").toUpperCase()} Term Sheet
                                 </button>
                             </div>
+
+                            {/* Outcome / Approval Status & Procedural Guidance Banner */}
+                            {(campaign.status === "pending_approval" || campaign.status === "completed" || campaign.status === "rolled_back" || campaign.status === "rejected" || campaign.status === "frozen") && (
+                                <div style={{
+                                    padding: 18,
+                                    background: campaign.status === "completed" ? T.upBg : campaign.status === "pending_approval" ? T.warnBg : T.downBg,
+                                    border: `1px solid ${campaign.status === "completed" ? "rgba(91,175,133,0.4)" : campaign.status === "pending_approval" ? "rgba(196,160,58,0.4)" : "rgba(244,63,94,0.4)"}`,
+                                }}>
+                                    <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: campaign.status === "completed" ? T.up : campaign.status === "pending_approval" ? T.warn : T.down, marginBottom: 6 }}>
+                                        {campaign.status === "pending_approval" && "Pending Admin Console Approval — Countdown Starts Upon Approval"}
+                                        {campaign.status === "completed" && `Successful Round Close · Settled ${formatINR(campaign.amount_raised)} (Min Threshold Met)`}
+                                        {campaign.status === "rolled_back" && `Unsuccessful Close · Rolled Back & Refunds Initiated`}
+                                        {campaign.status === "rejected" && `Round Rejected: ${campaign.rejection_reason || "Compliance criteria unmet"}`}
+                                        {campaign.status === "frozen" && "Compliance Freeze Active — Capital Intake Temporarily Paused"}
+                                    </div>
+                                    {Array.isArray(campaign.settlement_summary?.next_steps) && campaign.settlement_summary.next_steps.length > 0 && (
+                                        <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: T.textMuted, lineHeight: 1.6 }}>
+                                            {campaign.settlement_summary.next_steps.map((step: string, i: number) => (
+                                                <li key={i}>{step}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Tabs */}
                             <div style={{ display: "flex", borderBottom: borderLine, gap: 4, overflowX: "auto" }}>
@@ -792,11 +931,21 @@ export default function DealRoomPage() {
                                                                 </div>
                                                             )}
 
-                                                            {/* Admin Wire Verification */}
+                                                            {/* Admin Wire Verification & Unsuccessful Refund Controls */}
                                                             {isAdmin && alloc.status === "funds_pending" && (
                                                                 <button onClick={() => handleVerifySettlement(alloc.id)} style={{ alignSelf: "flex-start", padding: "7px 12px", background: T.upBg, border: "1px solid rgba(91,175,133,0.4)", color: T.up, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
                                                                     Confirm Escrow Receipt & Settle
                                                                 </button>
+                                                            )}
+                                                            {isAdmin && alloc.status === "refund_pending" && (
+                                                                <button onClick={() => handleMarkRefunded(alloc.id)} style={{ alignSelf: "flex-start", padding: "7px 12px", background: T.downBg, border: "1px solid rgba(244,63,94,0.4)", color: T.down, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
+                                                                    Complete Investor Refund Reversal
+                                                                </button>
+                                                            )}
+                                                            {alloc.status === "refunded" && alloc.refund_reference && (
+                                                                <div style={{ fontFamily: T.mono, fontSize: 10, color: T.down }}>
+                                                                    Refund Completed · Ref: {alloc.refund_reference}
+                                                                </div>
                                                             )}
                                                         </div>
                                                     );
@@ -957,13 +1106,46 @@ export default function DealRoomPage() {
                                             onChange={(e) => setReservationAmount(Number(e.target.value))}
                                             style={{ width: "100%", accentColor: T.gold }}
                                         />
-                                        <button
-                                            onClick={handleReserveAllocation}
-                                            disabled={reservingAllocation}
-                                            style={{ padding: "10px 14px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-                                        >
-                                            <Sliders size={12} /> {reservingAllocation ? "Reserving..." : "Reserve Allocation"}
-                                        </button>
+                                        {(() => {
+                                            const needsKyc = Boolean(user && !user.kyc_verified && !isAdmin);
+                                            const blocked = reservingAllocation || campaign.status !== "active" || secondsLeft <= 0 || needsKyc;
+                                            return (
+                                                <>
+                                                    <button
+                                                        onClick={handleReserveAllocation}
+                                                        disabled={blocked}
+                                                        style={{
+                                                            padding: "10px 14px",
+                                                            background: blocked && !reservingAllocation ? T.card : T.gold,
+                                                            border: `1px solid ${blocked && !reservingAllocation ? T.borderStrong : T.gold}`,
+                                                            color: blocked && !reservingAllocation ? T.textDim : "#000",
+                                                            fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase",
+                                                            cursor: blocked ? "not-allowed" : "pointer",
+                                                            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                                                        }}
+                                                    >
+                                                        <Sliders size={12} />{" "}
+                                                        {campaign.status !== "active"
+                                                            ? `Round ${String(campaign.status).replace("_", " ")}`
+                                                            : secondsLeft <= 0
+                                                            ? "Window Closed"
+                                                            : needsKyc
+                                                            ? "Investor KYC Required"
+                                                            : reservingAllocation
+                                                            ? "Reserving..."
+                                                            : "Reserve Allocation"}
+                                                    </button>
+                                                    {needsKyc && (
+                                                        <div style={{ fontSize: 11, color: T.warn, lineHeight: 1.5 }}>
+                                                            Account ({user?.email}) has not completed Investor KYC yet.{" "}
+                                                            <Link href="/investor/verify" style={{ color: T.gold, textDecoration: "underline", fontWeight: 700 }}>
+                                                                Complete KYC →
+                                                            </Link>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
                                         <p style={{ fontSize: 10, color: T.textDim, margin: 0, lineHeight: 1.4 }}>
                                             After reserving, fund your allocation in the <strong>Escrow & Allocations</strong> tab via Razorpay or Bank Wire (UTR).
                                         </p>

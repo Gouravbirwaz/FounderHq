@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
 import asyncio
 import hashlib
 import re
 
+from app.api.v1.companies import resolve_user_company, resolve_vault_document, vault_download_url
+from app.database import get_sql_db
 from app.models.user import User
 from app.models.schemas import CapTableRequest
 from app.models.campaign import Campaign
@@ -13,10 +16,14 @@ from app.models.allocation import RoundAllocation
 from app.models.deal_room import DealRoom
 from app.models.fundraise_application import FundraiseApplication
 from app.models.fundraise_session import FundraiseSession
+from app.models.vault_document import VaultDocument
 from app.auth import get_current_user, require_roles
+from app.services import vault_service
 from app.services.cap_table_service import simulate_cap_table
 from app.services.ai_diligence_service import generate_ai_diligence_report
 from app.services.cache_service import cache_service
+from app.services.deal_room_ws import broadcast_deal_room_event, get_campaign_lock
+from app.services.notification_service import notify_admins, send_notification
 from app.services.s3_service import generate_presigned_post_data, ALL_ALLOWED_TYPES
 
 router = APIRouter(prefix="/funding", tags=["funding"])
@@ -46,6 +53,7 @@ class AccreditedRequest(BaseModel):
 
 
 class CampaignCreate(BaseModel):
+    company_id: Optional[str] = None
     company_name: Optional[str] = None
     title: str
     description: str
@@ -55,6 +63,7 @@ class CampaignCreate(BaseModel):
     cin_or_ein: Optional[str] = None
     website_url: Optional[str] = None
     pitch_deck_url: Optional[str] = None
+    pitch_deck_vault_doc_id: Optional[str] = None
     safe_discount_pct: Optional[float] = 20.0
 
     funding_goal: float
@@ -94,6 +103,14 @@ class OfflineCommitmentRequest(BaseModel):
 
 class RejectCampaignRequest(BaseModel):
     reason: str
+
+
+class ApproveCampaignRequest(BaseModel):
+    deadline_days: Optional[int] = None
+
+
+class MarkRefundRequest(BaseModel):
+    refund_reference: Optional[str] = None
 
 
 class FlagRequest(BaseModel):
@@ -162,6 +179,14 @@ class DocumentUploadRequest(BaseModel):
 # Helpers
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.replace(tzinfo=None)
+    return dt
+
+
 def _serialize_campaign(
     c: Campaign,
     user: User,
@@ -182,19 +207,29 @@ def _serialize_campaign(
         docs.append(doc_copy)
     data["documents"] = docs
 
+    now = datetime.utcnow()
+    closing_dt = _naive_utc(c.closing_date or c.deadline)
+    seconds_remaining = max(0, int((closing_dt - now).total_seconds())) if closing_dt else 0
+    data["seconds_remaining"] = seconds_remaining
+    data["is_expired"] = bool(closing_dt and now >= closing_dt)
+    data["min_close_amount"] = round(float(c.funding_goal or 0) * (float(c.min_threshold_percentage or 70.0) / 100.0), 2)
+    watchers_list = list(getattr(c, "watchers", None) or [])
+    data["watchers_count"] = len(watchers_list)
+    data["is_watching"] = str(user.id) in watchers_list
+
     if alloc_summary is not None:
         data["allocation_summary"] = alloc_summary
 
     return data
 
 
-async def _append_audit_log(campaign_id: str, action: str, user: User):
+async def _append_audit_log(campaign_id: str, action: str, user: Optional[User] = None, actor_name: str = "System"):
     deal_room = await DealRoom.find_one(DealRoom.campaign_id == campaign_id)
     if deal_room:
         deal_room.audit_logs.append({
             "action": action,
-            "user_id": str(user.id),
-            "user_name": user.name,
+            "user_id": str(user.id) if user else "system",
+            "user_name": user.name if user else actor_name,
             "timestamp": datetime.utcnow().isoformat(),
         })
         deal_room.updated_at = datetime.utcnow()
@@ -206,6 +241,291 @@ async def _invalidate_funding_cache():
         await cache_service.delete("funding:stats")
     except Exception:
         pass
+
+
+async def _notify_campaign_participants(
+    campaign: Campaign,
+    title: str,
+    content: str,
+    notification_type: str = "funding_round",
+    include_owner: bool = True,
+    exclude_user_id: Optional[str] = None,
+    notify_admin: bool = False,
+    link_path: Optional[str] = None,
+) -> None:
+    """Fan out persistent DB notifications + push/email across founder, interested watchers, NDA signers & investors."""
+    campaign_id = str(campaign.id)
+    target_link = link_path or f"/funding/{campaign_id}/deal-room"
+    recipients: set[str] = set()
+
+    if include_owner and campaign.owner_id:
+        recipients.add(str(campaign.owner_id))
+    for w in (getattr(campaign, "watchers", None) or []):
+        recipients.add(str(w))
+
+    try:
+        deal_room = await DealRoom.find_one(DealRoom.campaign_id == campaign_id)
+        if deal_room:
+            for uid in (deal_room.signed_ndas or []):
+                recipients.add(str(uid))
+    except Exception:
+        pass
+
+    try:
+        allocs = await RoundAllocation.find(
+            RoundAllocation.campaign_id == campaign_id,
+            RoundAllocation.status != "cancelled",
+        ).to_list()
+        for a in allocs:
+            if a.investor_id:
+                recipients.add(str(a.investor_id))
+    except Exception:
+        pass
+
+    if exclude_user_id:
+        recipients.discard(str(exclude_user_id))
+
+    tasks = [
+        send_notification(
+            user_id=uid,
+            title=title,
+            content=content,
+            notification_type=notification_type,
+            link=target_link,
+        )
+        for uid in recipients
+    ]
+    if notify_admin:
+        tasks.append(
+            notify_admins(
+                title=title,
+                content=content,
+                notification_type=notification_type,
+                link=target_link,
+            )
+        )
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _maybe_notify_threshold_reached(campaign: Campaign) -> None:
+    if getattr(campaign, "threshold_notified", False):
+        return
+    min_close = float(campaign.funding_goal or 0) * (float(campaign.min_threshold_percentage or 70.0) / 100.0)
+    if min_close > 0 and float(campaign.amount_raised or 0) >= min_close:
+        campaign.threshold_notified = True
+        await campaign.save()
+        cid = str(campaign.id)
+        await _notify_campaign_participants(
+            campaign,
+            title=f"Minimum Close Reached · {campaign.company_name or campaign.title}",
+            content=(
+                f"Settled escrow crossed ₹{min_close:,.0f} ({campaign.min_threshold_percentage:.0f}% threshold). "
+                "This round is now eligible for successful close at deadline."
+            ),
+            notification_type="funding_round",
+            include_owner=True,
+            notify_admin=True,
+        )
+        await broadcast_deal_room_event(
+            cid,
+            "campaign_status_changed",
+            {
+                "status": campaign.status,
+                "amount_raised": campaign.amount_raised,
+                "escrow_balance": campaign.escrow_balance,
+                "threshold_reached": True,
+                "message": "Minimum closing threshold reached!",
+            },
+        )
+
+
+async def finalize_campaign_outcome(
+    campaign_id: str,
+    actor_user: Optional[User] = None,
+    force: bool = False,
+) -> Dict[str, Any]:
+    """Close a time-boxed campaign and execute either Successful Close or Unsuccessful Rollback/Refund."""
+    async with get_campaign_lock(campaign_id):
+        campaign = await Campaign.get(campaign_id)
+        if not campaign:
+            raise HTTPException(status_code=404, detail="Campaign not found")
+
+        if campaign.status in ("completed", "rolled_back", "rejected"):
+            return {
+                "campaign_id": campaign_id,
+                "status": campaign.status,
+                "outcome": getattr(campaign, "outcome", None),
+                "settlement_summary": getattr(campaign, "settlement_summary", {}),
+            }
+
+        now = datetime.utcnow()
+        closing_dt = _naive_utc(campaign.closing_date or campaign.deadline)
+        if not force and closing_dt and now < closing_dt:
+            return {
+                "campaign_id": campaign_id,
+                "status": campaign.status,
+                "outcome": None,
+            }
+
+        allocs = await RoundAllocation.find(RoundAllocation.campaign_id == campaign_id).to_list()
+        settled_allocs = [a for a in allocs if a.status == "completed"]
+        pending_allocs = [a for a in allocs if a.status == "funds_pending"]
+        soft_allocs = [a for a in allocs if a.status in ("soft_commitment", "due_diligence", "hard_commitment")]
+
+        settled_total = float(campaign.amount_raised or sum(a.settled_amount or a.amount for a in settled_allocs))
+        min_close = float(campaign.funding_goal or 0) * (float(campaign.min_threshold_percentage or 70.0) / 100.0)
+        is_successful = settled_total >= min_close and settled_total > 0
+
+        # Void any unpaid soft commitments at close regardless of outcome
+        for soft in soft_allocs:
+            soft.status = "cancelled"
+            soft.notes = ((soft.notes or "") + " | Voided at round close (unfunded)").strip(" |")
+            soft.updated_at = now
+            await soft.save()
+
+        campaign.closed_at = now
+
+        if is_successful:
+            campaign.status = "completed"
+            campaign.outcome = "successful"
+            if campaign.tranches and campaign.tranches[0].get("status") == "locked":
+                campaign.tranches[0]["status"] = "pending_review"
+                campaign.tranches[0]["proof_details"] = (
+                    campaign.tranches[0].get("proof_details")
+                    or "Round closed successfully; submit statutory allotment & compliance proof to release Tranche 1."
+                )
+
+            existing_names = {s.get("allocation_id") for s in (campaign.shareholders or []) if s.get("allocation_id")}
+            for a in settled_allocs:
+                aid = str(a.id)
+                if aid not in existing_names:
+                    campaign.shareholders.append({
+                        "allocation_id": aid,
+                        "investor_id": a.investor_id,
+                        "name": a.investor_name,
+                        "role": f"Investor ({(campaign.instrument_type or 'safe').upper()})",
+                        "equity": a.implied_equity_pct,
+                        "amount": a.settled_amount or a.amount,
+                    })
+
+            campaign.settlement_summary = {
+                "outcome": "successful",
+                "settled_amount": settled_total,
+                "minimum_close_amount": min_close,
+                "settled_investors": len({a.investor_id for a in settled_allocs}),
+                "cancelled_soft_commitments": len(soft_allocs),
+                "pending_wires": len(pending_allocs),
+                "closed_at": now.isoformat(),
+                "next_steps": [
+                    "Execute definitive SAFE / SHA instruments with settled investors.",
+                    "Complete statutory cap-table & PAS-3 / MCA filings in My Company / Compliance.",
+                    "Submit Tranche 1 verification proof in Deal Room for Admin escrow disbursement.",
+                ],
+            }
+            await campaign.save()
+            await _append_audit_log(
+                campaign_id,
+                f"Round closed SUCCESSFULLY (₹{settled_total:,.0f} >= ₹{min_close:,.0f} minimum). Tranche 1 queued for compliance release.",
+                actor_user,
+                actor_name="Escrow Settlement Engine",
+            )
+            await _invalidate_funding_cache()
+            await _notify_campaign_participants(
+                campaign,
+                title=f"Round Successfully Closed · {campaign.company_name or campaign.title}",
+                content=(
+                    f"Settled ₹{settled_total:,.0f} (minimum ₹{min_close:,.0f} met). "
+                    "Tranche 1 is unlocked for founder compliance submission & investor cap-table allotment."
+                ),
+                notification_type="funding_round",
+                include_owner=True,
+                notify_admin=True,
+            )
+        else:
+            campaign.status = "rolled_back"
+            campaign.outcome = "unsuccessful"
+            auto_refunded_count = 0
+            refund_pending_count = 0
+
+            for a in settled_allocs + pending_allocs:
+                if a.status == "completed" and a.payment_method == "razorpay" and a.razorpay_payment_id:
+                    refund_ok = False
+                    refund_ref = None
+                    try:
+                        from app.services.razorpay_service import refund_razorpay_payment
+                        ref = await refund_razorpay_payment(a.razorpay_payment_id, amount=a.settled_amount or a.amount)
+                        refund_ref = ref.get("id")
+                        refund_ok = bool(refund_ref)
+                    except Exception:
+                        refund_ok = False
+
+                    if refund_ok:
+                        a.status = "refunded"
+                        a.refund_reference = refund_ref
+                        a.refunded_at = now
+                        campaign.escrow_balance = max(0.0, float(campaign.escrow_balance or 0) - float(a.settled_amount or a.amount))
+                        auto_refunded_count += 1
+                    else:
+                        a.status = "refund_pending"
+                        refund_pending_count += 1
+                else:
+                    a.status = "refund_pending"
+                    refund_pending_count += 1
+                a.updated_at = now
+                await a.save()
+
+            campaign.settlement_summary = {
+                "outcome": "unsuccessful",
+                "settled_amount": settled_total,
+                "minimum_close_amount": min_close,
+                "cancelled_soft_commitments": len(soft_allocs),
+                "auto_refunded_count": auto_refunded_count,
+                "refund_pending_count": refund_pending_count,
+                "closed_at": now.isoformat(),
+                "next_steps": [
+                    "Round fell below minimum close threshold; fundraising window is permanently closed.",
+                    "Unfunded reservations are automatically voided.",
+                    "Settled Razorpay contributions are queued for source refund; wire deposits marked refund_pending for admin reversal within 5 business days.",
+                ],
+            }
+            await campaign.save()
+            await _append_audit_log(
+                campaign_id,
+                f"Round closed UNSUCCESSFULLY (₹{settled_total:,.0f} < ₹{min_close:,.0f} minimum). Initiated escrow rollback/refund workflow.",
+                actor_user,
+                actor_name="Escrow Settlement Engine",
+            )
+            await _invalidate_funding_cache()
+            await _notify_campaign_participants(
+                campaign,
+                title=f"Round Unsuccessful & Rolled Back · {campaign.company_name or campaign.title}",
+                content=(
+                    f"Raised ₹{settled_total:,.0f} vs ₹{min_close:,.0f} minimum close threshold. "
+                    "Soft reservations voided; settled escrow funds queued for full investor refund reversal."
+                ),
+                notification_type="funding_round",
+                include_owner=True,
+                notify_admin=True,
+            )
+
+        await broadcast_deal_room_event(
+            campaign_id,
+            "campaign_status_changed",
+            {
+                "status": campaign.status,
+                "outcome": campaign.outcome,
+                "amount_raised": campaign.amount_raised,
+                "escrow_balance": campaign.escrow_balance,
+                "settlement_summary": campaign.settlement_summary,
+            },
+        )
+        return {
+            "campaign_id": campaign_id,
+            "status": campaign.status,
+            "outcome": campaign.outcome,
+            "settlement_summary": campaign.settlement_summary,
+        }
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -465,9 +785,21 @@ async def get_campaign(campaign_id: str, user: User = Depends(get_current_user))
 
 
 @router.post("/campaigns")
-async def create_campaign(body: CampaignCreate, user: User = Depends(require_roles(["founder", "admin"]))):
+async def create_campaign(
+    body: CampaignCreate,
+    user: User = Depends(require_roles(["founder", "admin"])),
+    db: Session = Depends(get_sql_db),
+):
     is_admin = getattr(user, "role", "founder") == "admin"
-    if not user.kyb_verified and not user.vetting_badge and not is_admin:
+    company = resolve_user_company(db, user, body.company_id)
+    if not company and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please register your primary Company in My Company before launching a fundraising round.",
+        )
+
+    company_kyb_ok = bool(company and company.kyb_status == "verified")
+    if not company_kyb_ok and not user.kyb_verified and not user.vetting_badge and not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Corporate KYB verification is required before launching a fundraising round.",
@@ -475,6 +807,8 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
 
     if body.funding_goal <= 0 or body.valuation <= 0:
         raise HTTPException(status_code=400, detail="Funding goal and valuation must be positive numbers.")
+    if body.deadline_days < 1 or body.deadline_days > 90:
+        raise HTTPException(status_code=400, detail="Fundraising window duration must be between 1 and 90 days.")
     if body.min_investment <= 0 or body.max_investment < body.min_investment:
         raise HTTPException(status_code=400, detail="Invalid ticket bounds: ensure 0 < min_investment <= max_investment.")
     if body.max_investment > body.funding_goal:
@@ -514,12 +848,62 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
                 detail="Escrow release tranches must sum to exactly 100%.",
             )
 
-    if len(body.documents) < 3:
+    resolved_pitch_url = body.pitch_deck_url
+    if body.pitch_deck_vault_doc_id:
+        pitch_vdoc = await resolve_vault_document(
+            body.pitch_deck_vault_doc_id,
+            user,
+            action="link_funding",
+            details=f"Attached pitch deck {body.pitch_deck_vault_doc_id} to Funding Vault campaign",
+        )
+        resolved_pitch_url = vault_download_url(str(pitch_vdoc.id))
+
+    campaign_docs: List[Dict[str, Any]] = []
+    for raw_doc in body.documents:
+        doc_entry = dict(raw_doc)
+        v_id = doc_entry.get("vault_doc_id")
+        if v_id:
+            vdoc = await resolve_vault_document(
+                str(v_id),
+                user,
+                action="link_funding",
+                details=f"Attached {doc_entry.get('category', 'compliance')} doc {v_id} to Funding Vault campaign",
+            )
+            doc_entry["vault_doc_id"] = str(vdoc.id)
+            doc_entry["name"] = doc_entry.get("name") or vdoc.title or vdoc.filename
+            doc_entry["file_url"] = vault_download_url(str(vdoc.id))
+            doc_entry["sha256_hash"] = vdoc.sha256_hash
+        campaign_docs.append(doc_entry)
+
+    if company and (company.compliance_docs or {}).get("cert_incorporation"):
+        has_mca = any((d.get("category") or "").lower() == "mca" for d in campaign_docs)
+        if not has_mca:
+            inc_meta = company.compliance_docs["cert_incorporation"]
+            inc_vault_id = inc_meta.get("vault_doc_id")
+            if inc_vault_id:
+                await resolve_vault_document(
+                    str(inc_vault_id),
+                    user,
+                    action="link_funding",
+                    details=f"Auto-attached Company cert_incorporation {inc_vault_id} to Funding Vault campaign",
+                )
+                inc_url = vault_download_url(str(inc_vault_id))
+            else:
+                inc_url = f"/api/v1/companies/{company.id}/documents/cert_incorporation"
+            campaign_docs.append({
+                "name": inc_meta.get("original_filename") or "Incorporation Certificate",
+                "file_url": inc_url,
+                "vault_doc_id": inc_vault_id,
+                "sha256_hash": inc_meta.get("sha256_hash"),
+                "category": "mca",
+            })
+
+    if len(campaign_docs) < 3:
         raise HTTPException(
             status_code=400,
             detail="At least 3 compliance documents (Incorporation/MCA, Cap Table, Financial Model/P&L) are required.",
         )
-    for d in body.documents:
+    for d in campaign_docs:
         url = d.get("file_url") or d.get("url") or ""
         if "mock-storage" in url:
             raise HTTPException(status_code=400, detail="Mock storage URLs are not permitted. Upload real documents.")
@@ -527,16 +911,18 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
     opening = datetime.utcnow()
     if body.opening_date:
         try:
-            opening = datetime.fromisoformat(body.opening_date.replace("Z", "+00:00"))
+            opening = _naive_utc(datetime.fromisoformat(body.opening_date.replace("Z", "+00:00"))) or opening
         except Exception:
             pass
 
-    closing = datetime.utcnow() + timedelta(days=body.deadline_days)
+    closing = opening + timedelta(days=body.deadline_days)
     if body.closing_date:
         try:
-            closing = datetime.fromisoformat(body.closing_date.replace("Z", "+00:00"))
+            closing = _naive_utc(datetime.fromisoformat(body.closing_date.replace("Z", "+00:00"))) or closing
         except Exception:
             pass
+    if closing <= opening:
+        raise HTTPException(status_code=400, detail="Closing deadline must be after opening date.")
 
     normalized_tranches = [
         {
@@ -552,23 +938,30 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
     campaign = Campaign(
         owner_id=str(user.id),
         owner_name=user.name,
-        company_name=(body.company_name or user.company or body.title).strip(),
+        company_id=company.id if company else None,
+        company_name=(
+            company.company_name
+            if company
+            else (body.company_name or user.company or body.title)
+        ).strip(),
         title=body.title.strip(),
         description=body.description.strip(),
-        sector=body.sector.strip(),
-        stage=body.stage.strip(),
+        sector=(company.sector if company else body.sector).strip(),
+        stage=(company.stage if company else body.stage).strip(),
         instrument_type=body.instrument_type.strip().lower(),
-        cin_or_ein=(body.cin_or_ein or user.reg_number or "").strip() or None,
-        website_url=body.website_url,
-        pitch_deck_url=body.pitch_deck_url,
-        kyb_verified=bool(user.kyb_verified or user.vetting_badge),
+        cin_or_ein=(
+            company.cin_or_ein if company else (body.cin_or_ein or user.reg_number or "")
+        ).strip() or None,
+        website_url=body.website_url or (company.website_url if company else None),
+        pitch_deck_url=resolved_pitch_url,
+        kyb_verified=bool((company and company.kyb_status == "verified") or user.kyb_verified or user.vetting_badge),
         funding_goal=body.funding_goal,
         min_threshold_percentage=body.min_threshold_percentage,
         equity_offered=body.equity_offered,
         safe_discount_pct=body.safe_discount_pct,
         use_of_funds=body.use_of_funds,
         tranches=normalized_tranches,
-        documents=body.documents,
+        documents=campaign_docs,
         shareholders=body.shareholders or [],
         financials=body.financials or {},
         status="active" if is_admin else "pending_approval",
@@ -578,7 +971,10 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
         max_investment=body.max_investment,
         opening_date=opening,
         closing_date=closing,
+        duration_days=body.deadline_days,
         premium_level=body.premium_level or "free",
+        approved_by=user.name if is_admin else None,
+        approved_at=datetime.utcnow() if is_admin else None,
     )
     await campaign.insert()
 
@@ -588,10 +984,11 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
             {
                 "name": doc.get("name"),
                 "url": doc.get("file_url") or doc.get("url"),
+                "vault_doc_id": doc.get("vault_doc_id"),
                 "category": doc.get("category", "general"),
                 "uploaded_at": datetime.utcnow().isoformat(),
             }
-            for doc in body.documents
+            for doc in campaign_docs
         ],
         due_diligence_tasks=[
             {"task_id": "kyb", "description": "Verify MCA / Corporate Registration & Directors", "status": "completed" if campaign.kyb_verified else "pending"},
@@ -601,7 +998,7 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
         ],
         audit_logs=[
             {
-                "action": f"Raise Round initialized ({campaign.instrument_type.upper()}, goal ₹{campaign.funding_goal:,.0f})",
+                "action": f"Raise Round initialized ({campaign.instrument_type.upper()}, goal ₹{campaign.funding_goal:,.0f}, window {body.deadline_days}d)",
                 "user_id": str(user.id),
                 "user_name": user.name,
                 "timestamp": datetime.utcnow().isoformat(),
@@ -611,22 +1008,73 @@ async def create_campaign(body: CampaignCreate, user: User = Depends(require_rol
     await deal_room.insert()
     await _invalidate_funding_cache()
 
-    data = campaign.model_dump()
-    data["id"] = str(campaign.id)
-    return data
+    cid = str(campaign.id)
+    if not is_admin:
+        await notify_admins(
+            title=f"Raise Round Pending Approval · {campaign.company_name or campaign.title}",
+            content=f"{user.name} submitted '{campaign.title}' (Goal ₹{campaign.funding_goal:,.0f}, {body.deadline_days}d window) for Admin Console approval.",
+            notification_type="admin",
+            link="/admin/fundraise",
+        )
+        await send_notification(
+            user_id=str(user.id),
+            title=f"Round Submitted for Review · {campaign.title}",
+            content=f"Your {body.deadline_days}-day fundraising round is queued for Admin Console approval.",
+            notification_type="funding_round",
+            link=f"/funding/{cid}",
+        )
+
+    return _serialize_campaign(campaign, user)
 
 
 @router.post("/campaigns/{campaign_id}/approve")
-async def approve_campaign(campaign_id: str, user: User = Depends(require_roles(["admin"]))):
+async def approve_campaign(
+    campaign_id: str,
+    body: Optional[ApproveCampaignRequest] = None,
+    user: User = Depends(require_roles(["admin"])),
+):
     campaign = await Campaign.get(campaign_id)
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
+    now = datetime.utcnow()
+    days = body.deadline_days if (body and body.deadline_days) else (getattr(campaign, "duration_days", 30) or 30)
+    days = max(1, min(90, int(days)))
+    closing = now + timedelta(days=days)
+
     campaign.status = "active"
     campaign.rejection_reason = None
+    campaign.opening_date = now
+    campaign.closing_date = closing
+    campaign.deadline = closing
+    campaign.duration_days = days
+    campaign.approved_by = user.name
+    campaign.approved_at = now
     await campaign.save()
-    await _append_audit_log(campaign_id, "Round approved for live institutional capital intake", user)
+    await _append_audit_log(
+        campaign_id,
+        f"Round approved by Admin {user.name} for {days}-day live capital intake (closes {closing.strftime('%d %b %Y %H:%M UTC')})",
+        user,
+    )
     await _invalidate_funding_cache()
+    await _notify_campaign_participants(
+        campaign,
+        title=f"Raise Round Approved & Live · {campaign.company_name or campaign.title}",
+        content=f"Approved by Admin for {days} days. Capital window closes on {closing.strftime('%d %b %Y %H:%M UTC')}.",
+        notification_type="funding_round",
+        include_owner=True,
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "campaign_status_changed",
+        {
+            "status": campaign.status,
+            "opening_date": campaign.opening_date.isoformat(),
+            "closing_date": campaign.closing_date.isoformat(),
+            "seconds_remaining": int(days * 86400),
+            "approved_by": user.name,
+        },
+    )
     return _serialize_campaign(campaign, user)
 
 
@@ -643,9 +1091,105 @@ async def reject_campaign(
     campaign.status = "rejected"
     campaign.rejection_reason = body.reason.strip()
     await campaign.save()
-    await _append_audit_log(campaign_id, f"Round rejected by compliance: {body.reason}", user)
+    await _append_audit_log(campaign_id, f"Round rejected by Admin compliance: {body.reason}", user)
     await _invalidate_funding_cache()
+    await _notify_campaign_participants(
+        campaign,
+        title=f"Raise Round Declined · {campaign.company_name or campaign.title}",
+        content=f"Admin compliance declined this round: {body.reason.strip()}",
+        notification_type="funding_round",
+        include_owner=True,
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "campaign_status_changed",
+        {"status": "rejected", "rejection_reason": campaign.rejection_reason},
+    )
     return _serialize_campaign(campaign, user)
+
+
+@router.post("/campaigns/{campaign_id}/watch")
+async def watch_campaign(campaign_id: str, user: User = Depends(get_current_user)):
+    campaign = await Campaign.get(campaign_id)
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    watchers = list(getattr(campaign, "watchers", None) or [])
+    uid = str(user.id)
+    if uid not in watchers:
+        watchers.append(uid)
+        campaign.watchers = watchers
+        await campaign.save()
+    return {"watching": True, "watchers_count": len(watchers)}
+
+
+@router.delete("/campaigns/{campaign_id}/watch")
+async def unwatch_campaign(campaign_id: str, user: User = Depends(get_current_user)):
+    campaign = await Campaign.get(campaign_id)
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    watchers = [w for w in (getattr(campaign, "watchers", None) or []) if w != str(user.id)]
+    campaign.watchers = watchers
+    await campaign.save()
+    return {"watching": False, "watchers_count": len(watchers)}
+
+
+@router.post("/campaigns/{campaign_id}/finalize")
+async def admin_finalize_campaign(
+    campaign_id: str,
+    user: User = Depends(require_roles(["admin"])),
+):
+    return await finalize_campaign_outcome(campaign_id, actor_user=user, force=True)
+
+
+@router.post("/campaigns/{campaign_id}/allocation/{allocation_id}/mark-refunded")
+async def mark_allocation_refunded(
+    campaign_id: str,
+    allocation_id: str,
+    body: Optional[MarkRefundRequest] = None,
+    user: User = Depends(require_roles(["admin"])),
+):
+    async with get_campaign_lock(campaign_id):
+        campaign = await Campaign.get(campaign_id)
+        if not campaign:
+            raise HTTPException(status_code=404, detail="Campaign not found.")
+        allocation = await RoundAllocation.get(allocation_id)
+        if not allocation or allocation.campaign_id != campaign_id:
+            raise HTTPException(status_code=404, detail="Allocation not found.")
+        if allocation.status == "refunded":
+            return {"status": "refunded", "message": "Allocation already refunded."}
+        if allocation.status != "refund_pending":
+            raise HTTPException(status_code=400, detail="Allocation is not awaiting refund.")
+
+        now = datetime.utcnow()
+        allocation.status = "refunded"
+        allocation.refund_reference = (body.refund_reference.strip() if body and body.refund_reference else None) or f"ADMIN-REF-{allocation_id[:10]}"
+        allocation.refunded_at = now
+        allocation.updated_at = now
+        await allocation.save()
+
+        refund_amt = float(allocation.settled_amount or allocation.amount or 0.0)
+        campaign.escrow_balance = max(0.0, float(campaign.escrow_balance or 0.0) - refund_amt)
+        await campaign.save()
+
+        await _append_audit_log(
+            campaign_id,
+            f"Admin completed investor refund ₹{refund_amt:,.0f} (Ref: {allocation.refund_reference})",
+            user,
+        )
+        await _invalidate_funding_cache()
+        await send_notification(
+            user_id=str(allocation.investor_id),
+            title=f"Escrow Refund Completed · {campaign.company_name or campaign.title}",
+            content=f"Your contribution of ₹{refund_amt:,.0f} has been refunded (Ref: {allocation.refund_reference}).",
+            notification_type="payment",
+            link=f"/funding/{campaign_id}/deal-room",
+        )
+        await broadcast_deal_room_event(
+            campaign_id,
+            "allocation_updated",
+            {"allocation_id": allocation_id, "status": "refunded", "escrow_balance": campaign.escrow_balance},
+        )
+        return {"status": "refunded", "refund_reference": allocation.refund_reference}
 
 
 @router.patch("/campaigns/{campaign_id}/financials")
@@ -753,6 +1297,19 @@ async def flag_campaign(body: FlagRequest, campaign_id: str, user: User = Depend
     await campaign.save()
     await _append_audit_log(campaign_id, f"Compliance flag raised ({body.reason}) — round frozen", user)
     await _invalidate_funding_cache()
+    await _notify_campaign_participants(
+        campaign,
+        title=f"Compliance Freeze · {campaign.company_name or campaign.title}",
+        content=f"Round temporarily frozen following compliance flag ({body.reason}).",
+        notification_type="funding_round",
+        include_owner=True,
+        notify_admin=True,
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "campaign_status_changed",
+        {"status": "frozen", "reason": body.reason},
+    )
     return _serialize_campaign(campaign, user)
 
 
@@ -786,6 +1343,17 @@ async def request_milestone_release(
 
     label = campaign.tranches[idx].get("label", f"Tranche {idx + 1}")
     await _append_audit_log(campaign_id, f"Requested escrow release for milestone '{label}'", user)
+    await notify_admins(
+        title=f"Escrow Release Requested · {campaign.company_name or campaign.title}",
+        content=f"{user.name} submitted proof for milestone '{label}' ({campaign.tranches[idx].get('pct', 0)}%).",
+        notification_type="funding_round",
+        link=f"/funding/{campaign_id}/deal-room",
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "milestone_updated",
+        {"tranche_idx": idx, "status": "pending_review", "label": label},
+    )
     return _serialize_campaign(campaign, user)
 
 
@@ -820,6 +1388,24 @@ async def approve_milestone_release(
         user,
     )
     await _invalidate_funding_cache()
+    await _notify_campaign_participants(
+        campaign,
+        title=f"Escrow Tranche Released · {campaign.company_name or campaign.title}",
+        content=f"Admin released ₹{release_amount:,.0f} for milestone '{label}'. Remaining escrow: ₹{campaign.escrow_balance:,.0f}.",
+        notification_type="payment",
+        include_owner=True,
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "milestone_updated",
+        {
+            "tranche_idx": idx,
+            "status": "released",
+            "label": label,
+            "release_amount": release_amount,
+            "escrow_balance": campaign.escrow_balance,
+        },
+    )
     return _serialize_campaign(campaign, user)
 
 
@@ -831,89 +1417,121 @@ async def approve_milestone_release(
 async def reserve_allocation(
     campaign_id: str,
     body: AllocationCreateRequest,
-    user: User = Depends(require_roles(["investor", "admin"])),
+    user: User = Depends(get_current_user),
 ):
-    campaign = await Campaign.get(campaign_id)
-    if not campaign:
-        raise HTTPException(status_code=404, detail="Fundraising round not found.")
-
     is_admin = getattr(user, "role", "founder") == "admin"
-    if campaign.status != "active" and not is_admin:
-        raise HTTPException(
-            status_code=400,
-            detail=f"This round is currently '{campaign.status}' and not accepting allocations.",
-        )
-
     if not user.kyc_verified and not is_admin:
         raise HTTPException(
             status_code=403,
             detail="Complete Investor KYC verification (/investor/verify) before reserving allocations.",
         )
 
-    min_t = float(campaign.min_investment or 100000.0)
-    max_t = float(campaign.max_investment or 1000000.0)
-    if body.amount < min_t or body.amount > max_t:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Allocation must be between ₹{min_t:,.0f} and ₹{max_t:,.0f}.",
-        )
-
-    active_allocations = await RoundAllocation.find(
-        RoundAllocation.campaign_id == campaign_id,
-        RoundAllocation.status != "cancelled",
-    ).to_list()
-    total_committed = sum(a.amount for a in active_allocations)
-
-    if total_committed + body.amount > campaign.funding_goal:
-        remaining = max(0.0, campaign.funding_goal - total_committed)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Round pool cap exceeded. Only ₹{remaining:,.0f} remains available.",
-        )
-
-    implied_eq = round((body.amount / campaign.valuation) * 100.0, 4) if campaign.valuation > 0 else 0.0
-    locked_until = datetime.utcnow() + timedelta(days=7)
-
-    allocation = RoundAllocation(
-        campaign_id=campaign_id,
-        investor_id=str(user.id),
-        investor_name=user.name,
-        investor_email=user.email,
-        amount=body.amount,
-        instrument_type=campaign.instrument_type,
-        implied_equity_pct=implied_eq,
-        status="soft_commitment",
-        notes=body.notes,
-        locked_until=locked_until,
-    )
-    await allocation.insert()
-    await _append_audit_log(
-        campaign_id,
-        f"Reserved allocation of ₹{body.amount:,.0f} ({implied_eq:.4f}% indicative)",
-        user,
-    )
-    await _invalidate_funding_cache()
-
-    try:
-        from app.services.fcm_service import send_fcm_notification
-        if campaign.owner_id and campaign.owner_id != str(user.id):
-            await send_fcm_notification(
-                campaign.owner_id,
-                title=f"New Allocation Reserved · {campaign.title}",
-                body=f"{user.name} reserved ₹{body.amount:,.0f} ({implied_eq:.2f}% indicative).",
-                notification_type="pledge",
-                data={"campaign_id": campaign_id, "link": f"/funding/{campaign_id}"},
+    async with get_campaign_lock(campaign_id):
+        campaign = await Campaign.get(campaign_id)
+        if not campaign:
+            raise HTTPException(status_code=404, detail="Fundraising round not found.")
+        if campaign.owner_id == str(user.id) and not is_admin:
+            raise HTTPException(
+                status_code=403,
+                detail="Founders cannot reserve allocations in their own fundraising round.",
             )
-    except Exception:
-        pass
 
-    alloc_dict = allocation.model_dump()
-    alloc_dict["id"] = str(allocation.id)
-    return {
-        "status": "success",
-        "message": "Allocation reserved for 7 days. Proceed to fund settlement via Razorpay or Escrow Wire.",
-        "allocation": alloc_dict,
-    }
+        if campaign.status != "active" and not is_admin:
+            raise HTTPException(
+                status_code=400,
+                detail=f"This round is currently '{campaign.status}' and not accepting allocations.",
+            )
+
+        now = datetime.utcnow()
+        closing_dt = _naive_utc(campaign.closing_date or campaign.deadline)
+        if closing_dt and now >= closing_dt and not is_admin:
+            raise HTTPException(
+                status_code=400,
+                detail="This fundraising window has closed and is no longer accepting new reservations.",
+            )
+
+        min_t = float(campaign.min_investment or 100000.0)
+        max_t = float(campaign.max_investment or 1000000.0)
+        if body.amount < min_t or body.amount > max_t:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Allocation must be between ₹{min_t:,.0f} and ₹{max_t:,.0f}.",
+            )
+
+        active_allocations = await RoundAllocation.find(
+            RoundAllocation.campaign_id == campaign_id,
+            RoundAllocation.status != "cancelled",
+        ).to_list()
+        total_committed = sum(a.amount for a in active_allocations)
+
+        if total_committed + body.amount > campaign.funding_goal:
+            remaining = max(0.0, campaign.funding_goal - total_committed)
+            raise HTTPException(
+                status_code=400,
+                detail=f"Round pool cap exceeded. Only ₹{remaining:,.0f} remains available.",
+            )
+
+        implied_eq = round((body.amount / campaign.valuation) * 100.0, 4) if campaign.valuation > 0 else 0.0
+        locked_until = min(now + timedelta(days=7), closing_dt) if closing_dt else (now + timedelta(days=7))
+
+        allocation = RoundAllocation(
+            campaign_id=campaign_id,
+            investor_id=str(user.id),
+            investor_name=user.name,
+            investor_email=user.email,
+            amount=body.amount,
+            instrument_type=campaign.instrument_type,
+            implied_equity_pct=implied_eq,
+            status="soft_commitment",
+            notes=body.notes,
+            locked_until=locked_until,
+        )
+        await allocation.insert()
+        await _append_audit_log(
+            campaign_id,
+            f"Reserved allocation of ₹{body.amount:,.0f} ({implied_eq:.4f}% indicative)",
+            user,
+        )
+        await _invalidate_funding_cache()
+
+        new_reserved_total = total_committed + body.amount
+        remaining_after = max(0.0, campaign.funding_goal - new_reserved_total)
+
+        await send_notification(
+            user_id=str(user.id),
+            title=f"Allocation Reserved · {campaign.company_name or campaign.title}",
+            content=f"Reserved ₹{body.amount:,.0f} ({implied_eq:.2f}% indicative). Settle before {locked_until.strftime('%d %b %Y %H:%M UTC')}.",
+            notification_type="pledge",
+            link=f"/funding/{campaign_id}/deal-room",
+        )
+        if campaign.owner_id and campaign.owner_id != str(user.id):
+            await send_notification(
+                user_id=str(campaign.owner_id),
+                title=f"New Allocation Reserved · {campaign.company_name or campaign.title}",
+                content=f"{user.name} reserved ₹{body.amount:,.0f} ({implied_eq:.2f}% indicative). Pool remaining: ₹{remaining_after:,.0f}.",
+                notification_type="pledge",
+                link=f"/funding/{campaign_id}/deal-room",
+            )
+
+        await broadcast_deal_room_event(
+            campaign_id,
+            "allocation_reserved",
+            {
+                "allocation_id": str(allocation.id),
+                "amount": body.amount,
+                "implied_equity_pct": implied_eq,
+                "total_reserved": new_reserved_total,
+                "remaining_allocation": remaining_after,
+            },
+        )
+
+        alloc_dict = allocation.model_dump()
+        alloc_dict["id"] = str(allocation.id)
+        return {
+            "status": "success",
+            "message": "Allocation reserved. Proceed to fund settlement via Razorpay or Escrow Wire before window close.",
+            "allocation": alloc_dict,
+        }
 
 
 @router.delete("/campaigns/{campaign_id}/allocation/{allocation_id}")
@@ -922,22 +1540,39 @@ async def cancel_allocation(
     allocation_id: str,
     user: User = Depends(get_current_user),
 ):
-    allocation = await RoundAllocation.get(allocation_id)
-    if not allocation or allocation.campaign_id != campaign_id:
-        raise HTTPException(status_code=404, detail="Allocation not found.")
+    async with get_campaign_lock(campaign_id):
+        allocation = await RoundAllocation.get(allocation_id)
+        if not allocation or allocation.campaign_id != campaign_id:
+            raise HTTPException(status_code=404, detail="Allocation not found.")
 
-    is_admin = getattr(user, "role", "founder") == "admin"
-    if allocation.investor_id != str(user.id) and not is_admin:
-        raise HTTPException(status_code=403, detail="Unauthorized to cancel this allocation.")
-    if allocation.status == "completed":
-        raise HTTPException(status_code=400, detail="Settled allocations cannot be cancelled.")
+        is_admin = getattr(user, "role", "founder") == "admin"
+        if allocation.investor_id != str(user.id) and not is_admin:
+            raise HTTPException(status_code=403, detail="Unauthorized to cancel this allocation.")
+        if allocation.status == "completed":
+            raise HTTPException(status_code=400, detail="Settled allocations cannot be cancelled.")
 
-    allocation.status = "cancelled"
-    allocation.updated_at = datetime.utcnow()
-    await allocation.save()
-    await _append_audit_log(campaign_id, f"Cancelled allocation reservation of ₹{allocation.amount:,.0f}", user)
-    await _invalidate_funding_cache()
-    return {"status": "cancelled"}
+        allocation.status = "cancelled"
+        allocation.updated_at = datetime.utcnow()
+        await allocation.save()
+        await _append_audit_log(campaign_id, f"Cancelled allocation reservation of ₹{allocation.amount:,.0f}", user)
+        await _invalidate_funding_cache()
+
+        campaign = await Campaign.get(campaign_id)
+        if campaign:
+            await _notify_campaign_participants(
+                campaign,
+                title=f"Allocation Slot Freed · {campaign.company_name or campaign.title}",
+                content=f"A ₹{allocation.amount:,.0f} reservation was withdrawn and returned to the round pool.",
+                notification_type="funding_round",
+                include_owner=True,
+                exclude_user_id=str(user.id),
+            )
+        await broadcast_deal_room_event(
+            campaign_id,
+            "allocation_cancelled",
+            {"allocation_id": allocation_id, "amount": allocation.amount},
+        )
+        return {"status": "cancelled"}
 
 
 @router.get("/campaigns/{campaign_id}/allocations")
@@ -992,6 +1627,9 @@ async def create_allocation_razorpay_order(
         raise HTTPException(status_code=404, detail="Campaign not found.")
     if campaign.status != "active":
         raise HTTPException(status_code=400, detail="Round is not active for settlement.")
+    closing_dt = _naive_utc(campaign.closing_date or campaign.deadline)
+    if closing_dt and datetime.utcnow() >= closing_dt:
+        raise HTTPException(status_code=400, detail="Fundraising window has closed.")
 
     allocation = await RoundAllocation.get(allocation_id)
     if not allocation or allocation.campaign_id != campaign_id:
@@ -1122,25 +1760,32 @@ async def verify_allocation_razorpay(
     except Exception:
         pass
 
-    try:
-        from app.services.fcm_service import send_fcm_notification
-        await send_fcm_notification(
-            str(user.id),
-            title="Allocation Settled",
-            body=f"₹{allocation.amount:,.0f} verified and credited to {campaign.title} escrow.",
+    await send_notification(
+        user_id=str(user.id),
+        title=f"Allocation Settled · {campaign.company_name or campaign.title}",
+        content=f"₹{allocation.amount:,.0f} verified via Razorpay and credited to escrow.",
+        notification_type="payment",
+        link=f"/funding/{campaign_id}/deal-room",
+    )
+    if campaign.owner_id and campaign.owner_id != str(user.id):
+        await send_notification(
+            user_id=str(campaign.owner_id),
+            title=f"Escrow Funded · {campaign.company_name or campaign.title}",
+            content=f"{user.name} settled ₹{allocation.amount:,.0f} into round escrow (Total raised: ₹{campaign.amount_raised:,.0f}).",
             notification_type="payment",
-            data={"campaign_id": campaign_id, "link": f"/funding/{campaign_id}"},
+            link=f"/funding/{campaign_id}/deal-room",
         )
-        if campaign.owner_id and campaign.owner_id != str(user.id):
-            await send_fcm_notification(
-                campaign.owner_id,
-                title=f"Escrow Funded · {campaign.title}",
-                body=f"{user.name} settled ₹{allocation.amount:,.0f} into escrow.",
-                notification_type="payment",
-                data={"campaign_id": campaign_id, "link": f"/funding/{campaign_id}"},
-            )
-    except Exception:
-        pass
+    await broadcast_deal_room_event(
+        campaign_id,
+        "allocation_settled",
+        {
+            "allocation_id": allocation_id,
+            "amount": allocation.amount,
+            "amount_raised": campaign.amount_raised,
+            "escrow_balance": campaign.escrow_balance,
+        },
+    )
+    await _maybe_notify_threshold_reached(campaign)
 
     return {"status": "completed", "message": "Funds verified and credited to round escrow."}
 
@@ -1155,6 +1800,11 @@ async def submit_wire_settlement(
     campaign = await Campaign.get(campaign_id)
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found.")
+    if campaign.status != "active":
+        raise HTTPException(status_code=400, detail="Round is not active for wire settlement.")
+    closing_dt = _naive_utc(campaign.closing_date or campaign.deadline)
+    if closing_dt and datetime.utcnow() >= closing_dt:
+        raise HTTPException(status_code=400, detail="Fundraising window has closed.")
     allocation = await RoundAllocation.get(allocation_id)
     if not allocation or allocation.campaign_id != campaign_id:
         raise HTTPException(status_code=404, detail="Allocation not found.")
@@ -1183,6 +1833,25 @@ async def submit_wire_settlement(
         f"Submitted bank wire proof (UTR: {utr}) for ₹{allocation.amount:,.0f} — awaiting escrow verification",
         user,
     )
+    await notify_admins(
+        title=f"Bank Wire Awaiting Reconciliation · {campaign.company_name or campaign.title}",
+        content=f"{user.name} submitted UTR {utr} for ₹{allocation.amount:,.0f}. Verify settlement in Admin Console.",
+        notification_type="admin",
+        link=f"/funding/{campaign_id}/deal-room",
+    )
+    if campaign.owner_id and campaign.owner_id != str(user.id):
+        await send_notification(
+            user_id=str(campaign.owner_id),
+            title=f"Bank Wire Proof Submitted · {campaign.company_name or campaign.title}",
+            content=f"{user.name} uploaded UTR {utr} (₹{allocation.amount:,.0f}) — awaiting admin escrow reconciliation.",
+            notification_type="payment",
+            link=f"/funding/{campaign_id}/deal-room",
+        )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "allocation_updated",
+        {"allocation_id": allocation_id, "status": "funds_pending", "amount": allocation.amount},
+    )
     return {"status": "funds_pending", "message": "Wire transfer proof submitted for escrow verification."}
 
 
@@ -1192,42 +1861,69 @@ async def verify_wire_settlement(
     allocation_id: str,
     user: User = Depends(require_roles(["admin"])),
 ):
-    campaign = await Campaign.get(campaign_id)
-    if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found.")
-    allocation = await RoundAllocation.get(allocation_id)
-    if not allocation or allocation.campaign_id != campaign_id:
-        raise HTTPException(status_code=404, detail="Allocation not found.")
-    if allocation.status == "completed":
-        return {"status": "completed", "message": "Already settled."}
+    async with get_campaign_lock(campaign_id):
+        campaign = await Campaign.get(campaign_id)
+        if not campaign:
+            raise HTTPException(status_code=404, detail="Campaign not found.")
+        allocation = await RoundAllocation.get(allocation_id)
+        if not allocation or allocation.campaign_id != campaign_id:
+            raise HTTPException(status_code=404, detail="Allocation not found.")
+        if allocation.status == "completed":
+            return {"status": "completed", "message": "Already settled."}
 
-    allocation.status = "completed"
-    allocation.settled_amount = allocation.amount
-    allocation.verified_by = user.name
-    allocation.verified_at = datetime.utcnow()
-    allocation.updated_at = datetime.utcnow()
-    await allocation.save()
+        allocation.status = "completed"
+        allocation.settled_amount = allocation.amount
+        allocation.verified_by = user.name
+        allocation.verified_at = datetime.utcnow()
+        allocation.updated_at = datetime.utcnow()
+        await allocation.save()
 
-    campaign.amount_raised += allocation.amount
-    campaign.escrow_balance += allocation.amount
-    campaign.investments.append({
-        "allocation_id": allocation_id,
-        "investor_id": allocation.investor_id,
-        "investor_name": allocation.investor_name,
-        "amount": allocation.amount,
-        "method": allocation.payment_method or "bank_wire",
-        "payment_ref": allocation.utr_reference or allocation.razorpay_payment_id or allocation_id,
-        "timestamp": datetime.utcnow().isoformat(),
-    })
-    await campaign.save()
+        campaign.amount_raised += allocation.amount
+        campaign.escrow_balance += allocation.amount
+        campaign.investments.append({
+            "allocation_id": allocation_id,
+            "investor_id": allocation.investor_id,
+            "investor_name": allocation.investor_name,
+            "amount": allocation.amount,
+            "method": allocation.payment_method or "bank_wire",
+            "payment_ref": allocation.utr_reference or allocation.razorpay_payment_id or allocation_id,
+            "timestamp": datetime.utcnow().isoformat(),
+        })
+        await campaign.save()
 
-    await _append_audit_log(
-        campaign_id,
-        f"Escrow verified settlement of ₹{allocation.amount:,.0f} ({allocation.utr_reference or 'verified'})",
-        user,
-    )
-    await _invalidate_funding_cache()
-    return {"status": "completed", "message": "Settlement verified and credited to escrow."}
+        await _append_audit_log(
+            campaign_id,
+            f"Escrow verified settlement of ₹{allocation.amount:,.0f} ({allocation.utr_reference or 'verified'})",
+            user,
+        )
+        await _invalidate_funding_cache()
+        await send_notification(
+            user_id=str(allocation.investor_id),
+            title=f"Escrow Wire Verified · {campaign.company_name or campaign.title}",
+            content=f"Your wire transfer of ₹{allocation.amount:,.0f} is reconciled and settled into round escrow.",
+            notification_type="payment",
+            link=f"/funding/{campaign_id}/deal-room",
+        )
+        if campaign.owner_id and campaign.owner_id != str(allocation.investor_id):
+            await send_notification(
+                user_id=str(campaign.owner_id),
+                title=f"Escrow Wire Settled · {campaign.company_name or campaign.title}",
+                content=f"Admin verified ₹{allocation.amount:,.0f} wire from {allocation.investor_name}. Total raised: ₹{campaign.amount_raised:,.0f}.",
+                notification_type="payment",
+                link=f"/funding/{campaign_id}/deal-room",
+            )
+        await broadcast_deal_room_event(
+            campaign_id,
+            "allocation_settled",
+            {
+                "allocation_id": allocation_id,
+                "amount": allocation.amount,
+                "amount_raised": campaign.amount_raised,
+                "escrow_balance": campaign.escrow_balance,
+            },
+        )
+        await _maybe_notify_threshold_reached(campaign)
+        return {"status": "completed", "message": "Settlement verified and credited to escrow."}
 
 
 @router.post("/campaigns/{campaign_id}/allocation/{allocation_id}/update-status")
@@ -1370,6 +2066,20 @@ async def sign_nda(
             "timestamp": datetime.utcnow().isoformat(),
         })
         await deal_room.save()
+        campaign = await Campaign.get(campaign_id)
+        if campaign and campaign.owner_id and campaign.owner_id != str(user.id):
+            await send_notification(
+                user_id=str(campaign.owner_id),
+                title=f"New NDA Signed · {campaign.company_name or campaign.title}",
+                content=f"{user.name} executed the mutual NDA and entered your Deal Room.",
+                notification_type="funding_round",
+                link=f"/funding/{campaign_id}/deal-room",
+            )
+        await broadcast_deal_room_event(
+            campaign_id,
+            "nda_signed",
+            {"actor_name": user.name},
+        )
 
     return {"status": "success", "message": "NDA signed successfully. Gated access granted."}
 
@@ -1409,16 +2119,20 @@ async def ask_question(
     try:
         campaign = await Campaign.get(campaign_id)
         if campaign and campaign.owner_id and campaign.owner_id != str(user.id):
-            from app.services.fcm_service import send_fcm_notification
-            await send_fcm_notification(
-                campaign.owner_id,
+            await send_notification(
+                user_id=str(campaign.owner_id),
                 title=f"New Deal Room Question · {campaign.title}",
-                body=f"{user.name}: {body.question.strip()[:90]}",
-                notification_type="fundraise_session",
-                data={"campaign_id": campaign_id, "link": f"/funding/{campaign_id}"},
+                content=f"{user.name}: {body.question.strip()[:120]}",
+                notification_type="funding_round",
+                link=f"/funding/{campaign_id}/deal-room",
             )
     except Exception:
         pass
+    await broadcast_deal_room_event(
+        campaign_id,
+        "qa_asked",
+        {"q_id": q_id, "investor_name": user.name, "question": body.question.strip()},
+    )
 
     return {"status": "success", "q_id": q_id}
 
@@ -1458,18 +2172,19 @@ async def answer_question(
     })
     await deal_room.save()
 
-    try:
-        if asker_id and asker_id != str(user.id):
-            from app.services.fcm_service import send_fcm_notification
-            await send_fcm_notification(
-                asker_id,
-                title=f"Deal Room Reply · {campaign.title}",
-                body=body.answer.strip()[:100],
-                notification_type="fundraise_session",
-                data={"campaign_id": campaign_id, "link": f"/funding/{campaign_id}"},
-            )
-    except Exception:
-        pass
+    await _notify_campaign_participants(
+        campaign,
+        title=f"Deal Room Q&A Answered · {campaign.title}",
+        content=body.answer.strip()[:140],
+        notification_type="funding_round",
+        include_owner=False,
+        exclude_user_id=str(user.id),
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "qa_answered",
+        {"q_id": q_id, "answer": body.answer.strip()},
+    )
 
     return {"status": "success"}
 
@@ -1509,6 +2224,19 @@ async def share_document(
         "timestamp": datetime.utcnow().isoformat(),
     })
     await deal_room.save()
+    await _notify_campaign_participants(
+        campaign,
+        title=f"New Data Room Document · {campaign.company_name or campaign.title}",
+        content=f"{user.name} published '{body.name.strip()}' ({body.category}).",
+        notification_type="funding_round",
+        include_owner=False,
+        exclude_user_id=str(user.id),
+    )
+    await broadcast_deal_room_event(
+        campaign_id,
+        "document_shared",
+        {"document": doc_entry},
+    )
     return {"status": "success", "document": doc_entry}
 
 

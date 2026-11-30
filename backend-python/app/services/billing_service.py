@@ -1,12 +1,7 @@
 import os
-from pathlib import Path
-from dotenv import load_dotenv
+from app.env_loader import load_project_env
 
-for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
-    env_path = parent / ".env"
-    if env_path.exists():
-        load_dotenv(dotenv_path=env_path)
-        break
+load_project_env(__file__)
 
 import time
 import hmac

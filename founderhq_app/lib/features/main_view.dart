@@ -14,6 +14,8 @@ import 'billing/billing_view.dart';
 import 'profile/profile_view.dart';
 import 'prospects/prospects_view.dart';
 import 'advanced/advanced_hub_view.dart';
+import 'company/company_view.dart';
+import 'league/league_view.dart';
 
 class MainView extends ConsumerStatefulWidget {
   const MainView({Key? key}) : super(key: key);
@@ -37,10 +39,12 @@ class _MainViewState extends ConsumerState<MainView> {
     PortfolioView(),         // 8: Portfolio (Drawer)
     BillingView(),           // 9: Billing (Drawer)
     ProfileView(),           // 10: Profile (Drawer)
+    MyCompanyView(),         // 11: My Company Registry (Drawer)
+    LeagueView(),            // 12: Startup Support Arena (Drawer)
   ];
 
   // Mobile drawer only lists destinations not already pinned to the Bottom Bar
-  static const List<int> _mobileDrawerIndices = [5, 6, 7, 8, 9, 10];
+  static const List<int> _mobileDrawerIndices = [11, 12, 5, 6, 7, 8, 9, 10];
 
   final List<Map<String, dynamic>> _menuItems = const [
     {'title': 'Home', 'icon': Icons.dashboard_outlined, 'activeIcon': Icons.dashboard},
@@ -54,6 +58,8 @@ class _MainViewState extends ConsumerState<MainView> {
     {'title': 'Portfolio', 'icon': Icons.pie_chart_outline, 'activeIcon': Icons.pie_chart},
     {'title': 'Billing', 'icon': Icons.credit_card_outlined, 'activeIcon': Icons.credit_card},
     {'title': 'Profile', 'icon': Icons.person_outline, 'activeIcon': Icons.person},
+    {'title': 'My Company', 'icon': Icons.business_outlined, 'activeIcon': Icons.business},
+    {'title': 'Support Arena', 'icon': Icons.emoji_events_outlined, 'activeIcon': Icons.emoji_events},
   ];
 
   Widget _buildBottomBarItem(int pageIndex, IconData icon, IconData activeIcon, String label) {

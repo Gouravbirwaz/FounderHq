@@ -95,17 +95,59 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
     setState(() => _isLoading = true);
     try {
       final client = ref.read(apiClientProvider);
-      await client.dio.get('/api/v1/huddle/$bookingId/respond', queryParameters: {'status': responseStatus});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Proposal ${responseStatus == 'accepted' ? 'accepted' : 'declined'} successfully.")),
+      await client.dio.post(
+        '/api/v1/huddle/$bookingId/respond',
+        data: {'status': responseStatus},
       );
-      _fetchBookingsSilently();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              responseStatus == 'accepted'
+                  ? 'Invitation accepted! Room is ready to join.'
+                  : 'Invitation declined.',
+            ),
+          ),
+        );
+      }
+      await _fetchBookingsSilently();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to process proposal response.")),
-      );
+      String msg = 'Failed to process proposal response.';
+      if (e is DioException && e.response?.data is Map) {
+        msg = e.response?.data['detail']?.toString() ?? msg;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _confirmLegacyHuddle(String bookingId, int durationMinutes) async {
+    setState(() => _isLoading = true);
+    try {
+      final client = ref.read(apiClientProvider);
+      await client.dio.post(
+        '/api/v1/huddle/$bookingId/confirm',
+        data: {'duration_minutes': durationMinutes > 0 ? durationMinutes : 30},
+      );
+      await _fetchBookingsSilently();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Huddle room confirmed! Tap Join Huddle Call.')),
+        );
+      }
+    } catch (e) {
+      String msg = 'Could not confirm huddle under plan.';
+      if (e is DioException && e.response?.data is Map) {
+        msg = e.response?.data['detail']?.toString() ?? msg;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -605,8 +647,13 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
             final displayPartner = bk['requester_id'] == userId ? bk['recipient_name'] : bk['requester_name'];
             final isOutgoing = bk['requester_id'] == userId;
             final status = bk['status'].toString().toLowerCase();
-            final dateStr = bk['proposed_time'].toString().split('T')[0];
-            final timeStr = bk['proposed_time'].toString().split('T')[1].substring(0, 5);
+            final bool isReadyStatus = status == 'paid' || status == 'confirmed';
+            final String? meetingCode = bk['meeting_code']?.toString();
+            final bool canJoinRoom = (isReadyStatus || status == 'accepted') && meetingCode != null && meetingCode.isNotEmpty;
+            final proposedRaw = (bk['proposed_time'] ?? '').toString();
+            final dateParts = proposedRaw.split('T');
+            final dateStr = dateParts.isNotEmpty ? dateParts[0] : proposedRaw;
+            final timeStr = dateParts.length > 1 && dateParts[1].length >= 5 ? dateParts[1].substring(0, 5) : '00:00';
 
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -650,11 +697,11 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: status == 'paid' ? AppTheme.successGreen.withOpacity(0.1) : (status == 'rejected' ? Colors.redAccent.withOpacity(0.1) : Colors.amber.withOpacity(0.1)),
+                          color: isReadyStatus ? AppTheme.successGreen.withOpacity(0.1) : (status == 'rejected' ? Colors.redAccent.withOpacity(0.1) : Colors.amber.withOpacity(0.1)),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: status == 'paid' ? AppTheme.successGreen.withOpacity(0.2) : (status == 'rejected' ? Colors.redAccent.withOpacity(0.2) : Colors.amber.withOpacity(0.2))),
+                          border: Border.all(color: isReadyStatus ? AppTheme.successGreen.withOpacity(0.2) : (status == 'rejected' ? Colors.redAccent.withOpacity(0.2) : Colors.amber.withOpacity(0.2))),
                         ),
-                        child: Text(status.toUpperCase(), style: TextStyle(color: status == 'paid' ? Colors.greenAccent : (status == 'rejected' ? Colors.redAccent : Colors.amberAccent), fontWeight: FontWeight.bold, fontSize: 8)),
+                        child: Text(status.toUpperCase(), style: TextStyle(color: isReadyStatus ? Colors.greenAccent : (status == 'rejected' ? Colors.redAccent : Colors.amberAccent), fontWeight: FontWeight.bold, fontSize: 8)),
                       ),
                     ],
                   ),
@@ -694,15 +741,35 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                       ],
                     ),
                   ],
-                  if (status == 'accepted' && isOutgoing) ...[
+                  if (status == 'accepted' && !canJoinRoom) ...[
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.techBlue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                      child: const Text('Pay Booking Fee', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      onPressed: () => _showPaymentOptions(bk),
-                    ),
+                    if (isOutgoing)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                              child: const Text('Activate Room', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              onPressed: () => _confirmLegacyHuddle(bk['id'].toString(), (bk['duration_minutes'] as num?)?.toInt() ?? 30),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.techBlue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                              child: const Text('Pay Booking Fee', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              onPressed: () => _showPaymentOptions(bk),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      const Text(
+                        'Accepted · Waiting for room activation.',
+                        style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 11),
+                      ),
                   ],
-                  if (status == 'paid' && bk['meeting_code'] != null) ...[
+                  if (canJoinRoom) ...[
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
@@ -713,8 +780,8 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                           context,
                           MaterialPageRoute(
                             builder: (_) => HuddleRoomView(
-                              roomId: bk['meeting_code'],
-                              roomType: bk['type'],
+                              roomId: meetingCode,
+                              roomType: bk['type']?.toString(),
                             ),
                           ),
                         );

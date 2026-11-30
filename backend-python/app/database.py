@@ -1,13 +1,7 @@
 import os
-from pathlib import Path
-from dotenv import load_dotenv
+from app.env_loader import load_project_env
 
-# Load env variables first
-for parent in [Path(__file__).resolve()] + list(Path(__file__).resolve().parents):
-    env_path = parent / ".env"
-    if env_path.exists():
-        load_dotenv(dotenv_path=env_path)
-        break
+load_project_env(__file__)
 
 # ─── PostgreSQL / SQLAlchemy Setup ───────────────────────────────────────────
 from sqlalchemy import create_engine
@@ -48,6 +42,8 @@ from app.models.investor_update import InvestorUpdate
 from app.models.rnd_dossier import RndDossier
 from app.models.research_job import ResearchJob
 from app.models.research_report import ResearchReport
+from app.models.platform_settings import PlatformSettings
+from app.models.broadcast_log import AdminBroadcastLog
 
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.getenv("DB_NAME", "founderhq")
@@ -72,12 +68,13 @@ async def init_db():
             FundraiseApplication, FundraiseSession, Pledge, SessionWatcher,
             CallResult, RoundAllocation, DealRoom, VaultDocument, VaultAuditLog,
             SafeAgreement, InvestorUpdate, DocSendSession, RndDossier,
-            ResearchJob, ResearchReport
+            ResearchJob, ResearchReport, PlatformSettings, AdminBroadcastLog
         ],
     )
     
     # Dynamically import SQL models to avoid circular imports and register them with Base
     from app.models.user import User
+    from app.models.company import Company
     from app.models.lead import Lead
     from app.models.subscription import Subscription
     from app.models.transaction import Transaction

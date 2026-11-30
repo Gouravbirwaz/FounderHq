@@ -12,11 +12,12 @@ class FundraiseApplication(Document):
     """
     # Applicant
     venture_user_id: str
-    
+    company_id: Optional[str] = None
+
     # ─── Company Info ───────────────────────────────────────────
-    company_name: str
-    company_description: str
-    sector: str  # fintech | saas | healthtech | etc.
+    company_name: str = ""
+    company_description: str = ""
+    sector: str = "Technology"  # fintech | saas | healthtech | etc.
     website_url: Optional[str] = None
     
     legal_entity_name: Optional[str] = None
@@ -56,7 +57,8 @@ class FundraiseApplication(Document):
     monthly_revenue: Optional[float] = 0.0
     team_size: Optional[int] = 1
     
-    pitch_deck_url: str
+    pitch_deck_url: Optional[str] = None
+    pitch_deck_vault_doc_id: Optional[str] = None
     product_screenshots_urls: Optional[List[str]] = []
     product_demo_video_url: Optional[str] = None
     
@@ -70,9 +72,13 @@ class FundraiseApplication(Document):
     
     bank_statements_urls: Optional[List[str]] = []
     profit_loss_url: Optional[str] = None
+    profit_loss_vault_doc_id: Optional[str] = None
     balance_sheet_url: Optional[str] = None
+    balance_sheet_vault_doc_id: Optional[str] = None
     cash_flow_url: Optional[str] = None
+    cash_flow_vault_doc_id: Optional[str] = None
     cap_table_url: Optional[str] = None
+    cap_table_vault_doc_id: Optional[str] = None
     
     # ─── Legal Information ─────────────────────────────────────
     founders_agreement_url: Optional[str] = None

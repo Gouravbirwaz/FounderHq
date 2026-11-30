@@ -17,9 +17,9 @@ class RoundAllocation(Document):
     amount: float
     instrument_type: str = "safe"
     implied_equity_pct: float = 0.0
-    status: str = "soft_commitment"  # soft_commitment | due_diligence | hard_commitment | funds_pending | completed | cancelled
+    status: str = "soft_commitment"  # soft_commitment | due_diligence | hard_commitment | funds_pending | completed | cancelled | refund_pending | refunded
 
-    # Real settlement metadata
+    # Real settlement & refund metadata
     payment_method: Optional[str] = None  # "razorpay" | "bank_wire" | "upi_escrow"
     razorpay_order_id: Optional[str] = None
     razorpay_payment_id: Optional[str] = None
@@ -29,6 +29,8 @@ class RoundAllocation(Document):
     settled_amount: float = 0.0
     verified_by: Optional[str] = None
     verified_at: Optional[datetime] = None
+    refund_reference: Optional[str] = None
+    refunded_at: Optional[datetime] = None
     notes: Optional[str] = None
 
     locked_until: Optional[datetime] = None

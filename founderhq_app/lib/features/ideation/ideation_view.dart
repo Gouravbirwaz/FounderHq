@@ -1,8 +1,13 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
+import '../../core/providers/company_provider.dart';
 import '../../core/providers/fundraise_provider.dart';
+import '../company/company_view.dart';
 import '../fundraise/fundraise_live_session_view.dart';
 import '../fundraise/fundraise_session_detail_view.dart';
 import '../vault/campaign_detail_view.dart';
@@ -45,11 +50,268 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
     ref.invalidate(fundingStatsProvider);
     ref.invalidate(campaignsListProvider);
     ref.invalidate(fundraiseSessionsProvider);
+    ref.invalidate(myCompaniesProvider);
+  }
+
+  void _openBookPitchSheet() {
+    final companiesData = ref.read(myCompaniesProvider).maybeWhen(
+          data: (d) => d,
+          orElse: () => null,
+        );
+    final List companies = (companiesData?['companies'] as List<dynamic>?) ?? [];
+    final Map<String, dynamic>? activeCo = companies.isEmpty
+        ? null
+        : Map<String, dynamic>.from(
+            (companiesData?['active_company'] as Map?) ?? (companies.first as Map),
+          );
+
+    if (activeCo == null) {
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => Container(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          decoration: const BoxDecoration(
+            color: _FT.card,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(top: BorderSide(color: _FT.border)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Primary Company Required', style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold, color: _FT.text)),
+              const SizedBox(height: 8),
+              Text(
+                'Register your canonical legal entity and primary signatory once in My Company before booking a Live Pitch Session.',
+                style: GoogleFonts.inter(fontSize: 13, color: _FT.textMuted, height: 1.45),
+              ),
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCompanyView()));
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: _FT.gold, foregroundColor: Colors.black),
+                child: Text('OPEN MY COMPANY REGISTRY', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+
+    final problemCtrl = TextEditingController();
+    final solutionCtrl = TextEditingController();
+    final marketCtrl = TextEditingController();
+    final revCtrl = TextEditingController();
+    final softCtrl = TextEditingController(text: '2500000');
+    final hardCtrl = TextEditingController(text: '5000000');
+    final capCtrl = TextEditingController(text: '40000000');
+    final eqCtrl = TextEditingController(text: '10');
+    String roundType = 'safe';
+    int durationMins = 60;
+    File? deckFile;
+    bool submitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final inset = MediaQuery.of(ctx).viewInsets.bottom;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) => Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9),
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
+            decoration: const BoxDecoration(
+              color: _FT.card,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border(top: BorderSide(color: _FT.border, width: 1.5)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Book Live Pitch Session', style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold, color: _FT.text)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Company: ${activeCo['company_name']} (${activeCo['cin_or_ein']})',
+                    style: GoogleFonts.jetBrainsMono(fontSize: 10.5, color: _FT.up),
+                  ),
+                  const SizedBox(height: 14),
+                  _modalField('Problem Statement *', problemCtrl, maxLines: 2),
+                  const SizedBox(height: 10),
+                  _modalField('Solution & Moat *', solutionCtrl, maxLines: 2),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: _modalField('Target Market *', marketCtrl)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _modalField('Revenue Model *', revCtrl)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: roundType,
+                    dropdownColor: _FT.surface,
+                    style: GoogleFonts.inter(color: _FT.text, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: 'Round Type',
+                      labelStyle: GoogleFonts.inter(color: _FT.textMuted, fontSize: 11.5),
+                      filled: true,
+                      fillColor: _FT.surface,
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _FT.border)),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'safe', child: Text('SAFE')),
+                      DropdownMenuItem(value: 'equity', child: Text('Priced Equity')),
+                      DropdownMenuItem(value: 'revenue_share', child: Text('Revenue Share')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => roundType = v);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: _modalField('Soft Cap (₹) *', softCtrl, numeric: true)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _modalField('Hard Cap (₹) *', hardCtrl, numeric: true)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (roundType == 'safe')
+                    _modalField('Valuation Cap (₹)', capCtrl, numeric: true)
+                  else
+                    _modalField(roundType == 'equity' ? 'Equity Offered (%)' : 'Rev Share (%)', eqCtrl, numeric: true),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Slot Duration: $durationMins mins', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, color: _FT.textMuted)),
+                      Expanded(
+                        child: Slider(
+                          value: durationMins.toDouble(),
+                          min: 30,
+                          max: 240,
+                          divisions: 7,
+                          activeColor: _FT.gold,
+                          onChanged: (v) => setModalState(() => durationMins = v.round()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf', 'pptx', 'ppt']);
+                      if (res != null && res.files.single.path != null) {
+                        setModalState(() => deckFile = File(res.files.single.path!));
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(side: BorderSide(color: deckFile != null ? _FT.up : _FT.border)),
+                    icon: Icon(deckFile != null ? Icons.check_circle : Icons.upload_file, color: deckFile != null ? _FT.up : _FT.gold, size: 16),
+                    label: Text(
+                      deckFile != null ? 'Deck: ${deckFile!.path.split(Platform.pathSeparator).last}' : 'Select Pitch Deck PDF (Secure Vault)',
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(fontSize: 12, color: deckFile != null ? _FT.up : _FT.text),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: submitting
+                          ? null
+                          : () async {
+                              if (problemCtrl.text.trim().isEmpty ||
+                                  solutionCtrl.text.trim().isEmpty ||
+                                  marketCtrl.text.trim().isEmpty ||
+                                  revCtrl.text.trim().isEmpty ||
+                                  deckFile == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Complete pitch thesis fields and select your Pitch Deck PDF.')),
+                                );
+                                return;
+                              }
+                              final soft = double.tryParse(softCtrl.text.trim()) ?? 0;
+                              final hard = double.tryParse(hardCtrl.text.trim()) ?? 0;
+                              if (soft <= 0 || hard < soft) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Ensure 0 < Soft Cap <= Hard Cap.')),
+                                );
+                                return;
+                              }
+                              setModalState(() => submitting = true);
+                              final ok = await ref.read(fundraiseActionProvider.notifier).submitBookPitch(
+                                    companyId: activeCo['id'].toString(),
+                                    problemStatement: problemCtrl.text.trim(),
+                                    solutionDescription: solutionCtrl.text.trim(),
+                                    targetMarket: marketCtrl.text.trim(),
+                                    revenueModel: revCtrl.text.trim(),
+                                    pitchDeckFile: deckFile!,
+                                    softCap: soft,
+                                    hardCap: hard,
+                                    roundType: roundType,
+                                    safeValuationCap: roundType == 'safe' ? (double.tryParse(capCtrl.text.trim()) ?? 40000000) : null,
+                                    equityOffered: roundType == 'equity' ? (double.tryParse(eqCtrl.text.trim()) ?? 10) : null,
+                                    revenueSharePercentage: roundType == 'revenue_share' ? (double.tryParse(eqCtrl.text.trim()) ?? 5) : null,
+                                    requestedDuration: durationMins,
+                                  );
+                              if (!mounted) return;
+                              setModalState(() => submitting = false);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (ok) {
+                                setState(() => _modeIndex = 1);
+                                _refreshAll();
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(ok ? 'Live Pitch Slot request submitted!' : 'Pitch booking failed (Pro/Scale plan required).'),
+                                  backgroundColor: ok ? _FT.up : _FT.down,
+                                ),
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(backgroundColor: _FT.gold, foregroundColor: Colors.black),
+                      child: submitting
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                          : Text('SUBMIT PITCH SLOT', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _modalField(String label, TextEditingController ctrl, {int maxLines = 1, bool numeric = false}) {
+    return TextField(
+      controller: ctrl,
+      maxLines: maxLines,
+      keyboardType: numeric ? TextInputType.number : TextInputType.text,
+      style: GoogleFonts.inter(color: _FT.text, fontSize: 13),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: GoogleFonts.inter(color: _FT.textMuted, fontSize: 11.5),
+        filled: true,
+        fillColor: _FT.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _FT.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _FT.gold)),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 800;
+    final role = (ref.watch(authProvider).user?['role'] ?? 'founder').toString().toLowerCase();
+    final canBookPitch = role == 'founder' || role == 'admin';
     final statsAsync = ref.watch(fundingStatsProvider);
     final campaignsAsync = ref.watch(campaignsListProvider);
     final sessionsAsync = ref.watch(fundraiseSessionsProvider);
@@ -72,6 +334,12 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
           ),
         ),
         actions: [
+          if (canBookPitch)
+            IconButton(
+              onPressed: _openBookPitchSheet,
+              icon: const Icon(Icons.add_circle_outline, color: _FT.gold, size: 21),
+              tooltip: 'Book Live Pitch Session',
+            ),
           IconButton(
             onPressed: _refreshAll,
             icon: const Icon(Icons.refresh, color: _FT.textMuted, size: 20),
@@ -460,7 +728,6 @@ class _RaiseRoundCard extends StatelessWidget {
     final status = (campaign['status'] ?? 'pending_approval').toString().toLowerCase();
     final instrument = (campaign['instrument_type'] ?? 'safe').toString().toUpperCase();
     final sector = (campaign['sector'] ?? 'Technology').toString();
-    final stage = (campaign['stage'] ?? 'Seed').toString();
     final kyb = campaign['kyb_verified'] == true;
 
     final double raised = (campaign['amount_raised'] ?? 0).toDouble();
@@ -470,13 +737,24 @@ class _RaiseRoundCard extends StatelessWidget {
     final allocSummary = campaign['allocation_summary'] as Map<String, dynamic>?;
     final int investorCount = (allocSummary?['investor_count'] ?? 0) as int;
 
-    final Color statusColor = status == 'active'
+    final Color statusColor = status == 'active' || status == 'completed'
         ? _FT.up
         : status == 'pending_approval'
             ? _FT.warn
-            : status == 'frozen' || status == 'rejected'
+            : status == 'frozen' || status == 'rejected' || status == 'rolled_back'
                 ? _FT.down
                 : _FT.gold;
+
+    final int secRem = (campaign['seconds_remaining'] as num?)?.toInt() ?? 0;
+    final String timeLabel = status == 'pending_approval'
+        ? 'Pending Admin'
+        : status == 'completed'
+            ? 'Closed · Success'
+            : status == 'rolled_back'
+                ? 'Closed · Refunded'
+                : (campaign['is_expired'] == true || secRem <= 0)
+                    ? 'Window Closed'
+                    : '${secRem ~/ 86400}d ${(secRem % 86400) ~/ 3600}h left';
 
     return GestureDetector(
       onTap: onTap,
@@ -503,7 +781,7 @@ class _RaiseRoundCard extends StatelessWidget {
                 const Spacer(),
                 Flexible(
                   child: Text(
-                    '$sector · $stage',
+                    '$sector · $timeLabel',
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.jetBrainsMono(fontSize: 9, color: _FT.textDim),
                   ),

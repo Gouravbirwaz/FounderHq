@@ -160,9 +160,9 @@ def send_direct_smtp(recipient: str, subject: str, html_content: str, attachment
     from email.mime.text import MIMEText
     from email.mime.base import MIMEBase
     from email import encoders
-    from dotenv import load_dotenv, find_dotenv
+    from app.env_loader import load_project_env
 
-    load_dotenv(find_dotenv())
+    load_project_env(__file__)
     smtp_user = os.getenv("SMTP_USER") or os.getenv("ADMIN_EMAIL")
     raw_pass = os.getenv("SMTP_PASS") or os.getenv("APP_CODE")
     if not smtp_user or not raw_pass:

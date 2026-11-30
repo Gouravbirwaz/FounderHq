@@ -13,6 +13,7 @@ services:
       POSTGRES_DB: founderhq
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-league-db.sql:/docker-entrypoint-initdb.d/01-init-league-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -127,7 +128,25 @@ services:
       - redis
     restart: unless-stopped
 
-
+  # 🏆 FounderHQ Startup League Microservice (FastAPI + PostgreSQL + RabbitMQ)
+  league-service:
+    build:
+      context: ./league-service
+      dockerfile: Dockerfile
+    container_name: founderhq-league-service
+    ports:
+      - "8005:8005"
+    environment:
+      LEAGUE_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/league_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-founderhq-super-secret-key-2024}
+      LEAGUE_ENABLED: "true"
+      LEAGUE_SHOW_FUNDING: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   postgres_data:

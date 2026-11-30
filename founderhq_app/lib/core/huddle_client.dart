@@ -10,14 +10,8 @@ String getEffectiveHuddleUrl() {
 
   const apiUrl = String.fromEnvironment('API_URL');
   if (apiUrl.isNotEmpty) {
-    if (apiUrl.contains('10.0.2.2:8000')) {
-      return apiUrl.replaceAll('8000', '5001');
-    }
-    if (apiUrl.contains('localhost:8000')) {
-      return apiUrl.replaceAll('8000', '5001');
-    }
-    if (apiUrl.contains('127.0.0.1:8000')) {
-      return apiUrl.replaceAll('8000', '5001');
+    if (apiUrl.contains(':8000')) {
+      return apiUrl.replaceAll(':8000', ':5001');
     }
   }
 
