@@ -55,9 +55,13 @@ spec:
                 secretKeyRef:
                   name: mongodb-secret
                   key: DATABASE_URL
+            - name: DATABASE_READ_URL
+              value: "postgresql://postgres:postgres@postgres-read:5432/founderhq"
 
             - name: MONGO_URL
               value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/?authSource=admin"
+            - name: MONGO_READ_URL
+              value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb-read:27017/?authSource=admin"
             - name: RABBITMQ_URL
               value: "amqp://guest:guest@rabbitmq:5672/"
             - name: AGENTIC_SERVICE_URL
@@ -68,6 +72,10 @@ spec:
               value: "http://huddle-backend-service:5001"
             - name: FUNDRAISE_WS_URL
               value: "http://fundraise-ws:5002"
+            - name: FUNDRAISING_SERVICE_URL
+              value: "http://fundraising-service:8007"
+            - name: MARKET_SERVICE_URL
+              value: "http://market-service:8008"
           volumeMounts:
             - name: backend-logs
               mountPath: /logs

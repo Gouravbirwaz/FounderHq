@@ -2,7 +2,7 @@ import os
 import bcrypt
 from datetime import datetime, timedelta
 from jose import JWTError, jwt
-from fastapi import HTTPException, Depends, status
+from fastapi import HTTPException, Depends, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.models.user import User
 
@@ -45,7 +45,20 @@ def create_access_token(data: dict) -> str:
 
 from typing import Optional
 
+VENDOR_ALLOWED_API_PREFIXES = (
+    "/api/v1/vendors",
+    "/server/api/v1/vendors",
+    "/api/v1/auth",
+    "/server/api/v1/auth",
+    "/api/v1/notifications",
+    "/server/api/v1/notifications",
+    "/api/v1/vault/documents",
+    "/server/api/v1/vault/documents",
+)
+
+
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ) -> User:
     token = credentials.credentials
@@ -89,6 +102,14 @@ async def get_current_user(
             except Exception as e:
                 print(f"Failed to dynamically create user in MongoDB: {e}")
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found and could not be provisioned")
+
+    if getattr(user, "role", None) == "vendor":
+        req_path = request.url.path or ""
+        if not req_path.startswith(VENDOR_ALLOWED_API_PREFIXES):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Vendor accounts can only access vendor-related endpoints.",
+            )
 
     return user
 

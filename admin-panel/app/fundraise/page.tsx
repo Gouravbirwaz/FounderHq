@@ -267,6 +267,7 @@ export default function FundraiseAdminPage() {
     const [loadingApps, setLoadingApps] = useState(true);
     const [loadingSessions, setLoadingSessions] = useState(true);
     const [loadingArena, setLoadingArena] = useState(true);
+    const [arenaError, setArenaError] = useState<string | null>(null);
 
     const [selectedApp, setSelectedApp] = useState<any>(null);
     const [selectedArenaEntry, setSelectedArenaEntry] = useState<any>(null);
@@ -297,12 +298,20 @@ export default function FundraiseAdminPage() {
             if (sessRes.status === "fulfilled") setSessions(Array.isArray(sessRes.value) ? sessRes.value : []);
             setLoadingSessions(false);
             if (arenaRes.status === "fulfilled") {
+                setArenaError(null);
                 const list = Array.isArray(arenaRes.value) ? arenaRes.value : [];
                 setArenaEntries(list);
                 if (selectedArenaEntry) {
                     const updated = list.find((item: any) => item.id === selectedArenaEntry.id);
                     if (updated) setSelectedArenaEntry(updated);
                 }
+            } else {
+                const reasonMsg =
+                    (arenaRes.reason as any)?.message ||
+                    "Unable to reach Startup League service (/admin/league/entries).";
+                setArenaError(reasonMsg);
+                setArenaEntries([]);
+                toast("error", "Arena Queue Error", reasonMsg);
             }
             setLoadingArena(false);
         } catch (err: any) {
@@ -527,6 +536,20 @@ export default function FundraiseAdminPage() {
                         {loadingArena ? (
                             <div style={{ fontFamily: "monospace", fontSize: 11, color: T.textFaint, padding: "40px 0", textAlign: "center" }}>
                                 Loading Arena submissions…
+                            </div>
+                        ) : arenaError ? (
+                            <div style={{ background: "rgba(248,113,113,0.08)", border: `1px solid rgba(248,113,113,0.35)`, padding: "24px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                                <div>
+                                    <div style={{ fontFamily: "monospace", fontSize: 11, fontWeight: 700, color: T.rose, marginBottom: 4 }}>
+                                        Failed to load Startup League approval queue
+                                    </div>
+                                    <div style={{ fontFamily: "monospace", fontSize: 11, color: T.textSub }}>
+                                        {arenaError}
+                                    </div>
+                                </div>
+                                <NeonButton size="sm" variant="secondary" onClick={fetchData} className="text-xs">
+                                    <RefreshCw size={12} /> Retry
+                                </NeonButton>
                             </div>
                         ) : arenaEntries.length === 0 ? (
                             <div style={{ background: T.surface, border: `1px solid ${T.border}`, padding: "40px 0", textAlign: "center" }}>

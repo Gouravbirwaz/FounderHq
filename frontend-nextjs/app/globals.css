@@ -34,41 +34,46 @@
 }
 
 :root {
-    /* ── Surface layers (Light Mode - Monochrome Pure White) ─── */
-    --surface-0: #ffffff;      /* Pure white canvas */
-    --surface-1: #f4f4f5;      /* Zinc 100 container */
-    --surface-2: #ffffff;      /* Pure white cards/inputs */
-    --surface-3: #e4e4e7;      /* Zinc 200 hover states */
+    /* ── Surface layers (Executive Slate Light — Formal & High-Visibility) ─── */
+    --surface-0: #f8fafc;      /* Slate 50 crisp off-white canvas */
+    --surface-1: #f1f5f9;      /* Slate 100 container */
+    --surface-2: #ffffff;      /* Elevated pure white surface */
+    --surface-3: #e2e8f0;      /* Slate 200 hover states */
 
     /* ── Theme Overrides ─── */
-    --topbar-bg: rgba(255, 255, 255, 0.9);
-    --border-color: rgba(0, 0, 0, 0.08);
+    --topbar-bg: #ffffff;
+    --border-color: #cbd5e1;
 
-    /* ── Accent palette (Monochrome Shades) ──────────────────── */
-    --accent-violet: #000000;  /* Pure Black */
-    --accent-cyan: #71717a;    /* Zinc 500 */
-    --accent-emerald: #52525b; /* Zinc 600 */
-    --accent-amber: #e4e4e7;   /* Zinc 200 */
-    --accent-rose: #3f3f46;    /* Zinc 700 */
+    /* ── Accent palette (Formal Steel Cobalt + Semantic Status) ─────────── */
+    --accent-primary: #1d4ed8;  /* Cobalt 700 — high contrast on slate */
+    --accent-cta: #1d4ed8;      /* Solid CTA background */
+    --accent-contrast: #ffffff; /* Text on solid accent CTA */
+    --accent-violet: #1d4ed8;   /* Compatibility alias mapped to Deep Cobalt */
+    --accent-cyan: #2563eb;     /* Cobalt 600 */
+    --accent-emerald: #059669;  /* Emerald 600 */
+    --accent-amber: #d97706;    /* Amber 600 */
+    --accent-rose: #dc2626;     /* Red 600 */
+    --accent-soft: rgba(29, 78, 216, 0.08);
+    --accent-border: rgba(29, 78, 216, 0.28);
 
     /* ── Theme Gradients ────────────────── */
-    --gradient-gold: linear-gradient(to right, #000000, #3f3f46, #000000);
-    --gradient-gold-accent: linear-gradient(135deg, #18181b, #71717a);
+    --gradient-gold: linear-gradient(135deg, #0f172a, #1d4ed8);
+    --gradient-gold-accent: linear-gradient(135deg, #1d4ed8, #2563eb);
 
     /* ── Text ─────────────────────────────── */
-    --text-primary: #000000;   /* Pure Black */
-    --text-secondary: #27272a; /* Zinc 800 */
-    --text-tertiary: #71717a;  /* Zinc 500 */
+    --text-primary: #0f172a;   /* Slate 900 deep ink */
+    --text-secondary: #475569; /* Slate 600 */
+    --text-tertiary: #64748b;  /* Slate 500 */
 
     /* ── Borders ──────────────────────────── */
-    --border-subtle: rgba(0,0,0,0.05);
-    --border-default: rgba(0,0,0,0.1);
-    --border-hover: rgba(0,0,0,0.25);
+    --border-subtle: #e2e8f0;
+    --border-default: #cbd5e1;
+    --border-hover: #94a3b8;
 
-    /* ── Radius tokens ────────────────────── */
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
+    /* ── Radius tokens (Aligned to Flutter AppTheme) ────── */
+    --radius-sm: 10px;
+    --radius-md: 12px;
+    --radius-lg: 14px;
     --radius-xl: 16px;
     --radius-2xl: 20px;
 
@@ -77,39 +82,44 @@
 }
 
 .dark {
-    /* ── Surface layers (Dark Mode - Monochrome Pure Black) ─── */
-    --surface-0: #000000;      /* Pure black canvas */
-    --surface-1: #09090b;      /* Zinc 950 container */
-    --surface-2: #000000;      /* Pure black cards/inputs */
-    --surface-3: #27272a;      /* Zinc 800 hover */
+    /* ── Surface layers (Obsidian Command Dark — Radial UI / Telemetry) ─── */
+    --surface-0: #09090b;      /* Matte Obsidian canvas */
+    --surface-1: #12141a;      /* Deep Slate card */
+    --surface-2: #16181f;      /* Elevated surface */
+    --surface-3: #1e222d;      /* Hover / active row */
 
     /* ── Theme Overrides ─── */
-    --topbar-bg: rgba(0, 0, 0, 0.9);
-    --border-color: rgba(255, 255, 255, 0.08);
+    --topbar-bg: #09090b;
+    --border-color: #27272a;
 
-    /* ── Accent palette (Muted Dark Monochrome) ──────────────────── */
-    --accent-violet: #ffffff;  /* Pure White */
-    --accent-cyan: #a1a1aa;    /* Zinc 400 */
-    --accent-emerald: #d4d4d8; /* Zinc 300 */
-    --accent-amber: #27272a;   /* Zinc 800 */
-    --accent-rose: #a1a1aa;    /* Zinc 400 */
+    /* ── Accent palette (Formal Steel Cobalt + Semantic Status) ─────────── */
+    --accent-primary: #3b82f6;  /* Steel Cobalt — high visibility on dark */
+    --accent-cta: #2563eb;      /* Solid CTA background (WCAG AA w/ white text) */
+    --accent-contrast: #ffffff; /* Text on solid accent CTA */
+    --accent-violet: #3b82f6;   /* Compatibility alias mapped to Steel Cobalt */
+    --accent-cyan: #60a5fa;     /* Cobalt 400 */
+    --accent-emerald: #10b981;  /* AppTheme.emerald */
+    --accent-amber: #f59e0b;    /* Amber 500 */
+    --accent-rose: #ef4444;     /* AppTheme.roseRed */
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --accent-border: rgba(59, 130, 246, 0.34);
 
     /* ── Theme Gradients ────────────────── */
-    --gradient-gold: linear-gradient(to right, #ffffff, #a1a1aa, #ffffff);
-    --gradient-gold-accent: linear-gradient(135deg, #ffffff, #71717a);
+    --gradient-gold: linear-gradient(135deg, #f4f4f5, #60a5fa);
+    --gradient-gold-accent: linear-gradient(135deg, #3b82f6, #60a5fa);
 
     /* ── Text ─────────────────────────────── */
-    --text-primary: #ffffff;   /* Pure White */
-    --text-secondary: #d4d4d8; /* Zinc 300 */
-    --text-tertiary: #a1a1aa;  /* Zinc 400 */
+    --text-primary: #f4f4f5;   /* Zinc 100 */
+    --text-secondary: #a1a1aa; /* Zinc 400 */
+    --text-tertiary: #71717a;  /* Zinc 500 */
 
     /* ── Borders ──────────────────────────── */
-    --border-subtle: rgba(255,255,255,0.04);
-    --border-default: rgba(255,255,255,0.08);
-    --border-hover: rgba(255,255,255,0.2);
+    --border-subtle: #1f222b;
+    --border-default: #27272a;
+    --border-hover: #3f4454;
 
     /* ── Card Styles ────────────────────── */
-    --card-bg: #0c0c0e;
+    --card-bg: #12141a;
 }
 
 /* ── Monochrome theme overrides ─── */
@@ -208,6 +218,11 @@ body {
         background: var(--border-subtle);
         border-color: var(--border-hover);
         box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+    }
+
+    .custom-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-default) transparent;
     }
 
     .custom-scrollbar::-webkit-scrollbar {
@@ -455,10 +470,9 @@ body {
     }
 }
 
-/* ── Logo glow ─────────────────────────────── */
+/* ── Logo glow (Clean monochrome border, no neon glow) ─── */
 .logo-glow {
-    box-shadow: 0 0 20px rgba(212, 178, 122, 0.25),
-                0 0 40px rgba(223, 193, 154, 0.1);
+    box-shadow: 0 0 0 1px var(--border-default);
 }
 
 /* ── Keyframe animations ───────────────────── */
@@ -501,11 +515,13 @@ body {
     }
 }
 
-/* ── Reset ─────────────────────────────────── */
-* {
-    box-sizing: border-box;
-    padding: 0;
-    margin: 0;
+/* ── Reset (inside @layer base so Tailwind v4 utility classes are never overridden) ─── */
+@layer base {
+    * {
+        box-sizing: border-box;
+        padding: 0;
+        margin: 0;
+    }
 }
 
 html, body {
@@ -535,12 +551,12 @@ input, textarea, select {
 :where(select) {
     min-height: 40px;
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: 12px;
     border: 1px solid var(--border-default);
     background: var(--surface-2);
     color: var(--text-primary);
     font-family: inherit;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 :where(input[type="text"]):focus,
@@ -554,7 +570,7 @@ input, textarea, select {
 :where(select):focus {
     outline: none;
     border-color: var(--accent-violet);
-    box-shadow: 0 0 0 2px rgba(237, 248, 139, 0.1);
+    box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 textarea {
@@ -695,7 +711,7 @@ a {
 
 /* ── Selection ─────────────────────────────── */
 ::selection {
-    background: rgba(212, 178, 122, 0.25);
+    background: var(--accent-soft);
     color: var(--text-primary);
 }
 

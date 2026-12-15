@@ -19,6 +19,7 @@ class RndDossier(Document):
     pre_mortem: List[Dict[str, str]] = Field(default_factory=list)
     recommended_wedge: Dict[str, str] = Field(default_factory=dict)
     financial_tam: Dict[str, str] = Field(default_factory=dict)
+    live_sources: List[Dict[str, Any]] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     class Settings:

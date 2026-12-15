@@ -1,14 +1,11 @@
 """
 Supervisor Agent — Dynamically plans and coordinates research execution.
-Calls Gemini API to analyze the request and decide agent selection + ordering.
+Routes planning through the centralized AI Gateway (Ollama/hybrid) with deterministic fallback.
 """
-import os
 import json
-import httpx
 from typing import Dict, List, Any, Optional
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"]
+from app import ai_gateway_client
 
 AVAILABLE_AGENTS = [
     "research_agent",
@@ -90,65 +87,50 @@ Respond ONLY with valid JSON in this exact format:
   "research_scope": "brief description of research scope"
 }}"""
 
-    if not GEMINI_API_KEY:
-        # Fallback plan if no API key
-        return _fallback_plan(original_request)
-
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            for model in GEMINI_MODELS:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-                resp = await client.post(
-                    f"{url}?key={GEMINI_API_KEY}",
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 1500}
-                    }
-                )
-                if resp.status_code != 200:
-                    print(f"[Supervisor] Gemini ({model}) returned {resp.status_code}: {resp.text[:200]}")
-                    continue
+        res = await ai_gateway_client.generate_json(
+            prompt=prompt,
+            task_name="research_supervisor_plan",
+            temperature=0.3,
+            max_tokens=1500,
+            use_cache=True,
+        )
+        plan = res.get("parsed_json")
+        if isinstance(plan, dict):
+            plan["selected_agents"] = [
+                a for a in plan.get("selected_agents", []) if a in AVAILABLE_AGENTS
+            ]
+            if not plan["selected_agents"]:
+                return _fallback_plan(original_request)
+            if "validation_agent" not in plan["selected_agents"]:
+                plan["selected_agents"].append("validation_agent")
 
-                data = resp.json()
-                text = data["candidates"][0]["content"]["parts"][0]["text"]
-                start = text.find("{")
-                end = text.rfind("}") + 1
-                if start >= 0 and end > start:
-                    plan = json.loads(text[start:end])
-                    plan["selected_agents"] = [
-                        a for a in plan.get("selected_agents", []) if a in AVAILABLE_AGENTS
-                    ]
-                    if not plan["selected_agents"]:
-                        return _fallback_plan(original_request)
-                    if "validation_agent" not in plan["selected_agents"]:
-                        plan["selected_agents"].append("validation_agent")
+            # Ensure every selected agent is scheduled in execution_phases & validation runs before execution_planner
+            raw_phases = plan.get("execution_phases") or []
+            cleaned_phases = []
+            seen = set()
+            for phase in raw_phases:
+                valid = [a for a in phase if a in plan["selected_agents"] and a not in seen and a not in ("validation_agent", "execution_planner_agent")]
+                if valid:
+                    cleaned_phases.append(valid)
+                    seen.update(valid)
 
-                    # Ensure every selected agent is scheduled in execution_phases & validation runs before execution_planner
-                    raw_phases = plan.get("execution_phases") or []
-                    cleaned_phases = []
-                    seen = set()
-                    for phase in raw_phases:
-                        valid = [a for a in phase if a in plan["selected_agents"] and a not in seen and a not in ("validation_agent", "execution_planner_agent")]
-                        if valid:
-                            cleaned_phases.append(valid)
-                            seen.update(valid)
+            remaining_core = [a for a in plan["selected_agents"] if a not in seen and a not in ("strategy_agent", "validation_agent", "execution_planner_agent")]
+            if remaining_core:
+                cleaned_phases.insert(0, remaining_core)
+                seen.update(remaining_core)
+            if "strategy_agent" in plan["selected_agents"] and "strategy_agent" not in seen:
+                cleaned_phases.append(["strategy_agent"])
+                seen.add("strategy_agent")
+            if "validation_agent" in plan["selected_agents"]:
+                cleaned_phases.append(["validation_agent"])
+            if "execution_planner_agent" in plan["selected_agents"]:
+                cleaned_phases.append(["execution_planner_agent"])
 
-                    remaining_core = [a for a in plan["selected_agents"] if a not in seen and a not in ("strategy_agent", "validation_agent", "execution_planner_agent")]
-                    if remaining_core:
-                        cleaned_phases.insert(0, remaining_core)
-                        seen.update(remaining_core)
-                    if "strategy_agent" in plan["selected_agents"] and "strategy_agent" not in seen:
-                        cleaned_phases.append(["strategy_agent"])
-                        seen.add("strategy_agent")
-                    if "validation_agent" in plan["selected_agents"]:
-                        cleaned_phases.append(["validation_agent"])
-                    if "execution_planner_agent" in plan["selected_agents"]:
-                        cleaned_phases.append(["execution_planner_agent"])
-
-                    plan["execution_phases"] = cleaned_phases
-                    return plan
+            plan["execution_phases"] = cleaned_phases
+            return plan
     except Exception as e:
-        print(f"[Supervisor] Gemini planning failed: {e}")
+        print(f"[Supervisor] AI Gateway planning failed: {e}")
 
     return _fallback_plan(original_request)
 

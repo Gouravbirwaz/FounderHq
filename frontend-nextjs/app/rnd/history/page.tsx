@@ -12,9 +12,9 @@ import { toast, ToastProvider } from "@/components/ui/Toast";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-  gold: "#F5C563",
-  goldMuted: "rgba(245, 197, 99, 0.12)",
-  goldBorder: "rgba(245, 197, 99, 0.3)",
+  gold: "var(--accent-violet, #FFFFFF)",
+  goldMuted: "var(--accent-soft, rgba(59,130,246,0.14))",
+  goldBorder: "var(--accent-border, rgba(59,130,246,0.34))",
   up: "#10b981",
   upBg: "rgba(16, 185, 129, 0.08)",
   cyan: "#06b6d4",
@@ -28,7 +28,7 @@ const T = {
   textDim: "var(--text-tertiary, #64748B)",
   border: "var(--border-subtle, rgba(255,255,255,0.07))",
   borderStrong: "var(--border-default, rgba(255,255,255,0.14))",
-  card: "var(--card-bg, #0E1219)",
+  card: "var(--card-bg, #0C0C0E)",
   surface: "var(--surface-1, #121622)",
   mono: "'DM Mono', monospace",
 };
@@ -39,6 +39,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   running:    { label: "Running",    color: T.cyan,      bg: T.cyanBg,                 border: "rgba(6,182,212,0.3)" },
   validating: { label: "Validating", color: T.purple,    bg: T.purpleBg,               border: "rgba(168,85,247,0.3)" },
   completed:  { label: "Completed",  color: T.up,        bg: T.upBg,                   border: "rgba(16,185,129,0.3)" },
+  partial:    { label: "Partial",    color: "#f59e0b",   bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.3)" },
   failed:     { label: "Failed",     color: T.danger,    bg: T.dangerBg,               border: "rgba(239,68,68,0.3)" },
   cancelled:  { label: "Cancelled",  color: T.textDim,   bg: "rgba(100,116,139,0.08)", border: "rgba(100,116,139,0.2)" },
 };
@@ -50,7 +51,7 @@ function StatusBadge({ status }: { status: string }) {
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 5,
       padding: "2px 8px",
-      background: cfg.bg, border: `1px solid ${cfg.border}`,
+      background: cfg.bg, border: `1px solid ${cfg.border}`, borderRadius: 8,
       fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: cfg.color, letterSpacing: "0.06em",
       textTransform: "uppercase"
     }}>
@@ -66,7 +67,7 @@ function StatusBadge({ status }: { status: string }) {
 function ProgressBar({ progress }: { progress: number }) {
   const pct = Math.max(0, Math.min(100, progress));
   return (
-    <div style={{ height: 3, background: "rgba(255,255,255,0.06)", overflow: "hidden", borderRadius: 2 }}>
+    <div style={{ height: 3, background: "var(--border-subtle)", overflow: "hidden", borderRadius: 2 }}>
       <div style={{
         height: "100%", width: `${pct}%`,
         background: pct === 100 ? T.up : T.cyan,
@@ -116,7 +117,7 @@ export default function ResearchHistoryPage() {
   }, []);
 
   const activeJobs = jobs.filter(j => ["pending", "planning", "running", "validating"].includes(j.status));
-  const completedJobs = jobs.filter(j => ["completed", "failed", "cancelled"].includes(j.status));
+  const completedJobs = jobs.filter(j => ["completed", "partial", "failed", "cancelled"].includes(j.status));
 
   return (
     <DashboardLayout>
@@ -152,7 +153,7 @@ export default function ResearchHistoryPage() {
               <button
                 onClick={() => router.push("/rnd")}
                 style={{
-                  padding: "8px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                  padding: "8px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                   color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                   cursor: "pointer", display: "flex", alignItems: "center", gap: 7
                 }}
@@ -163,7 +164,7 @@ export default function ResearchHistoryPage() {
                 onClick={() => loadJobs(true)}
                 disabled={refreshing}
                 style={{
-                  padding: "8px 14px", background: "transparent", border: borderLine,
+                  padding: "8px 14px", background: "transparent", border: borderLine, borderRadius: 12,
                   color: T.textMuted, fontFamily: T.mono, fontSize: 10,
                   cursor: refreshing ? "not-allowed" : "pointer",
                   display: "flex", alignItems: "center", gap: 7
@@ -183,7 +184,7 @@ export default function ResearchHistoryPage() {
           </div>
         ) : jobs.length === 0 ? (
           <div style={{
-            background: T.card, border: borderLine, padding: "80px 24px",
+            background: T.card, border: borderLine, borderRadius: 12, padding: "80px 24px",
             textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14
           }}>
             <FileSearch size={36} style={{ color: T.gold, opacity: 0.5 }} />
@@ -195,7 +196,7 @@ export default function ResearchHistoryPage() {
               onClick={() => router.push("/rnd")}
               style={{
                 marginTop: 8, padding: "10px 20px",
-                background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                 color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                 cursor: "pointer", display: "flex", alignItems: "center", gap: 8
               }}
@@ -251,12 +252,12 @@ export default function ResearchHistoryPage() {
 
 function JobCard({ job, onClick, compact = false }: { job: ResearchJob; onClick: () => void; compact?: boolean }) {
   const T_local = {
-    gold: "#F5C563", goldMuted: "rgba(245, 197, 99, 0.12)", goldBorder: "rgba(245, 197, 99, 0.3)",
+    gold: "var(--accent-violet, #FFFFFF)", goldMuted: "var(--accent-soft, rgba(59,130,246,0.14))", goldBorder: "var(--accent-border, rgba(59,130,246,0.34))",
     up: "#10b981", upBg: "rgba(16, 185, 129, 0.08)", cyan: "#06b6d4", cyanBg: "rgba(6, 182, 212, 0.08)",
     danger: "#ef4444", dangerBg: "rgba(239, 68, 68, 0.08)",
     text: "var(--text-primary, #F8FAFC)", textMuted: "var(--text-secondary, #94A3B8)",
     textDim: "var(--text-tertiary, #64748B)", border: "var(--border-subtle, rgba(255,255,255,0.07))",
-    card: "var(--card-bg, #0E1219)", surface: "var(--surface-1, #121622)", mono: "'DM Mono', monospace",
+    card: "var(--card-bg, #0C0C0E)", surface: "var(--surface-1, #121622)", mono: "'DM Mono', monospace",
   };
   const isActive = ["pending", "planning", "running", "validating"].includes(job.status);
   const borderLine = `1px solid ${T_local.border}`;
@@ -267,7 +268,7 @@ function JobCard({ job, onClick, compact = false }: { job: ResearchJob; onClick:
       onClick={onClick}
       style={{
         background: T_local.card,
-        border: isActive ? "1px solid rgba(6,182,212,0.2)" : borderLine,
+        border: isActive ? "1px solid rgba(6,182,212,0.2)" : borderLine, borderRadius: 12,
         padding: compact ? "12px 16px" : "16px 20px",
         cursor: "pointer",
         display: "flex",

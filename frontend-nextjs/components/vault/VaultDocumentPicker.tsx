@@ -133,8 +133,8 @@ export default function VaultDocumentPicker({
     return (
         <div
             style={{
-                border: `1px solid ${activeId ? "rgba(91, 175, 133, 0.35)" : "var(--border-default, rgba(255,255,255,0.12))"}`,
-                backgroundColor: "var(--surface-1, #10141F)",
+                border: `1px solid ${activeId ? "rgba(16, 185, 129, 0.35)" : "var(--border-default, rgba(255,255,255,0.12))"}`, borderRadius: 12,
+                backgroundColor: "var(--surface-1, #0C0C0E)",
                 padding: 14,
             }}
         >
@@ -146,7 +146,7 @@ export default function VaultDocumentPicker({
                                 fontFamily: "'Outfit', sans-serif",
                                 fontSize: 13,
                                 fontWeight: 600,
-                                color: "var(--text-primary, #F0EDE6)",
+                                color: "var(--text-primary, #FFFFFF)",
                             }}
                         >
                             {label}
@@ -160,9 +160,9 @@ export default function VaultDocumentPicker({
                                     letterSpacing: "0.1em",
                                     textTransform: "uppercase",
                                     padding: "2px 6px",
-                                    backgroundColor: "rgba(245, 197, 99, 0.14)",
-                                    border: "1px solid rgba(245, 197, 99, 0.35)",
-                                    color: "#B8892A",
+                                    backgroundColor: "var(--accent-soft)",
+                                    border: "1px solid var(--accent-border)", borderRadius: 8,
+                                    color: "var(--text-secondary, #A1A1AA)",
                                 }}
                             >
                                 Required
@@ -202,9 +202,9 @@ export default function VaultDocumentPicker({
                             alignItems: "center",
                             gap: 5,
                             padding: "6px 10px",
-                            backgroundColor: "#F5C563",
-                            border: "1px solid #F5C563",
-                            color: "#09090b",
+                            backgroundColor: "var(--accent-violet, #FFFFFF)",
+                            border: "1px solid var(--accent-violet, #FFFFFF)", borderRadius: 12,
+                            color: "var(--accent-contrast, #FFFFFF)",
                             fontFamily: "'DM Mono', monospace",
                             fontSize: 10,
                             fontWeight: 700,
@@ -227,9 +227,9 @@ export default function VaultDocumentPicker({
                             alignItems: "center",
                             gap: 5,
                             padding: "6px 10px",
-                            backgroundColor: "var(--card-bg, #0E1219)",
-                            border: "1px solid var(--border-default, rgba(255,255,255,0.14))",
-                            color: "var(--text-primary, #F0EDE6)",
+                            backgroundColor: "var(--card-bg, #0C0C0E)",
+                            border: "1px solid var(--border-default, rgba(255,255,255,0.14))", borderRadius: 12,
+                            color: "var(--text-primary, #FFFFFF)",
                             fontFamily: "'DM Mono', monospace",
                             fontSize: 10,
                             fontWeight: 600,
@@ -255,14 +255,14 @@ export default function VaultDocumentPicker({
                         justifyContent: "space-between",
                         gap: 8,
                         padding: "7px 10px",
-                        backgroundColor: "rgba(91, 175, 133, 0.1)",
-                        border: "1px solid rgba(91, 175, 133, 0.3)",
+                        backgroundColor: "rgba(16, 185, 129, 0.1)",
+                        border: "1px solid rgba(16, 185, 129, 0.3)", borderRadius: 12,
                         fontSize: 11,
                     }}
                 >
                     <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, color: "#4CAF82" }}>
                         <CheckCircle2 size={13} style={{ flexShrink: 0 }} />
-                        <span style={{ color: "var(--text-primary, #F0EDE6)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ color: "var(--text-primary, #FFFFFF)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {activeName || "Linked Vault File"}
                         </span>
                     </div>
@@ -290,7 +290,7 @@ export default function VaultDocumentPicker({
                         marginTop: 8,
                         padding: "6px 10px",
                         backgroundColor: "rgba(244, 63, 94, 0.1)",
-                        border: "1px solid rgba(244, 63, 94, 0.35)",
+                        border: "1px solid rgba(244, 63, 94, 0.35)", borderRadius: 12,
                         color: "#F43F5E",
                         fontSize: 11,
                     }}
@@ -304,8 +304,8 @@ export default function VaultDocumentPicker({
                     style={{
                         marginTop: 10,
                         padding: 10,
-                        backgroundColor: "var(--card-bg, #0E1219)",
-                        border: "1px solid var(--border-default, rgba(255,255,255,0.12))",
+                        backgroundColor: "var(--card-bg, #0C0C0E)",
+                        border: "1px solid var(--border-default, rgba(255,255,255,0.12))", borderRadius: 12,
                     }}
                 >
                     <div
@@ -315,8 +315,8 @@ export default function VaultDocumentPicker({
                             gap: 8,
                             padding: "6px 10px",
                             marginBottom: 8,
-                            backgroundColor: "var(--surface-1, #10141F)",
-                            border: "1px solid var(--border-default, rgba(255,255,255,0.1))",
+                            backgroundColor: "var(--surface-1, #0C0C0E)",
+                            border: "1px solid var(--border-default, rgba(255,255,255,0.1))", borderRadius: 12,
                         }}
                     >
                         <Search size={13} style={{ color: "var(--text-tertiary, #71717a)" }} />
@@ -331,13 +331,13 @@ export default function VaultDocumentPicker({
                                 border: "none",
                                 outline: "none",
                                 fontSize: 12,
-                                color: "var(--text-primary, #F0EDE6)",
+                                color: "var(--text-primary, #FFFFFF)",
                             }}
                         />
                     </div>
 
                     {loadingVault ? (
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 4px", fontSize: 12, color: "var(--text-secondary, #8A8F9E)" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 4px", fontSize: 12, color: "var(--text-secondary, #A1A1AA)" }}>
                             <Loader2 size={14} className="animate-spin" />
                             Loading Secure Vault directory...
                         </div>
@@ -366,19 +366,19 @@ export default function VaultDocumentPicker({
                                             padding: "7px 10px",
                                             textAlign: "left",
                                             cursor: "pointer",
-                                            backgroundColor: isSelected ? "rgba(245, 197, 99, 0.14)" : "var(--surface-1, #10141F)",
-                                            border: `1px solid ${isSelected ? "#F5C563" : "var(--border-subtle, rgba(255,255,255,0.08))"}`,
+                                            backgroundColor: isSelected ? "var(--accent-soft)" : "var(--surface-1, #0C0C0E)",
+                                            border: `1px solid ${isSelected ? "var(--accent-violet, #FFFFFF)" : "var(--border-subtle, rgba(255,255,255,0.08))"}`, borderRadius: 12,
                                         }}
                                     >
                                         <div style={{ minWidth: 0 }}>
-                                            <div style={{ fontSize: 12, fontWeight: 500, color: "var(--text-primary, #F0EDE6)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                            <div style={{ fontSize: 12, fontWeight: 500, color: "var(--text-primary, #FFFFFF)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                                 {doc.title || doc.filename}
                                             </div>
                                             <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--text-tertiary, #71717a)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                                 {doc.filename}
                                             </div>
                                         </div>
-                                        <div style={{ flexShrink: 0, textAlign: "right", fontFamily: "'DM Mono', monospace", fontSize: 10, textTransform: "uppercase", color: "#B8892A" }}>
+                                        <div style={{ flexShrink: 0, textAlign: "right", fontFamily: "'DM Mono', monospace", fontSize: 10, textTransform: "uppercase", color: "var(--text-secondary, #A1A1AA)" }}>
                                             <div>{doc.category || "doc"}</div>
                                             <div style={{ color: "var(--text-tertiary, #71717a)" }}>{formatSize(doc.file_size)}</div>
                                         </div>

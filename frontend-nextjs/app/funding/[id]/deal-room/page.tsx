@@ -16,22 +16,22 @@ import {
 } from "lucide-react";
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
     down:         "#F43F5E",
     downBg:       "rgba(244,63,94,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -257,7 +257,7 @@ export default function DealRoomPage() {
                 description: `${order.company_name} — Capital Allocation`,
                 order_id: order.order_id,
                 prefill: { name: user?.name || "", email: user?.email || "" },
-                theme: { color: "#B8892A" },
+                theme: { color: "var(--text-secondary, #A1A1AA)" },
                 handler: async (resp: any) => {
                     try {
                         await apiFetch(`/funding/campaigns/${campaignId}/allocation/${alloc.id}/verify-razorpay`, {
@@ -515,7 +515,7 @@ export default function DealRoomPage() {
     if (!campaign || !dealRoom) {
         return (
             <DashboardLayout>
-                <div style={{ maxWidth: 460, margin: "80px auto", textAlign: "center", padding: 28, border: borderLine, background: T.card }}>
+                <div style={{ maxWidth: 460, margin: "80px auto", textAlign: "center", padding: 28, border: borderLine, borderRadius: 14, background: T.card }}>
                     <h2 style={{ fontSize: 18, fontWeight: 700, color: T.text, marginBottom: 10 }}>Deal Room Unavailable</h2>
                     <p style={{ fontSize: 12, color: T.textMuted, marginBottom: 20 }}>
                         No verified fundraising round was found for this ID.
@@ -554,7 +554,7 @@ export default function DealRoomPage() {
                             <span style={{
                                 display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px",
                                 background: wsConnected ? T.upBg : T.warnBg,
-                                border: `1px solid ${wsConnected ? "rgba(91,175,133,0.35)" : "rgba(196,160,58,0.35)"}`,
+                                border: `1px solid ${wsConnected ? "rgba(16, 185, 129,0.35)" : "rgba(196,160,58,0.35)"}`, borderRadius: 8,
                                 fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                 color: wsConnected ? T.up : T.warn, textTransform: "uppercase",
                             }}>
@@ -564,7 +564,7 @@ export default function DealRoomPage() {
                         )}
                         <span style={{
                             display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px",
-                            background: T.card, border: borderLine,
+                            background: T.card, border: borderLine, borderRadius: 8,
                             fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                             color: campaign.status === "completed" ? T.up : campaign.status === "rolled_back" ? T.down : T.gold,
                             textTransform: "uppercase",
@@ -586,7 +586,7 @@ export default function DealRoomPage() {
                             style={{
                                 display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px",
                                 background: campaign.is_watching ? T.goldMuted : T.card,
-                                border: `1px solid ${campaign.is_watching ? T.goldBorder : T.border}`,
+                                border: `1px solid ${campaign.is_watching ? T.goldBorder : T.border}`, borderRadius: 8,
                                 fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                 color: campaign.is_watching ? T.gold : T.textMuted, cursor: "pointer", textTransform: "uppercase",
                             }}
@@ -602,7 +602,7 @@ export default function DealRoomPage() {
 
                 {!hasSignedNda ? (
                     /* ── NDA Gated Wall ──────────────────────────────────────── */
-                    <div style={{ border: `1px solid ${T.warn}40`, background: T.card, padding: 36, display: "flex", flexDirection: "column", gap: 24, maxWidth: 780, margin: "0 auto" }}>
+                    <div style={{ border: `1px solid color-mix(in srgb, ${T.warn} 25%, transparent)`, borderRadius: 14, background: T.card, padding: 36, display: "flex", flexDirection: "column", gap: 24, maxWidth: 780, margin: "0 auto" }}>
                         <div style={{ textAlign: "center" }}>
                             <Lock size={26} style={{ color: T.warn, margin: "0 auto 12px" }} />
                             <h1 style={{ fontSize: 24, fontWeight: 700, color: T.text, margin: "0 0 8px" }}>
@@ -613,7 +613,7 @@ export default function DealRoomPage() {
                             </p>
                         </div>
 
-                        <div style={{ height: 210, overflowY: "auto", border: borderLine, background: T.surface, padding: 18, fontSize: 12, color: T.textMuted, lineHeight: 1.65 }}>
+                        <div style={{ height: 210, overflowY: "auto", border: borderLine, borderRadius: 12, background: T.surface, padding: 18, fontSize: 12, color: T.textMuted, lineHeight: 1.65 }}>
                             <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.text, marginTop: 0 }}>FOUNDERHQ MUTUAL CONFIDENTIALITY & ESCROW PROTOCOL</p>
                             <p>1. <strong>Confidentiality:</strong> All financial schedules, cap tables, statutory filings, customer cohorts, and diligence Q&A inside this Data Room are strictly confidential and may only be used for evaluating an investment in {dealRoom.company_name}.</p>
                             <p>2. <strong>Non-Circumvention:</strong> All formal diligence queries and allocation reservations must be recorded in the Deal Room audit trail.</p>
@@ -631,7 +631,7 @@ export default function DealRoomPage() {
                                 value={ndaName}
                                 onChange={(e) => setNdaName(e.target.value)}
                                 placeholder={user?.name || "Type your full legal name"}
-                                style={{ padding: "10px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}
+                                style={{ padding: "10px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}
                             />
                             <button
                                 onClick={handleSignNda}
@@ -647,7 +647,7 @@ export default function DealRoomPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: 24 }}>
                         <div className="lg:col-span-2" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                             {/* Room Header */}
-                            <div style={{ padding: 24, background: T.card, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
+                            <div style={{ padding: 24, background: T.card, border: borderLine, borderRadius: 14, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
                                 <div>
                                     <div style={{ fontFamily: T.mono, fontSize: 9, color: T.up, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 4 }}>
                                         {(campaign.instrument_type || "safe").toUpperCase()} · {campaign.stage || "Seed"} · {campaign.cin_or_ein || "KYB Verified"}
@@ -671,7 +671,7 @@ export default function DealRoomPage() {
                                 <div style={{
                                     padding: 18,
                                     background: campaign.status === "completed" ? T.upBg : campaign.status === "pending_approval" ? T.warnBg : T.downBg,
-                                    border: `1px solid ${campaign.status === "completed" ? "rgba(91,175,133,0.4)" : campaign.status === "pending_approval" ? "rgba(196,160,58,0.4)" : "rgba(244,63,94,0.4)"}`,
+                                    border: `1px solid ${campaign.status === "completed" ? "rgba(16, 185, 129,0.4)" : campaign.status === "pending_approval" ? "rgba(196,160,58,0.4)" : "rgba(244,63,94,0.4)"}`, borderRadius: 12,
                                 }}>
                                     <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: campaign.status === "completed" ? T.up : campaign.status === "pending_approval" ? T.warn : T.down, marginBottom: 6 }}>
                                         {campaign.status === "pending_approval" && "Pending Admin Console Approval — Countdown Starts Upon Approval"}
@@ -718,7 +718,7 @@ export default function DealRoomPage() {
                             {/* TAB 1: Underwriting & Financials */}
                             {activeTab === "ai" && aiReport && (
                                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                                    <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 20, padding: 22, background: T.card, border: borderLine, alignItems: "center" }}>
+                                    <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 20, padding: 22, background: T.card, border: borderLine, borderRadius: 14, alignItems: "center" }}>
                                         <div style={{ textAlign: "center", borderRight: borderLine, paddingRight: 16 }}>
                                             <div style={{ fontFamily: T.mono, fontSize: 34, fontWeight: 800, color: T.gold }}>{aiReport.quality_score}</div>
                                             <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>
@@ -745,7 +745,7 @@ export default function DealRoomPage() {
                                             { label: "Deal Structure Discipline", score: aiReport.market_potential_score, color: T.gold },
                                             { label: "Disclosure Readiness", score: aiReport.founder_credibility_score, color: T.gold },
                                         ].map((m) => (
-                                            <div key={m.label} style={{ padding: 16, background: T.card, border: borderLine }}>
+                                            <div key={m.label} style={{ padding: 16, background: T.card, border: borderLine, borderRadius: 12 }}>
                                                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 8 }}>
                                                     <span>{m.label}</span>
                                                     <span style={{ fontFamily: T.mono }}>{m.score}/100</span>
@@ -758,13 +758,13 @@ export default function DealRoomPage() {
                                     </div>
 
                                     {/* Real Reported Financials */}
-                                    <div style={{ padding: 20, background: T.card, border: borderLine }}>
+                                    <div style={{ padding: 20, background: T.card, border: borderLine, borderRadius: 14 }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                                             <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                                 Reported Financial Schedule
                                             </span>
                                             {(isOwner || isAdmin) && (
-                                                <button onClick={() => setEditingFinancials(!editingFinancials)} style={{ padding: "5px 10px", background: T.surface, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}>
+                                                <button onClick={() => setEditingFinancials(!editingFinancials)} style={{ padding: "5px 10px", background: T.surface, border: borderLine, borderRadius: 8, color: T.text, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}>
                                                     {editingFinancials ? "Close" : "Update Financials"}
                                                 </button>
                                             )}
@@ -772,11 +772,11 @@ export default function DealRoomPage() {
 
                                         {editingFinancials ? (
                                             <form onSubmit={handleSaveFinancials} className="grid grid-cols-2 md:grid-cols-3" style={{ gap: 10 }}>
-                                                <input type="number" value={finMrr} onChange={(e) => setFinMrr(e.target.value)} placeholder="MRR (₹)" style={{ padding: 8, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                                <input type="number" value={finBurn} onChange={(e) => setFinBurn(e.target.value)} placeholder="Burn / mo (₹)" style={{ padding: 8, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                                <input type="number" value={finRunway} onChange={(e) => setFinRunway(e.target.value)} placeholder="Runway (mo)" style={{ padding: 8, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                                <input type="number" value={finCustomers} onChange={(e) => setFinCustomers(e.target.value)} placeholder="Paying Customers" style={{ padding: 8, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                                <input type="number" value={finGrowth} onChange={(e) => setFinGrowth(e.target.value)} placeholder="MoM Growth (%)" style={{ padding: 8, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                                <input type="number" value={finMrr} onChange={(e) => setFinMrr(e.target.value)} placeholder="MRR (₹)" style={{ padding: 8, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                                <input type="number" value={finBurn} onChange={(e) => setFinBurn(e.target.value)} placeholder="Burn / mo (₹)" style={{ padding: 8, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                                <input type="number" value={finRunway} onChange={(e) => setFinRunway(e.target.value)} placeholder="Runway (mo)" style={{ padding: 8, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                                <input type="number" value={finCustomers} onChange={(e) => setFinCustomers(e.target.value)} placeholder="Paying Customers" style={{ padding: 8, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                                <input type="number" value={finGrowth} onChange={(e) => setFinGrowth(e.target.value)} placeholder="MoM Growth (%)" style={{ padding: 8, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                                 <button type="submit" style={{ padding: 8, background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer" }}>Save Disclosures</button>
                                             </form>
                                         ) : (
@@ -787,7 +787,7 @@ export default function DealRoomPage() {
                                                     { k: "Monthly Burn", v: formatINR(campaign.financials?.burn_rate) },
                                                     { k: "Runway", v: `${campaign.financials?.runway_months || 0} mo` },
                                                 ].map((item) => (
-                                                    <div key={item.k} style={{ padding: 12, background: T.surface, border: borderLine }}>
+                                                    <div key={item.k} style={{ padding: 12, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>{item.k}</div>
                                                         <div style={{ fontFamily: T.mono, fontSize: 14, fontWeight: 700, color: T.text, marginTop: 4 }}>{item.v}</div>
                                                     </div>
@@ -797,7 +797,7 @@ export default function DealRoomPage() {
                                     </div>
 
                                     {aiReport.risk_flags?.length > 0 && (
-                                        <div style={{ padding: 18, background: T.card, border: `1px solid ${T.warn}40` }}>
+                                        <div style={{ padding: 18, background: T.card, border: `1px solid color-mix(in srgb, ${T.warn} 25%, transparent)`, borderRadius: 12 }}>
                                             <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.warn, textTransform: "uppercase", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
                                                 <AlertTriangle size={12} /> Identified Underwriting Risk Flags ({aiReport.investment_risk_score}% Risk Index)
                                             </div>
@@ -817,30 +817,30 @@ export default function DealRoomPage() {
                                             S3 Compliance & Diligence Documents
                                         </span>
                                         {isOwner && (
-                                            <button onClick={() => setShowUploadForm(!showUploadForm)} style={{ padding: "7px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                                            <button onClick={() => setShowUploadForm(!showUploadForm)} style={{ padding: "7px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
                                                 <Plus size={12} /> Upload S3 Document
                                             </button>
                                         )}
                                     </div>
 
                                     {isOwner && showUploadForm && (
-                                        <div style={{ padding: 18, background: T.card, border: `1px solid ${T.goldBorder}`, display: "flex", flexDirection: "column", gap: 12 }}>
+                                        <div style={{ padding: 18, background: T.card, border: `1px solid ${T.goldBorder}`, borderRadius: 12, display: "flex", flexDirection: "column", gap: 12 }}>
                                             <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 12 }}>
-                                                <input value={docName} onChange={(e) => setDocName(e.target.value)} placeholder="Document Title (e.g. FY26 Audited Financials)" style={{ padding: 9, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                                                <select value={docCategory} onChange={(e) => setDocCategory(e.target.value)} style={{ padding: 9, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
+                                                <input value={docName} onChange={(e) => setDocName(e.target.value)} placeholder="Document Title (e.g. FY26 Audited Financials)" style={{ padding: 9, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                                <select value={docCategory} onChange={(e) => setDocCategory(e.target.value)} style={{ padding: 9, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}>
                                                     <option value="diligence">Due Diligence</option>
                                                     <option value="mca">MCA / Incorporation</option>
                                                     <option value="cap_table">Cap Table</option>
                                                     <option value="financials">Financial Model / MIS</option>
                                                 </select>
                                             </div>
-                                            <label style={{ padding: 14, background: T.surface, border: `1px dashed ${docUrl ? T.up : T.borderStrong}`, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: docUrl ? T.up : T.text }}>
+                                            <label style={{ padding: 14, background: T.surface, border: `1px dashed ${docUrl ? T.up : T.borderStrong}`, borderRadius: 12, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: docUrl ? T.up : T.text }}>
                                                 <UploadCloud size={15} />
                                                 <span>{uploadingDoc ? "Uploading to S3..." : docUrl ? "File uploaded to S3 — ready to publish" : "Select PDF / XLSX / CSV / DOCX to upload to S3"}</span>
                                                 <input type="file" accept=".pdf,.xlsx,.xls,.csv,.docx" style={{ display: "none" }} onChange={handleDocFileChange} />
                                             </label>
                                             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                                                <button onClick={() => setShowUploadForm(false)} style={{ padding: "7px 14px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 10, cursor: "pointer" }}>Cancel</button>
+                                                <button onClick={() => setShowUploadForm(false)} style={{ padding: "7px 14px", background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted, fontFamily: T.mono, fontSize: 10, cursor: "pointer" }}>Cancel</button>
                                                 <button onClick={handleShareDocument} disabled={uploadingDoc || !docUrl} style={{ padding: "7px 14px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer", opacity: docUrl ? 1 : 0.5 }}>
                                                     Publish to Vault
                                                 </button>
@@ -849,7 +849,7 @@ export default function DealRoomPage() {
                                     )}
 
                                     {(dealRoom.documents || []).map((doc: any, idx: number) => (
-                                        <div key={idx} style={{ padding: 16, background: T.card, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                                        <div key={idx} style={{ padding: 16, background: T.card, border: borderLine, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                                             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                                                 <FileText size={16} style={{ color: T.gold }} />
                                                 <div>
@@ -859,7 +859,7 @@ export default function DealRoomPage() {
                                             </div>
                                             {doc.url ? (
                                                 <a href={doc.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
-                                                    <button style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                                                    <button style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
                                                         <Download size={11} /> Open File
                                                     </button>
                                                 </a>
@@ -874,7 +874,7 @@ export default function DealRoomPage() {
                             {/* TAB 3: Escrow & Allocations Settlement Ledger */}
                             {activeTab === "ledger" && (
                                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                                    <div style={{ padding: 20, background: T.card, border: borderLine }}>
+                                    <div style={{ padding: 20, background: T.card, border: borderLine, borderRadius: 14 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase", marginBottom: 14 }}>
                                             Investor Allocations & Settlement Ledger
                                         </div>
@@ -887,7 +887,7 @@ export default function DealRoomPage() {
                                                 {allocations.allocations.map((alloc: any) => {
                                                     const isSelf = alloc.investor_id === currentUserId;
                                                     return (
-                                                        <div key={alloc.id} style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", flexDirection: "column", gap: 10 }}>
+                                                        <div key={alloc.id} style={{ padding: 14, background: T.surface, border: borderLine, borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
                                                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                                                                 <div>
                                                                     <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{alloc.investor_name}</span>
@@ -897,7 +897,7 @@ export default function DealRoomPage() {
                                                                 <span style={{
                                                                     padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase",
                                                                     color: alloc.status === "completed" ? T.up : alloc.status === "funds_pending" ? T.warn : T.textMuted,
-                                                                    border: borderLine,
+                                                                    border: borderLine, borderRadius: 8,
                                                                 }}>
                                                                     {alloc.status.replace("_", " ")}
                                                                 </span>
@@ -920,11 +920,11 @@ export default function DealRoomPage() {
                                                                     <button onClick={() => handleFundViaRazorpay(alloc)} style={{ padding: "7px 12px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
                                                                         <CreditCard size={11} /> Pay via Razorpay
                                                                     </button>
-                                                                    <button onClick={() => setWireTargetAlloc(alloc)} style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                                                                    <button onClick={() => setWireTargetAlloc(alloc)} style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
                                                                         <Building size={11} /> Submit Bank Wire / UTR
                                                                     </button>
                                                                     {alloc.status === "soft_commitment" && (
-                                                                        <button onClick={() => handleCancelAllocation(alloc.id)} style={{ padding: "7px 10px", background: "transparent", border: borderLine, color: T.down, fontFamily: T.mono, fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                                                                        <button onClick={() => handleCancelAllocation(alloc.id)} style={{ padding: "7px 10px", background: "transparent", border: borderLine, borderRadius: 12, color: T.down, fontFamily: T.mono, fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
                                                                             <Trash2 size={10} /> Withdraw
                                                                         </button>
                                                                     )}
@@ -933,12 +933,12 @@ export default function DealRoomPage() {
 
                                                             {/* Admin Wire Verification & Unsuccessful Refund Controls */}
                                                             {isAdmin && alloc.status === "funds_pending" && (
-                                                                <button onClick={() => handleVerifySettlement(alloc.id)} style={{ alignSelf: "flex-start", padding: "7px 12px", background: T.upBg, border: "1px solid rgba(91,175,133,0.4)", color: T.up, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
+                                                                <button onClick={() => handleVerifySettlement(alloc.id)} style={{ alignSelf: "flex-start", padding: "7px 12px", background: T.upBg, border: "1px solid rgba(16, 185, 129,0.4)", borderRadius: 12, color: T.up, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
                                                                     Confirm Escrow Receipt & Settle
                                                                 </button>
                                                             )}
                                                             {isAdmin && alloc.status === "refund_pending" && (
-                                                                <button onClick={() => handleMarkRefunded(alloc.id)} style={{ alignSelf: "flex-start", padding: "7px 12px", background: T.downBg, border: "1px solid rgba(244,63,94,0.4)", color: T.down, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
+                                                                <button onClick={() => handleMarkRefunded(alloc.id)} style={{ alignSelf: "flex-start", padding: "7px 12px", background: T.downBg, border: "1px solid rgba(244,63,94,0.4)", borderRadius: 12, color: T.down, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
                                                                     Complete Investor Refund Reversal
                                                                 </button>
                                                             )}
@@ -955,13 +955,13 @@ export default function DealRoomPage() {
                                     </div>
 
                                     {/* Milestone Escrow Tranches */}
-                                    <div style={{ padding: 20, background: T.card, border: borderLine }}>
+                                    <div style={{ padding: 20, background: T.card, border: borderLine, borderRadius: 14 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase", marginBottom: 14 }}>
                                             Milestone-Based Escrow Release Tranches
                                         </div>
                                         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                                             {(campaign.tranches || []).map((t: any, idx: number) => (
-                                                <div key={idx} style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                                                <div key={idx} style={{ padding: 14, background: T.surface, border: borderLine, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                                                     <div>
                                                         <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{t.label} ({t.pct}%)</div>
                                                         <div style={{ fontFamily: T.mono, fontSize: 9, color: t.status === "released" ? T.up : t.status === "pending_review" ? T.warn : T.textDim, textTransform: "uppercase", marginTop: 2 }}>
@@ -971,12 +971,12 @@ export default function DealRoomPage() {
                                                     </div>
                                                     <div style={{ display: "flex", gap: 8 }}>
                                                         {isOwner && t.status === "locked" && (
-                                                            <button onClick={() => setMilestoneIdx(idx)} style={{ padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, cursor: "pointer" }}>
+                                                            <button onClick={() => setMilestoneIdx(idx)} style={{ padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, cursor: "pointer" }}>
                                                                 Request Release
                                                             </button>
                                                         )}
                                                         {isAdmin && t.status === "pending_review" && (
-                                                            <button onClick={() => handleApproveMilestone(idx)} style={{ padding: "6px 12px", background: T.upBg, border: "1px solid rgba(91,175,133,0.4)", color: T.up, fontFamily: T.mono, fontSize: 9, fontWeight: 700, cursor: "pointer" }}>
+                                                            <button onClick={() => handleApproveMilestone(idx)} style={{ padding: "6px 12px", background: T.upBg, border: "1px solid rgba(16, 185, 129,0.4)", borderRadius: 12, color: T.up, fontFamily: T.mono, fontSize: 9, fontWeight: 700, cursor: "pointer" }}>
                                                                 Approve Escrow Disbursement
                                                             </button>
                                                         )}
@@ -992,15 +992,15 @@ export default function DealRoomPage() {
                             {activeTab === "qa" && (
                                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                                     {!isOwner && (
-                                        <div style={{ padding: 16, background: T.card, border: borderLine, display: "flex", flexDirection: "column", gap: 10 }}>
-                                            <textarea value={newQuestion} onChange={(e) => setNewQuestion(e.target.value)} placeholder="Ask the founding team about unit economics, contracts, IP, or runway..." rows={3} style={{ padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                        <div style={{ padding: 16, background: T.card, border: borderLine, borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+                                            <textarea value={newQuestion} onChange={(e) => setNewQuestion(e.target.value)} placeholder="Ask the founding team about unit economics, contracts, IP, or runway..." rows={3} style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                             <button onClick={handleAskQuestion} disabled={askingQuestion} style={{ alignSelf: "flex-end", padding: "8px 16px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
                                                 <Send size={11} /> Post Diligence Inquiry
                                             </button>
                                         </div>
                                     )}
                                     {(dealRoom.questions || []).map((q: any) => (
-                                        <div key={q.q_id} style={{ padding: 18, background: T.card, border: borderLine, display: "flex", flexDirection: "column", gap: 10 }}>
+                                        <div key={q.q_id} style={{ padding: 18, background: T.card, border: borderLine, borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
                                             <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{q.question}</div>
                                             {q.answer ? (
                                                 <div style={{ padding: 12, background: T.surface, borderLeft: `2px solid ${T.up}`, fontSize: 12, color: T.textMuted }}>
@@ -1010,13 +1010,13 @@ export default function DealRoomPage() {
                                             ) : isOwner ? (
                                                 replyingToQId === q.q_id ? (
                                                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                                                        <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={2} style={{ padding: 8, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                                        <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={2} style={{ padding: 8, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                                         <button onClick={() => handleAnswerQuestion(q.q_id)} disabled={submittingReply} style={{ alignSelf: "flex-end", padding: "6px 12px", background: T.up, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
                                                             Submit Answer
                                                         </button>
                                                     </div>
                                                 ) : (
-                                                    <button onClick={() => setReplyingToQId(q.q_id)} style={{ alignSelf: "flex-start", padding: "6px 12px", background: T.upBg, border: "1px solid rgba(91,175,133,0.3)", color: T.up, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}>
+                                                    <button onClick={() => setReplyingToQId(q.q_id)} style={{ alignSelf: "flex-start", padding: "6px 12px", background: T.upBg, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 12, color: T.up, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}>
                                                         Answer Inquiry
                                                     </button>
                                                 )
@@ -1030,7 +1030,7 @@ export default function DealRoomPage() {
 
                             {/* TAB 5: Audit Trail */}
                             {(isOwner || isAdmin) && activeTab === "logs" && (
-                                <div style={{ border: borderLine, background: T.card }}>
+                                <div style={{ border: borderLine, borderRadius: 12, background: T.card }}>
                                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                                         <thead>
                                             <tr style={{ background: T.surface, borderBottom: borderLine, fontFamily: T.mono, fontSize: 9, color: T.textDim, textAlign: "left" }}>
@@ -1055,24 +1055,24 @@ export default function DealRoomPage() {
 
                         {/* Right Sidebar: Reservation & Cap Table Impact */}
                         <div className="lg:col-span-1" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                            <div style={{ padding: 22, background: T.card, border: borderLine, display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div style={{ padding: 22, background: T.card, border: borderLine, borderRadius: 14, display: "flex", flexDirection: "column", gap: 14 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                     Capital Allocation Desk
                                 </div>
 
                                 <div className="grid grid-cols-2" style={{ gap: 10 }}>
-                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>VALUATION / CAP</div>
                                         <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.text }}>{formatINR(campaign.valuation)}</div>
                                     </div>
-                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>SETTLED ESCROW</div>
                                         <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.up }}>{formatINR(campaign.amount_raised)}</div>
                                     </div>
                                 </div>
 
                                 {allocations && (
-                                    <div style={{ padding: 12, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 12, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: T.textMuted, marginBottom: 6 }}>
                                             <span>Reserved Pool</span>
                                             <span style={{ fontFamily: T.mono, color: T.text }}>{formatINR(allocations.total_reserved)} / {formatINR(allocations.total_goal)}</span>
@@ -1084,7 +1084,7 @@ export default function DealRoomPage() {
                                 )}
 
                                 {!isOwner && (
-                                    <div style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", flexDirection: "column", gap: 12 }}>
+                                    <div style={{ padding: 14, background: T.surface, border: borderLine, borderRadius: 12, display: "flex", flexDirection: "column", gap: 12 }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
                                             <span style={{ color: T.textMuted }}>Commitment Amount (₹)</span>
                                             <span style={{ fontFamily: T.mono, color: T.up }}>{indicativeEquity}% indicative</span>
@@ -1095,7 +1095,7 @@ export default function DealRoomPage() {
                                             max={campaign.max_investment}
                                             value={reservationAmount}
                                             onChange={(e) => setReservationAmount(Number(e.target.value) || 0)}
-                                            style={{ padding: 10, background: T.card, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 13 }}
+                                            style={{ padding: 10, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 13 }}
                                         />
                                         <input
                                             type="range"
@@ -1117,7 +1117,7 @@ export default function DealRoomPage() {
                                                         style={{
                                                             padding: "10px 14px",
                                                             background: blocked && !reservingAllocation ? T.card : T.gold,
-                                                            border: `1px solid ${blocked && !reservingAllocation ? T.borderStrong : T.gold}`,
+                                                            border: `1px solid ${blocked && !reservingAllocation ? T.borderStrong : T.gold}`, borderRadius: 12,
                                                             color: blocked && !reservingAllocation ? T.textDim : "#000",
                                                             fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase",
                                                             cursor: blocked ? "not-allowed" : "pointer",
@@ -1160,14 +1160,14 @@ export default function DealRoomPage() {
             {/* Wire Submission Modal */}
             {wireTargetAlloc && (
                 <div style={{ position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-                    <form onSubmit={handleSubmitWire} style={{ width: "100%", maxWidth: 460, background: T.card, border: `1px solid ${T.borderStrong}`, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
+                    <form onSubmit={handleSubmitWire} style={{ width: "100%", maxWidth: 460, background: T.card, border: `1px solid ${T.borderStrong}`, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <h3 style={{ margin: 0, fontSize: 16, color: T.text }}>Submit Bank Wire / NEFT / RTGS Proof</h3>
                             <button type="button" onClick={() => setWireTargetAlloc(null)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer" }}><X size={16} /></button>
                         </div>
                         <div style={{ fontFamily: T.mono, fontSize: 11, color: T.gold }}>Amount: {formatINR(wireTargetAlloc.amount)}</div>
-                        <input value={utrRef} onChange={(e) => setUtrRef(e.target.value)} required placeholder="Bank UTR / Transaction Reference ID" style={{ padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                        <label style={{ padding: 12, background: T.surface, border: `1px dashed ${wireProofUrl ? T.up : T.borderStrong}`, cursor: "pointer", fontSize: 12, color: wireProofUrl ? T.up : T.text }}>
+                        <input value={utrRef} onChange={(e) => setUtrRef(e.target.value)} required placeholder="Bank UTR / Transaction Reference ID" style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                        <label style={{ padding: 12, background: T.surface, border: `1px dashed ${wireProofUrl ? T.up : T.borderStrong}`, borderRadius: 12, cursor: "pointer", fontSize: 12, color: wireProofUrl ? T.up : T.text }}>
                             {uploadingWireProof ? "Uploading Receipt to S3..." : wireProofUrl ? "Bank Receipt Uploaded to S3" : "Upload Bank Transfer Receipt (PDF/JPG/PNG)"}
                             <input
                                 type="file"
@@ -1188,7 +1188,7 @@ export default function DealRoomPage() {
                                 }}
                             />
                         </label>
-                        <input value={wireNotes} onChange={(e) => setWireNotes(e.target.value)} placeholder="Remitter bank / notes (optional)" style={{ padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                        <input value={wireNotes} onChange={(e) => setWireNotes(e.target.value)} placeholder="Remitter bank / notes (optional)" style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                         <button type="submit" disabled={submittingWire || uploadingWireProof || !wireProofUrl} style={{ padding: "10px 16px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}>
                             {submittingWire ? "Submitting..." : "Submit Wire Settlement"}
                         </button>
@@ -1199,13 +1199,13 @@ export default function DealRoomPage() {
             {/* Milestone Release Modal */}
             {milestoneIdx !== null && (
                 <div style={{ position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-                    <form onSubmit={handleRequestMilestoneRelease} style={{ width: "100%", maxWidth: 460, background: T.card, border: `1px solid ${T.borderStrong}`, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
+                    <form onSubmit={handleRequestMilestoneRelease} style={{ width: "100%", maxWidth: 460, background: T.card, border: `1px solid ${T.borderStrong}`, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <h3 style={{ margin: 0, fontSize: 16, color: T.text }}>Request Escrow Milestone Release</h3>
                             <button type="button" onClick={() => setMilestoneIdx(null)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer" }}><X size={16} /></button>
                         </div>
-                        <textarea value={milestoneProofDetails} onChange={(e) => setMilestoneProofDetails(e.target.value)} required rows={3} placeholder="Describe milestone completion & deliverables..." style={{ padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                        <label style={{ padding: 12, background: T.surface, border: `1px dashed ${milestoneProofUrl ? T.up : T.borderStrong}`, cursor: "pointer", fontSize: 12, color: milestoneProofUrl ? T.up : T.text }}>
+                        <textarea value={milestoneProofDetails} onChange={(e) => setMilestoneProofDetails(e.target.value)} required rows={3} placeholder="Describe milestone completion & deliverables..." style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                        <label style={{ padding: 12, background: T.surface, border: `1px dashed ${milestoneProofUrl ? T.up : T.borderStrong}`, borderRadius: 12, cursor: "pointer", fontSize: 12, color: milestoneProofUrl ? T.up : T.text }}>
                             {uploadingMilestoneProof ? "Uploading Proof..." : milestoneProofUrl ? "Proof Uploaded to S3" : "Attach Supporting Evidence (Optional S3)"}
                             <input
                                 type="file"
@@ -1235,7 +1235,7 @@ export default function DealRoomPage() {
             {/* Instrument Term Sheet Preview Modal */}
             {showTermSheet && (
                 <div style={{ position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-                    <div style={{ width: "100%", maxWidth: 640, background: T.card, border: `1px solid ${T.borderStrong}`, padding: 28, display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ width: "100%", maxWidth: 640, background: T.card, border: `1px solid ${T.borderStrong}`, borderRadius: 14, padding: 28, display: "flex", flexDirection: "column", gap: 16 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 12 }}>
                             <h3 style={{ margin: 0, fontSize: 18, color: T.text }}>Term Sheet Summary — {campaign.company_name || campaign.title}</h3>
                             <button onClick={() => setShowTermSheet(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer" }}><X size={18} /></button>
@@ -1251,7 +1251,7 @@ export default function DealRoomPage() {
                                 ["Indicative Equity Pool", `${campaign.equity_offered}%`],
                                 ["Ticket Bounds", `${formatINR(campaign.min_investment)} – ${formatINR(campaign.max_investment)}`],
                             ].map(([k, v]) => (
-                                <div key={k} style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                <div key={k} style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                     <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>{k}</div>
                                     <div style={{ fontWeight: 700, color: T.text, marginTop: 2 }}>{v}</div>
                                 </div>

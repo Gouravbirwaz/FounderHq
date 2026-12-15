@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: market-service-deployment
+  namespace: founderhq-ns
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: founderhq-market-service
+  template:
+    metadata:
+      labels:
+        app: founderhq-market-service
+    spec:
+      containers:
+        - name: market-service-container
+          image: gourav1310/founderhq_market_service:latest
+          ports:
+            - containerPort: 8008
+          env:
+            - name: MONGO_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: MONGO_INITDB_ROOT_USERNAME
+            - name: MONGO_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: MONGO_INITDB_ROOT_PASSWORD
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: DATABASE_URL
+            - name: DATABASE_READ_URL
+              value: "postgresql://postgres:postgres@postgres-read:5432/founderhq"
+            - name: MONGO_URL
+              value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb:27017/?authSource=admin"
+            - name: MONGO_READ_URL
+              value: "mongodb://$(MONGO_USER):$(MONGO_PASS)@mongodb-read:27017/?authSource=admin"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8008
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8008
+            initialDelaySeconds: 20
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: market-service
+  namespace: founderhq-ns
+spec:
+  type: ClusterIP
+  selector:
+    app: founderhq-market-service
+  ports:
+    - port: 8008
+      targetPort: 8008
+      name: http

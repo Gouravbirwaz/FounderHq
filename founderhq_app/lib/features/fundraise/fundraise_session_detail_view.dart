@@ -29,10 +29,10 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.gold,
           content: Text(
             isWatching ? 'Unsubscribed from notifications' : 'Subscribed to go-live notifications!',
-            style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
         ),
       );
@@ -49,14 +49,14 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Pitch Details', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text('Pitch Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         color: Colors.cyanAccent,
         backgroundColor: AppTheme.darkCard,
         child: detailAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+          loading: () => Center(child: CircularProgressIndicator(color: AppTheme.gold)),
           error: (err, stack) => ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -103,7 +103,7 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                             Expanded(
                               child: Text(
                                 session['company_name'] ?? 'Untitled Venture',
-                                style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                                style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
                               ),
                             ),
                             Container(
@@ -144,7 +144,7 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                         const SizedBox(height: 16),
                         Text(
                           description,
-                          style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFFA1A1AA), height: 1.5),
+                          style: GoogleFonts.inter(fontSize: 14, color: AppTheme.textSecondary, height: 1.5),
                         ),
                       ],
                     ),
@@ -170,17 +170,17 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('PLEDGED CAPITAL', style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA))),
+                                Text('PLEDGED CAPITAL', style: GoogleFonts.inter(fontSize: 10, color: AppTheme.textSecondary)),
                                 const SizedBox(height: 4),
-                                Text('₹${totalPledged.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+                                Text('₹${totalPledged.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text('HARD CAP GOAL', style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA))),
+                                Text('HARD CAP GOAL', style: GoogleFonts.inter(fontSize: 10, color: AppTheme.textSecondary)),
                                 const SizedBox(height: 4),
-                                Text('₹${hardCap.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white70)),
+                                Text('₹${hardCap.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textSecondary)),
                               ],
                             ),
                           ],
@@ -199,7 +199,7 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                                 Container(
                                   height: 8,
                                   decoration: BoxDecoration(
-                                    color: Colors.white10,
+                                    color: AppTheme.darkBorder,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -221,7 +221,7 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                                   child: Container(
                                     width: 2,
                                     height: 12,
-                                    color: Colors.white54,
+                                    color: AppTheme.textSecondary,
                                   ),
                                 ),
                                 // Soft cap label
@@ -230,7 +230,7 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                                   top: 14,
                                   child: Text(
                                     'Soft Cap (₹${(softCap / 100000).toStringAsFixed(0)}L)',
-                                    style: const TextStyle(color: Colors.white38, fontSize: 8),
+                                    style: TextStyle(color: AppTheme.textTertiary, fontSize: 8),
                                   ),
                                 ),
                               ],
@@ -276,7 +276,7 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF1E1E22)),
+                        side: BorderSide(color: AppTheme.darkBorder),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       ),
@@ -298,8 +298,8 @@ class _FundraiseSessionDetailViewState extends ConsumerState<FundraiseSessionDet
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 11, fontWeight: FontWeight.bold)),
-          Text(value, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+          Text(label, style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
+          Text(value, style: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
         ],
       ),
     );

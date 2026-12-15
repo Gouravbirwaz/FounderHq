@@ -51,11 +51,11 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
+            colorScheme: ColorScheme.dark(
               primary: AppTheme.techBlue,
-              onPrimary: Colors.black,
+              onPrimary: Colors.white,
               surface: AppTheme.darkCard,
-              onSurface: Colors.white,
+              onSurface: AppTheme.textPrimary,
             ),
           ),
           child: child!,
@@ -76,11 +76,11 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
+            colorScheme: ColorScheme.dark(
               primary: AppTheme.techBlue,
-              onPrimary: Colors.black,
+              onPrimary: Colors.white,
               surface: AppTheme.darkCard,
-              onSurface: Colors.white,
+              onSurface: AppTheme.textPrimary,
             ),
           ),
           child: child!,
@@ -143,14 +143,14 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         title: Text(
           'Schedule Paid Huddle',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
         ),
       ),
       body: GlowingBackground(
@@ -168,7 +168,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                     Text(
                       'SEARCH CALL PARTNER',
                       style: GoogleFonts.inter(
-                        color: const Color(0xFFA1A1AA),
+                        color: AppTheme.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
@@ -178,20 +178,20 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                     TextField(
                       controller: _searchController,
                       onChanged: _searchUsers,
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
                       decoration: InputDecoration(
                         hintText: 'Type peer or mentor name...',
-                        hintStyle: const TextStyle(color: Colors.white24, fontSize: 12),
-                        prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18),
+                        hintStyle: TextStyle(color: AppTheme.textTertiary, fontSize: 12),
+                        prefixIcon: Icon(Icons.search, color: AppTheme.textTertiary, size: 18),
                         filled: true,
-                        fillColor: Colors.white.withOpacity(0.03),
+                        fillColor: AppTheme.darkSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.white.withOpacity(0.05)),
+                          borderSide: BorderSide(color: AppTheme.darkBorder),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.white.withOpacity(0.05)),
+                          borderSide: BorderSide(color: AppTheme.darkBorder),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -226,7 +226,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                             IconButton(
                               constraints: const BoxConstraints(),
                               padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.close, color: Colors.white54, size: 16),
+                              icon: Icon(Icons.close, color: AppTheme.textSecondary, size: 16),
                               onPressed: () {
                                 setState(() {
                                   _selectedUser = null;
@@ -243,9 +243,9 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                         margin: const EdgeInsets.only(top: 8),
                         constraints: const BoxConstraints(maxHeight: 180),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.02),
+                          color: AppTheme.darkSurface,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white.withOpacity(0.05)),
+                          border: Border.all(color: AppTheme.darkBorder),
                         ),
                         child: ListView.builder(
                           shrinkWrap: true,
@@ -254,9 +254,9 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                             final user = _searchResults[index];
                             return ListTile(
                               dense: true,
-                              title: Text(user['name'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                              subtitle: Text(user['role']?.toString().toUpperCase() ?? '', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 9)),
-                              trailing: const Icon(Icons.chevron_right, color: Colors.white24, size: 14),
+                              title: Text(user['name'] ?? '', style: TextStyle(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
+                              subtitle: Text(user['role']?.toString().toUpperCase() ?? '', style: TextStyle(color: AppTheme.textSecondary, fontSize: 9)),
+                              trailing: Icon(Icons.chevron_right, color: AppTheme.textTertiary, size: 14),
                               onTap: () {
                                 setState(() {
                                   _selectedUser = user;
@@ -282,7 +282,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                     Text(
                       'CALL TYPE',
                       style: GoogleFonts.inter(
-                        color: const Color(0xFFA1A1AA),
+                        color: AppTheme.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
@@ -299,12 +299,12 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                               decoration: BoxDecoration(
                                 color: _callType == 'video' 
                                     ? AppTheme.accentPurple.withOpacity(0.15) 
-                                    : Colors.white.withOpacity(0.02),
+                                    : AppTheme.darkSurface,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: _callType == 'video' 
                                       ? AppTheme.accentPurple 
-                                      : Colors.white.withOpacity(0.06),
+                                      : AppTheme.darkSurface,
                                 ),
                               ),
                               child: Row(
@@ -317,7 +317,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: _callType == 'video' ? AppTheme.accentPurple : Colors.white70,
+                                      color: _callType == 'video' ? AppTheme.accentPurple : AppTheme.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -334,12 +334,12 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                               decoration: BoxDecoration(
                                 color: _callType == 'voice' 
                                     ? AppTheme.techBlue.withOpacity(0.15) 
-                                    : Colors.white.withOpacity(0.02),
+                                    : AppTheme.darkSurface,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: _callType == 'voice' 
                                       ? AppTheme.techBlue 
-                                      : Colors.white.withOpacity(0.06),
+                                      : AppTheme.darkSurface,
                                 ),
                               ),
                               child: Row(
@@ -352,7 +352,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: _callType == 'voice' ? AppTheme.techBlue : Colors.white70,
+                                      color: _callType == 'voice' ? AppTheme.techBlue : AppTheme.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -376,7 +376,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                     Text(
                       'PROPOSED DATE & TIME',
                       style: GoogleFonts.inter(
-                        color: const Color(0xFFA1A1AA),
+                        color: AppTheme.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
@@ -390,14 +390,14 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              side: BorderSide(color: Colors.white.withOpacity(0.08)),
+                              side: BorderSide(color: AppTheme.darkBorder),
                             ),
                             icon: const Icon(Icons.calendar_today, size: 14, color: AppTheme.techBlue),
                             label: Text(
                               _selectedDate == null 
                                 ? 'Select Date' 
                                 : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                             onPressed: () => _selectDate(context),
                           ),
@@ -408,14 +408,14 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              side: BorderSide(color: Colors.white.withOpacity(0.08)),
+                              side: BorderSide(color: AppTheme.darkBorder),
                             ),
                             icon: const Icon(Icons.access_time, size: 14, color: AppTheme.techBlue),
                             label: Text(
                               _selectedTime == null 
                                 ? 'Select Time' 
                                 : _selectedTime!.format(context),
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                             onPressed: () => _selectTime(context),
                           ),
@@ -439,7 +439,7 @@ class _ScheduleHuddleViewState extends ConsumerState<ScheduleHuddleView> {
                     ? null
                     : _submitRequest,
                 child: _isLoading 
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                     : Text(
                         'SEND PROPOSAL (₹100/MIN)',
                         style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.8),

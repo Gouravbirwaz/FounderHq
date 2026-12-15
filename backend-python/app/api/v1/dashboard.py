@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.auth import get_current_user
-from app.database import get_sql_db
+from app.database import get_read_sql_db
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 @router.get("/summary")
 async def get_dashboard_summary(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_sql_db),
+    db: Session = Depends(get_read_sql_db),
 ):
     """
     Single endpoint returning entrepreneur-essential dashboard data.

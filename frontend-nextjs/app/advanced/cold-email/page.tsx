@@ -17,28 +17,28 @@ import { motion, AnimatePresence } from "framer-motion";
 
 // ─── Design Tokens (Matches prospects/page.tsx & vault/page.tsx) ────────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
     neutral:      "#6B7280",
     neutralBg:    "rgba(107,114,128,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-default, rgba(255,255,255,0.08))",
     borderStrong: "var(--border-hover, rgba(255,255,255,0.14))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
 const inputStyle: React.CSSProperties = {
     background: "transparent",
-    border: `1px solid ${T.border}`,
+    border: `1px solid ${T.border}`, borderRadius: 12,
     color: T.text,
     padding: "8px 12px",
     fontSize: 11,
@@ -405,10 +405,10 @@ export default function ColdEmailBuilder() {
         const attachmentsMarkup = attachedFiles.length > 0
             ? `<div style="margin-top: 24px; padding: 14px 16px; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 6px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-weight: 700; color: #0f172a; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">📎 Attached Files (${attachedFiles.length})</span>
-                    <span style="color: #059669; font-size: 10px; font-weight: 600; font-family: monospace;">● ATTACHED TO DISPATCH</span>
+                    <span style="font-weight: 700; color: #0f172a; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">Attached Files (${attachedFiles.length})</span>
+                    <span style="color: #059669; font-size: 10px; font-weight: 600; font-family: monospace;">ATTACHED TO DISPATCH</span>
                 </div>
-                ${attachedFiles.map(d => `<div style="font-size: 11px; color: #334155; margin-top: 4px;">• 📄 <strong>${d.name}</strong> — <em>${(d.size / 1024).toFixed(1)} KB</em></div>`).join("")}
+                ${attachedFiles.map(d => `<div style="font-size: 11px; color: #334155; margin-top: 4px;">• <strong>${d.name}</strong> — <em>${(d.size / 1024).toFixed(1)} KB</em></div>`).join("")}
                </div>`
             : "";
 
@@ -669,7 +669,7 @@ export default function ColdEmailBuilder() {
                             </h1>
                             <span style={{
                                 fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em",
-                                textTransform: "uppercase", padding: "3px 8px", border: `1px solid ${T.goldBorder}`,
+                                textTransform: "uppercase", padding: "3px 8px", border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                 background: T.goldMuted, color: T.gold
                             }}>
                                 PIPELINE INTEGRATED
@@ -682,7 +682,7 @@ export default function ColdEmailBuilder() {
                             onClick={() => router.push("/prospects")}
                             style={{
                                 display: "flex", alignItems: "center", gap: 6,
-                                padding: "7px 14px", background: "transparent", border: borderLine,
+                                padding: "7px 14px", background: "transparent", border: borderLine, borderRadius: 12,
                                 color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                             }}
@@ -693,7 +693,7 @@ export default function ColdEmailBuilder() {
                             onClick={() => router.push("/vault")}
                             style={{
                                 display: "flex", alignItems: "center", gap: 6,
-                                padding: "7px 14px", background: "transparent", border: borderLine,
+                                padding: "7px 14px", background: "transparent", border: borderLine, borderRadius: 12,
                                 color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                             }}
@@ -706,7 +706,7 @@ export default function ColdEmailBuilder() {
                 {/* ── Formal Step Indicator Bar ──────────────────────────────────── */}
                 <div style={{
                     display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
-                    border: borderLine, background: T.card
+                    border: borderLine, borderRadius: 12, background: T.card
                 }}>
                     {[
                         { num: 1, label: "Company Profile & Vault Assets", desc: "Identity & Collateral" },
@@ -729,7 +729,7 @@ export default function ColdEmailBuilder() {
                                 }}
                             >
                                 <div style={{
-                                    width: 22, height: 22, border: `1px solid ${active || complete ? T.gold : T.border}`,
+                                    width: 22, height: 22, border: `1px solid ${active || complete ? T.gold : T.border}`, borderRadius: 12,
                                     background: complete ? T.gold : "transparent",
                                     color: complete ? "#000" : active ? T.gold : T.textDim,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 700,
@@ -755,7 +755,7 @@ export default function ColdEmailBuilder() {
                 </div>
 
                 {/* ── Step Content Panes ─────────────────────────────────────────── */}
-                <div style={{ border: borderLine, background: T.card, padding: "24px 28px" }}>
+                <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: "24px 28px" }}>
                     
                     {/* ═══════════════════════════════════════════════════════════════ */}
                     {/* STEP 1: COMPANY PROFILE & VAULT ASSETS                          */}
@@ -820,7 +820,7 @@ export default function ColdEmailBuilder() {
                             </div>
 
                             {/* ── Brand Logo & Vault Assets Integration ── */}
-                            <div style={{ border: borderLine, background: T.surface, padding: 18, display: "flex", flexDirection: "column", gap: 16 }}>
+                            <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 18, display: "flex", flexDirection: "column", gap: 16 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <ShieldCheck size={14} style={{ color: T.gold }} />
@@ -841,7 +841,7 @@ export default function ColdEmailBuilder() {
                                         </label>
                                         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                                             {selectedLogoDoc ? (
-                                                <div style={{ display: "flex", alignItems: "center", gap: 10, border: borderLine, padding: "8px 12px", background: T.card, flex: 1 }}>
+                                                <div style={{ display: "flex", alignItems: "center", gap: 10, border: borderLine, borderRadius: 12, padding: "8px 12px", background: T.card, flex: 1 }}>
                                                     <FileImage size={18} style={{ color: T.gold }} />
                                                     <div style={{ minWidth: 0, flex: 1 }}>
                                                         <div style={{ fontSize: 11, fontWeight: 600, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -853,7 +853,7 @@ export default function ColdEmailBuilder() {
                                                     </div>
                                                     <button
                                                         onClick={() => { setSelectedLogoDoc(null); setCompanyInfo({ ...companyInfo, logo: "" }); }}
-                                                        style={{ background: "transparent", border: "none", color: "#C46A6A", cursor: "pointer" }}
+                                                        style={{ background: "transparent", border: "none", color: "#EF4444", cursor: "pointer" }}
                                                     >
                                                         <X size={12} />
                                                     </button>
@@ -865,7 +865,7 @@ export default function ColdEmailBuilder() {
                                                     style={{
                                                         display: "flex", alignItems: "center", gap: 8,
                                                         padding: "10px 16px", background: "transparent",
-                                                        border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                                        border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                         letterSpacing: "0.1em", textTransform: "uppercase",
                                                         cursor: "pointer", flex: 1, justifyContent: "center"
@@ -888,7 +888,7 @@ export default function ColdEmailBuilder() {
                                                     type="button"
                                                     onClick={() => fileInputRef.current?.click()}
                                                     style={{
-                                                        background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                                        background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                                         color: T.gold, fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                                         textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 4,
                                                         padding: "2px 6px"
@@ -900,7 +900,7 @@ export default function ColdEmailBuilder() {
                                                     type="button"
                                                     onClick={() => setShowVaultPicker("attachment")}
                                                     style={{
-                                                        background: "transparent", border: `1px solid ${T.border}`,
+                                                        background: "transparent", border: `1px solid ${T.border}`, borderRadius: 8,
                                                         color: T.textMuted, fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                                         textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 4,
                                                         padding: "2px 6px"
@@ -915,7 +915,7 @@ export default function ColdEmailBuilder() {
                                             <div
                                                 onClick={() => fileInputRef.current?.click()}
                                                 style={{
-                                                    border: `1px dashed ${T.border}`, padding: "10px 14px",
+                                                    border: `1px dashed ${T.border}`, borderRadius: 12, padding: "10px 14px",
                                                     display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                                                     cursor: "pointer", color: T.textDim, fontFamily: T.mono, fontSize: 9
                                                 }}
@@ -926,7 +926,7 @@ export default function ColdEmailBuilder() {
                                         ) : (
                                             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                                                 {attachedFiles.map(file => (
-                                                    <div key={file.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 10px", border: borderLine, background: T.card }}>
+                                                    <div key={file.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 10px", border: borderLine, borderRadius: 12, background: T.card }}>
                                                         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                                                             <FileText size={12} style={{ color: T.gold, flexShrink: 0 }} />
                                                             <span style={{ fontSize: 10, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -936,7 +936,7 @@ export default function ColdEmailBuilder() {
                                                                 ({(file.size / 1024).toFixed(1)} KB)
                                                             </span>
                                                         </div>
-                                                        <button onClick={() => removeAttachedFile(file.id)} style={{ background: "transparent", border: "none", color: "#C46A6A", cursor: "pointer" }}>
+                                                        <button onClick={() => removeAttachedFile(file.id)} style={{ background: "transparent", border: "none", color: "#EF4444", cursor: "pointer" }}>
                                                             <X size={11} />
                                                         </button>
                                                     </div>
@@ -977,7 +977,7 @@ export default function ColdEmailBuilder() {
                                 </button>
 
                                 {showSmtp && (
-                                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginTop: 12, padding: 14, border: borderLine, background: T.surface }}>
+                                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginTop: 12, padding: 14, border: borderLine, borderRadius: 12, background: T.surface }}>
                                         <div>
                                             <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textDim, marginBottom: 4 }}>SMTP HOST</label>
                                             <input style={inputStyle} value={companyInfo.smtpHost} onChange={e => setCompanyInfo({ ...companyInfo, smtpHost: e.target.value })} placeholder="smtp.mailgun.org" />
@@ -1017,7 +1017,7 @@ export default function ColdEmailBuilder() {
                                     <button
                                         onClick={() => selectTopProspects(10)}
                                         style={{
-                                            padding: "5px 12px", background: "transparent", border: borderLine,
+                                            padding: "5px 12px", background: "transparent", border: borderLine, borderRadius: 8,
                                             color: T.textMuted, fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                             letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer"
                                         }}
@@ -1029,7 +1029,7 @@ export default function ColdEmailBuilder() {
                                     <button
                                         onClick={() => selectTopProspects(prospects.length)}
                                         style={{
-                                            padding: "5px 12px", background: "transparent", border: borderLine,
+                                            padding: "5px 12px", background: "transparent", border: borderLine, borderRadius: 8,
                                             color: T.textMuted, fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                             letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer"
                                         }}
@@ -1041,8 +1041,8 @@ export default function ColdEmailBuilder() {
                                     <button
                                         onClick={clearProspectsSelection}
                                         style={{
-                                            padding: "5px 12px", background: "transparent", border: borderLine,
-                                            color: "#C46A6A", fontFamily: T.mono, fontSize: 8, fontWeight: 600,
+                                            padding: "5px 12px", background: "transparent", border: borderLine, borderRadius: 8,
+                                            color: "#EF4444", fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                             letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer"
                                         }}
                                     >
@@ -1052,7 +1052,7 @@ export default function ColdEmailBuilder() {
                             </div>
 
                             {/* Search Filter Bar */}
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, border: borderLine, background: T.surface, padding: "8px 12px" }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, border: borderLine, borderRadius: 12, background: T.surface, padding: "8px 12px" }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1 }}>
                                     <Search size={13} style={{ color: T.textDim }} />
                                     <input
@@ -1075,11 +1075,11 @@ export default function ColdEmailBuilder() {
                                     Synchronizing prospects from pipeline...
                                 </div>
                             ) : getFilteredProspects().length === 0 ? (
-                                <div style={{ textAlign: "center", padding: "40px 0", border: borderLine, fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
+                                <div style={{ textAlign: "center", padding: "40px 0", border: borderLine, borderRadius: 14, fontFamily: T.mono, fontSize: 9, color: T.textDim }}>
                                     No prospects found. Please navigate to the Prospects page to search and save leads.
                                 </div>
                             ) : (
-                                <div style={{ border: borderLine, background: T.card, maxHeight: 420, overflowY: "auto" }}>
+                                <div style={{ border: borderLine, borderRadius: 12, background: T.card, maxHeight: 420, overflowY: "auto" }}>
                                     <table style={{ width: "100%", borderCollapse: "collapse" }}>
                                         <thead style={{ position: "sticky", top: 0, background: T.surface, zIndex: 2 }}>
                                             <tr>
@@ -1168,11 +1168,11 @@ export default function ColdEmailBuilder() {
                                     disabled={isPreviewGenerating || campaignLeads.length === 0}
                                     style={{
                                         display: "flex", alignItems: "center", gap: 8,
-                                        padding: "8px 20px", background: T.gold, border: `1px solid ${T.gold}`,
+                                        padding: "8px 20px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                         color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                         letterSpacing: "0.1em", textTransform: "uppercase",
                                         cursor: isPreviewGenerating ? "not-allowed" : "pointer",
-                                        boxShadow: "0 0 15px rgba(245, 197, 99, 0.25)"
+                                        boxShadow: "0 0 15px rgba(255, 255, 255, 0.25)"
                                     }}
                                 >
                                     {isPreviewGenerating ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
@@ -1187,13 +1187,13 @@ export default function ColdEmailBuilder() {
                                 <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                                     
                                     {/* 1. Primary Email Generation Prompt (User Prompt Input) */}
-                                    <div style={{ border: `1px solid ${T.goldBorder}`, background: T.surface, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                                    <div style={{ border: `1px solid ${T.goldBorder}`, borderRadius: 12, background: T.surface, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                             <label style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase", display: "flex", alignItems: "center", gap: 6, letterSpacing: "0.08em" }}>
                                                 <Sparkles size={12} style={{ color: T.gold }} />
                                                 1. Email Generation Prompt (AI Directive)
                                             </label>
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, padding: "2px 6px", border: `1px solid ${T.up}` }}>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, padding: "2px 6px", border: `1px solid ${T.up}`, borderRadius: 8 }}>
                                                 PRIMARY DIRECTIVE
                                             </span>
                                         </div>
@@ -1201,10 +1201,10 @@ export default function ColdEmailBuilder() {
                                         {/* Quick prompt presets */}
                                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                             {[
-                                                { label: "🚀 Product Demo Pitch", prompt: "Write a high-converting cold email pitching our B2B platform. Mention how we eliminated manual bottlenecks by 65% and invite them to a 10-minute demo this Thursday." },
-                                                { label: "💰 Investor Allocation", prompt: "Draft an investor intro email highlighting our MoM traction and strategic allocation round. Invite them to review our attached pitch deck and book a 10-min briefing." },
-                                                { label: "🤝 Strategic Partnership", prompt: "Write an outreach email exploring strategic synergy and enterprise distribution partnerships. Ask for 15 minutes to discuss mutual customer leverage." },
-                                                { label: "🎯 Case Study / Workflow Audit", prompt: "Offer a complimentary 10-minute workflow audit. Reference how industry peers saved 20+ hours per week per operator with our infrastructure." }
+                                                { label: "Product Demo Pitch", prompt: "Write a high-converting cold email pitching our B2B platform. Mention how we eliminated manual bottlenecks by 65% and invite them to a 10-minute demo this Thursday." },
+                                                { label: "Investor Allocation", prompt: "Draft an investor intro email highlighting our MoM traction and strategic allocation round. Invite them to review our attached pitch deck and book a 10-min briefing." },
+                                                { label: "Strategic Partnership", prompt: "Write an outreach email exploring strategic synergy and enterprise distribution partnerships. Ask for 15 minutes to discuss mutual customer leverage." },
+                                                { label: "Workflow Audit", prompt: "Offer a complimentary 10-minute workflow audit. Reference how industry peers saved 20+ hours per week per operator with our infrastructure." }
                                             ].map(preset => (
                                                 <button
                                                     key={preset.label}
@@ -1240,7 +1240,7 @@ export default function ColdEmailBuilder() {
                                                 disabled={isPreviewGenerating || campaignLeads.length === 0}
                                                 style={{
                                                     display: "flex", alignItems: "center", gap: 6,
-                                                    padding: "6px 14px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                    padding: "6px 14px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                     color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                     letterSpacing: "0.08em", textTransform: "uppercase",
                                                     cursor: isPreviewGenerating ? "not-allowed" : "pointer"
@@ -1273,7 +1273,7 @@ export default function ColdEmailBuilder() {
                                                         style={{
                                                             padding: "6px 8px", textAlign: "left",
                                                             background: campaignType === t ? T.goldMuted : "transparent",
-                                                            border: `1px solid ${campaignType === t ? T.gold : T.border}`,
+                                                            border: `1px solid ${campaignType === t ? T.gold : T.border}`, borderRadius: 12,
                                                             color: campaignType === t ? T.gold : T.textMuted,
                                                             fontFamily: T.mono, fontSize: 8, fontWeight: campaignType === t ? 600 : 500,
                                                             cursor: "pointer", transition: "all 0.15s"
@@ -1298,7 +1298,7 @@ export default function ColdEmailBuilder() {
                                                         style={{
                                                             padding: "6px 8px", textAlign: "left",
                                                             background: tone === t ? T.goldMuted : "transparent",
-                                                            border: `1px solid ${tone === t ? T.gold : T.border}`,
+                                                            border: `1px solid ${tone === t ? T.gold : T.border}`, borderRadius: 12,
                                                             color: tone === t ? T.gold : T.textMuted,
                                                             fontFamily: T.mono, fontSize: 8, fontWeight: tone === t ? 600 : 500,
                                                             cursor: "pointer", transition: "all 0.15s"
@@ -1312,7 +1312,7 @@ export default function ColdEmailBuilder() {
                                     </div>
 
                                     {/* 3. Multiple File Attachments (Local Files + Vault Docs) */}
-                                    <div style={{ border: borderLine, background: T.surface, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
                                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                             <label style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.text, textTransform: "uppercase", display: "flex", alignItems: "center", gap: 6 }}>
                                                 <Paperclip size={11} style={{ color: T.gold }} />
@@ -1331,7 +1331,7 @@ export default function ColdEmailBuilder() {
                                                 style={{
                                                     display: "flex", alignItems: "center", gap: 6,
                                                     padding: "7px 12px", background: "transparent",
-                                                    border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                                    border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                                     fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                                     letterSpacing: "0.08em", textTransform: "uppercase",
                                                     cursor: "pointer"
@@ -1345,7 +1345,7 @@ export default function ColdEmailBuilder() {
                                                 style={{
                                                     display: "flex", alignItems: "center", gap: 6,
                                                     padding: "7px 12px", background: "transparent",
-                                                    border: `1px solid ${T.border}`, color: T.textMuted,
+                                                    border: `1px solid ${T.border}`, borderRadius: 12, color: T.textMuted,
                                                     fontFamily: T.mono, fontSize: 8, fontWeight: 500,
                                                     textTransform: "uppercase", cursor: "pointer"
                                                 }}
@@ -1359,7 +1359,7 @@ export default function ColdEmailBuilder() {
                                             <div
                                                 onClick={() => fileInputRef.current?.click()}
                                                 style={{
-                                                    border: `1px dashed ${T.border}`, padding: "10px 12px",
+                                                    border: `1px dashed ${T.border}`, borderRadius: 12, padding: "10px 12px",
                                                     textAlign: "center", color: T.textDim, fontFamily: T.mono, fontSize: 8,
                                                     cursor: "pointer"
                                                 }}
@@ -1373,7 +1373,7 @@ export default function ColdEmailBuilder() {
                                                         key={file.id}
                                                         style={{
                                                             display: "flex", alignItems: "center", justifyContent: "space-between",
-                                                            padding: "6px 10px", border: borderLine, background: T.card
+                                                            padding: "6px 10px", border: borderLine, borderRadius: 12, background: T.card
                                                         }}
                                                     >
                                                         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
@@ -1388,7 +1388,7 @@ export default function ColdEmailBuilder() {
                                                                 fontSize: 7, fontFamily: T.mono, padding: "1px 4px",
                                                                 background: file.source === "vault" ? T.upBg : T.goldMuted,
                                                                 color: file.source === "vault" ? T.up : T.gold,
-                                                                border: `1px solid ${file.source === "vault" ? T.up : T.goldBorder}`
+                                                                border: `1px solid ${file.source === "vault" ? T.up : T.goldBorder}`, borderRadius: 8
                                                             }}>
                                                                 {file.source === "vault" ? "VAULT" : "LOCAL"}
                                                             </span>
@@ -1396,7 +1396,7 @@ export default function ColdEmailBuilder() {
                                                         <button
                                                             type="button"
                                                             onClick={() => removeAttachedFile(file.id)}
-                                                            style={{ background: "transparent", border: "none", color: "#C46A6A", cursor: "pointer" }}
+                                                            style={{ background: "transparent", border: "none", color: "#EF4444", cursor: "pointer" }}
                                                         >
                                                             <X size={11} />
                                                         </button>
@@ -1407,7 +1407,7 @@ export default function ColdEmailBuilder() {
                                     </div>
 
                                     {/* 4. CTA Button & Official Logo Asset (Clean, No Color Selection) */}
-                                    <div style={{ border: borderLine, background: T.surface, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
                                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                             <label style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, color: T.text, textTransform: "uppercase", display: "flex", alignItems: "center", gap: 6 }}>
                                                 <ExternalLink size={11} style={{ color: T.gold }} />
@@ -1456,7 +1456,7 @@ export default function ColdEmailBuilder() {
                                                 COMPANY LOGO EMBED (OPTIONAL)
                                             </span>
                                             {selectedLogoDoc || companyInfo.logo ? (
-                                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", border: borderLine, padding: "6px 10px", background: T.card }}>
+                                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", border: borderLine, borderRadius: 12, padding: "6px 10px", background: T.card }}>
                                                     <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                                                         <FileImage size={13} style={{ color: T.gold, flexShrink: 0 }} />
                                                         <span style={{ fontSize: 9, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -1477,7 +1477,7 @@ export default function ColdEmailBuilder() {
                                                     onClick={() => setShowVaultPicker("logo")}
                                                     style={{
                                                         width: "100%", padding: "7px 10px", background: "transparent",
-                                                        border: `1px dashed ${T.border}`, color: T.textMuted,
+                                                        border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textMuted,
                                                         fontFamily: T.mono, fontSize: 8, cursor: "pointer", textAlign: "center"
                                                     }}
                                                 >
@@ -1512,7 +1512,7 @@ export default function ColdEmailBuilder() {
                                     </div>
 
                                     {/* Preview Box Container */}
-                                    <div style={{ border: borderLine, background: T.surface, display: "flex", flexDirection: "column", flex: 1 }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, background: T.surface, display: "flex", flexDirection: "column", flex: 1 }}>
                                         
                                         {/* Preview Top Header with Lead Switcher and Mode Tabs */}
                                         <div style={{
@@ -1533,7 +1533,7 @@ export default function ColdEmailBuilder() {
 
                                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 {campaignLeads.length > 1 && (
-                                                    <div style={{ display: "flex", alignItems: "center", gap: 4, background: T.card, border: borderLine, padding: "2px 6px" }}>
+                                                    <div style={{ display: "flex", alignItems: "center", gap: 4, background: T.card, border: borderLine, borderRadius: 8, padding: "2px 6px" }}>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleSwitchLead(Math.max(0, previewLeadIndex - 1))}
@@ -1556,7 +1556,7 @@ export default function ColdEmailBuilder() {
                                                     </div>
                                                 )}
 
-                                                <div style={{ display: "flex", border: borderLine }}>
+                                                <div style={{ display: "flex", border: borderLine, borderRadius: 12 }}>
                                                     <button
                                                         type="button"
                                                         onClick={() => setPreviewTab("visual")}
@@ -1601,12 +1601,12 @@ export default function ColdEmailBuilder() {
                                                     onClick={() => generateAiTemplate(previewLeadIndex)}
                                                     disabled={isPreviewGenerating}
                                                     style={{
-                                                        marginTop: 6, padding: "8px 18px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                        marginTop: 6, padding: "8px 18px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                         color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         letterSpacing: "0.1em", textTransform: "uppercase", cursor: isPreviewGenerating ? "not-allowed" : "pointer"
                                                     }}
                                                 >
-                                                    {isPreviewGenerating ? "Synthesizing with AI..." : "⚡ Generate with AI Now"}
+                                                    {isPreviewGenerating ? "Generating..." : "Generate with AI"}
                                                 </button>
                                             </div>
                                         ) : previewTab === "visual" ? (
@@ -1653,25 +1653,25 @@ export default function ColdEmailBuilder() {
 
                             {/* Campaign Summary Grid */}
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, maxWidth: 840, margin: "0 auto", width: "100%", textAlign: "left" }}>
-                                <div style={{ border: borderLine, background: T.surface, padding: 12 }}>
+                                <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 12 }}>
                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>TARGET PROSPECTS</div>
                                     <div style={{ fontFamily: T.mono, fontSize: 18, fontWeight: 700, color: T.gold, marginTop: 4 }}>
                                         {campaignLeads.length}
                                     </div>
                                 </div>
-                                <div style={{ border: borderLine, background: T.surface, padding: 12 }}>
+                                <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 12 }}>
                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>ATTACHED FILES</div>
                                     <div style={{ fontFamily: T.mono, fontSize: 18, fontWeight: 700, color: T.up, marginTop: 4 }}>
                                         {attachedFiles.length} Files
                                     </div>
                                 </div>
-                                <div style={{ border: borderLine, background: T.surface, padding: 12 }}>
+                                <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 12 }}>
                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>CAMPAIGN OBJECTIVE</div>
                                     <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: T.text, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                         {campaignType.toUpperCase()}
                                     </div>
                                 </div>
-                                <div style={{ border: borderLine, background: T.surface, padding: 12 }}>
+                                <div style={{ border: borderLine, borderRadius: 12, background: T.surface, padding: 12 }}>
                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>GATEWAY SENDER</div>
                                     <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 500, color: T.text, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                         {companyInfo.senderEmail || user?.email || "FounderHQ Outbound"}
@@ -1680,7 +1680,7 @@ export default function ColdEmailBuilder() {
                             </div>
 
                             {/* ── Pre-Send Live Email Inspection Preview ── */}
-                            <div style={{ maxWidth: 840, width: "100%", margin: "0 auto", textAlign: "left", border: borderLine, background: T.surface }}>
+                            <div style={{ maxWidth: 840, width: "100%", margin: "0 auto", textAlign: "left", border: borderLine, borderRadius: 12, background: T.surface }}>
                                 <div style={{ padding: "10px 16px", borderBottom: borderLine, display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(0,0,0,0.3)" }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <span style={{ width: 6, height: 6, borderRadius: "50%", background: isAiGenerated ? T.up : T.warn, display: "inline-block" }} />
@@ -1692,7 +1692,7 @@ export default function ColdEmailBuilder() {
                                         type="button"
                                         onClick={() => setStep(3)}
                                         style={{
-                                            background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                            background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                             color: T.gold, fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                             letterSpacing: "0.08em", textTransform: "uppercase",
                                             padding: "3px 8px", cursor: "pointer", display: "flex", alignItems: "center", gap: 4
@@ -1724,7 +1724,7 @@ export default function ColdEmailBuilder() {
                                                     onClick={() => handleSwitchLead(Math.max(0, previewLeadIndex - 1))}
                                                     disabled={previewLeadIndex === 0}
                                                     style={{
-                                                        padding: "2px 6px", background: "transparent", border: borderLine,
+                                                        padding: "2px 6px", background: "transparent", border: borderLine, borderRadius: 8,
                                                         color: previewLeadIndex === 0 ? T.textDim : T.text, cursor: previewLeadIndex === 0 ? "not-allowed" : "pointer"
                                                     }}
                                                 >
@@ -1738,7 +1738,7 @@ export default function ColdEmailBuilder() {
                                                     onClick={() => handleSwitchLead(Math.min(campaignLeads.length - 1, previewLeadIndex + 1))}
                                                     disabled={previewLeadIndex >= campaignLeads.length - 1}
                                                     style={{
-                                                        padding: "2px 6px", background: "transparent", border: borderLine,
+                                                        padding: "2px 6px", background: "transparent", border: borderLine, borderRadius: 8,
                                                         color: previewLeadIndex >= campaignLeads.length - 1 ? T.textDim : T.text, cursor: previewLeadIndex >= campaignLeads.length - 1 ? "not-allowed" : "pointer"
                                                     }}
                                                 >
@@ -1764,7 +1764,7 @@ export default function ColdEmailBuilder() {
                                                 type="button"
                                                 onClick={() => setStep(3)}
                                                 style={{
-                                                    padding: "6px 14px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                    padding: "6px 14px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                     color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                     textTransform: "uppercase", cursor: "pointer"
                                                 }}
@@ -1785,7 +1785,7 @@ export default function ColdEmailBuilder() {
                                         style={{
                                             width: "100%", padding: "14px 24px",
                                             background: !isAiGenerated ? T.neutralBg : T.gold,
-                                            border: `1px solid ${!isAiGenerated ? T.border : T.gold}`,
+                                            border: `1px solid ${!isAiGenerated ? T.border : T.gold}`, borderRadius: 12,
                                             color: !isAiGenerated ? T.textDim : "#000",
                                             fontFamily: T.mono, fontSize: 11, fontWeight: 700,
                                             letterSpacing: "0.14em", textTransform: "uppercase",
@@ -1795,7 +1795,7 @@ export default function ColdEmailBuilder() {
                                         {!isAiGenerated ? "Generate Template in Step 3 First" : "Execute Outbound Campaign"}
                                     </button>
                                 ) : (
-                                    <div style={{ border: borderLine, background: T.surface, padding: 20, textAlign: "left", display: "flex", flexDirection: "column", gap: 12 }}>
+                                    <div style={{ border: borderLine, borderRadius: 14, background: T.surface, padding: 20, textAlign: "left", display: "flex", flexDirection: "column", gap: 12 }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                             <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, color: campaignStatus.status === "completed" ? T.up : T.gold }}>
                                                 {campaignStatus.status === "completed" ? "CAMPAIGN DISPATCH CONCLUDED" : "DISPATCHING OUTBOUND EMAILS..."}
@@ -1804,7 +1804,7 @@ export default function ColdEmailBuilder() {
                                                 {campaignStatus.sent} / {campaignStatus.total} SENT
                                             </span>
                                         </div>
-                                        <div style={{ width: "100%", height: 4, background: T.surface, position: "relative", border: borderLine }}>
+                                        <div style={{ width: "100%", height: 4, background: T.surface, position: "relative", border: borderLine, borderRadius: 12 }}>
                                             <div style={{
                                                 position: "absolute", inset: 0,
                                                 width: `${(campaignStatus.sent / campaignStatus.total) * 100}%`,
@@ -1831,7 +1831,7 @@ export default function ColdEmailBuilder() {
                         disabled={step === 1 || isLaunching}
                         style={{
                             display: "flex", alignItems: "center", gap: 6,
-                            padding: "8px 18px", background: "transparent", border: borderLine,
+                            padding: "8px 18px", background: "transparent", border: borderLine, borderRadius: 12,
                             color: step === 1 ? T.textDim : T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                             letterSpacing: "0.1em", textTransform: "uppercase",
                             cursor: step === 1 ? "not-allowed" : "pointer"
@@ -1845,7 +1845,7 @@ export default function ColdEmailBuilder() {
                             onClick={handleNext}
                             style={{
                                 display: "flex", alignItems: "center", gap: 6,
-                                padding: "8px 22px", background: T.gold, border: `1px solid ${T.gold}`,
+                                padding: "8px 22px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                 color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                 letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                             }}
@@ -1869,7 +1869,7 @@ export default function ColdEmailBuilder() {
                                     initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
                                     style={{
                                         pointerEvents: "auto", width: "100%", maxWidth: 640, maxHeight: "85vh",
-                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`,
+                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         boxShadow: "0 20px 50px rgba(0,0,0,0.8)", display: "flex", flexDirection: "column"
                                     }}
                                 >
@@ -1902,11 +1902,11 @@ export default function ColdEmailBuilder() {
                                                     key={item.id}
                                                     onClick={() => handleSelectVaultItem(item)}
                                                     style={{
-                                                        padding: "10px 14px", border: borderLine, background: T.surface,
+                                                        padding: "10px 14px", border: borderLine, borderRadius: 12, background: T.surface,
                                                         display: "flex", alignItems: "center", justifyContent: "space-between",
                                                         cursor: "pointer", transition: "all 0.15s"
                                                     }}
-                                                    className="hover:border-[#F5C563]"
+                                                    className="hover:border-[var(--accent-violet, #FFFFFF)]"
                                                 >
                                                     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                                                         <FileText size={16} style={{ color: T.gold, flexShrink: 0 }} />
@@ -1938,9 +1938,9 @@ export default function ColdEmailBuilder() {
                         position: "fixed", bottom: 24, right: 24, zIndex: 120,
                         display: "flex", alignItems: "center", gap: 8, padding: "10px 16px",
                         background: "var(--card-bg)",
-                        border: statusBanner.type === "error" ? "1px solid #C46A6A" : statusBanner.type === "info" ? `1px solid ${T.goldBorder}` : `1px solid ${T.up}60`,
+                        border: statusBanner.type === "error" ? "1px solid #EF4444" : statusBanner.type === "info" ? `1px solid ${T.goldBorder}` : `1px solid color-mix(in srgb, ${T.up} 38%, transparent)`, borderRadius: 12,
                         fontFamily: T.mono, fontSize: 10,
-                        color: statusBanner.type === "error" ? "#C46A6A" : statusBanner.type === "info" ? T.gold : T.up
+                        color: statusBanner.type === "error" ? "#EF4444" : statusBanner.type === "info" ? T.gold : T.up
                     }}>
                         {statusBanner.type === "error" ? <X size={12} /> : <CheckCircle2 size={12} />}
                         <span>{statusBanner.text}</span>

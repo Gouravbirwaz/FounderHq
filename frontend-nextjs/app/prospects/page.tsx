@@ -14,6 +14,7 @@ import { ToastProvider, toast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { APP_THEME } from "@/lib/theme";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface DecisionMaker { name: string; role: string; email: string; }
@@ -31,25 +32,25 @@ interface QueryExtracted {
     funding: string[]; needs: string[];
 }
 
-// ─── Design Tokens (matches MarketPage) ──────────────────────────────────────
+// ─── Design Tokens (Matched with founderhq_app AppTheme) ──────────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
-    warnBg:     "rgba(196,160,58,0.08)",
-    neutral:    "#6B7280",
-    neutralBg:  "rgba(107,114,128,0.08)",
-    text:       "var(--text-primary)",
-    textMuted:  "var(--text-secondary)",
-    textDim:    "var(--text-tertiary)",
-    border:     "var(--border-default)",
-    borderStrong: "var(--border-hover)",
-    surface:    "var(--surface-1)",
-    card:       "var(--card-bg)",
-    mono:       "'DM Mono', monospace",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    neutral:      APP_THEME.neutral,
+    neutralBg:    APP_THEME.neutralBg,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
 };
 
 const ITEMS_PER_PAGE = 10;
@@ -80,7 +81,7 @@ function EntityBadge({ type, name }: { type: "people" | "organization"; name: st
         <div style={{
             width: 34, height: 34, flexShrink: 0,
             display: "flex", alignItems: "center", justifyContent: "center",
-            border: `1px solid ${color}30`, background: `${color}0D`,
+            border: `1px solid color-mix(in srgb, ${color} 19%, transparent)`, borderRadius: 12, background: `color-mix(in srgb, ${color} 5%, transparent)`,
             fontFamily: T.mono, fontSize: 10, fontWeight: 500,
             color, letterSpacing: "0.06em",
         }}>
@@ -115,7 +116,7 @@ function FilterSelect({ label, value, onChange, options }: {
                 <select value={value} onChange={e => onChange(e.target.value)}
                     style={{
                         width: "100%", appearance: "none", WebkitAppearance: "none",
-                        background: "transparent", border: `1px solid ${T.border}`,
+                        background: "transparent", border: `1px solid ${T.border}`, borderRadius: 12,
                         color: value === "all" ? T.textDim : T.text,
                         fontFamily: T.mono, fontSize: 10, fontWeight: 500,
                         padding: "7px 28px 7px 10px", outline: "none", cursor: "pointer",
@@ -150,7 +151,7 @@ function FilterTag({ label, color }: { label: string; color: string }) {
         <span style={{
             display: "inline-flex", alignItems: "center", gap: 5,
             padding: "3px 10px",
-            border: `1px solid ${color}28`, color,
+            border: `1px solid color-mix(in srgb, ${color} 16%, transparent)`, borderRadius: 8, color,
             fontFamily: T.mono, fontSize: 9, fontWeight: 500, letterSpacing: "0.06em",
         }}>
             {label}
@@ -551,7 +552,7 @@ export default function ProspectsPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 7,
                                 padding: "7px 16px", background: "transparent",
-                                border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: sortedResults.length ? "pointer" : "not-allowed",
@@ -573,7 +574,7 @@ export default function ProspectsPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 7,
                                 padding: "7px 16px", background: "transparent",
-                                border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: "pointer", transition: "all 0.15s",
@@ -593,7 +594,7 @@ export default function ProspectsPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 7,
                                 padding: "7px 16px", background: T.gold,
-                                border: `1px solid ${T.gold}`, color: "#000",
+                                border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000",
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: "pointer", transition: "all 0.15s",
@@ -608,7 +609,7 @@ export default function ProspectsPage() {
                 </div>
 
                 {/* ── Top Filters Bar: Apollo.io & Custom Filters (Horizontal Above Table) ── */}
-                <div style={{ border: borderLine, background: T.card, padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+                <div style={{ border: borderLine, borderRadius: 12, background: T.card, padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 10 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <Filter size={14} style={{ color: T.gold }} />
@@ -621,7 +622,7 @@ export default function ProspectsPage() {
                                 </span>
                             )}
                             <button onClick={() => { setSelectedIndustry("all"); setSelectedLocation("all"); setSelectedSize("all"); setSelectedStage("all"); setSelectedEntityType("all"); }}
-                                style={{ background: "transparent", border: "none", fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#C46A6A", cursor: "pointer" }}>
+                                style={{ background: "transparent", border: "none", fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#EF4444", cursor: "pointer" }}>
                                 Clear All
                             </button>
                         </div>
@@ -669,7 +670,7 @@ export default function ProspectsPage() {
                 <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
 
                     {/* Search Controllers */}
-                    <div style={{ border: borderLine, padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ border: borderLine, borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
                         {/* Mode toggle */}
                         <div style={{ display: "flex", gap: 0, borderBottom: borderLine }}>
                             {([
@@ -699,7 +700,7 @@ export default function ProspectsPage() {
                                     placeholder={searchMode === "nlp" ? "e.g. SaaS companies in California with Series A funding…" : "Search by company or person name…"}
                                     style={{
                                         width: "100%", paddingLeft: 36, paddingRight: 14, paddingTop: 9, paddingBottom: 9,
-                                        background: "transparent", border: borderLine,
+                                        background: "transparent", border: borderLine, borderRadius: 12,
                                         fontFamily: T.mono, fontSize: 11, color: T.text,
                                         outline: "none", letterSpacing: "0.02em",
                                     }} />
@@ -708,7 +709,7 @@ export default function ProspectsPage() {
                                 <select value={sortBy} onChange={e => setSortBy(e.target.value)}
                                     style={{
                                         width: "100%", appearance: "none", WebkitAppearance: "none",
-                                        background: "transparent", border: borderLine,
+                                        background: "transparent", border: borderLine, borderRadius: 12,
                                         color: T.text, fontFamily: T.mono, fontSize: 10,
                                         padding: "9px 28px 9px 10px", outline: "none", cursor: "pointer",
                                     }}>
@@ -720,7 +721,7 @@ export default function ProspectsPage() {
                             <button onClick={() => handleSearch()} disabled={loading}
                                 style={{
                                     padding: "9px 22px", background: "transparent",
-                                    border: `1px solid ${T.up}50`, color: T.up,
+                                    border: `1px solid color-mix(in srgb, ${T.up} 31%, transparent)`, borderRadius: 12, color: T.up,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                     letterSpacing: "0.12em", textTransform: "uppercase",
                                     cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.5 : 1,
@@ -741,7 +742,7 @@ export default function ProspectsPage() {
                                 }}
                                 style={{
                                     padding: "9px 16px", background: "transparent",
-                                    border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                    border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                     letterSpacing: "0.12em", textTransform: "uppercase",
                                     cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
@@ -756,7 +757,7 @@ export default function ProspectsPage() {
                             </button>
                             <button onClick={() => handleSearch(true)} disabled={loading}
                                 style={{
-                                    padding: "9px 12px", background: "transparent", border: borderLine,
+                                    padding: "9px 12px", background: "transparent", border: borderLine, borderRadius: 12,
                                     color: T.textDim, cursor: loading ? "not-allowed" : "pointer",
                                     display: "flex", alignItems: "center", transition: "all 0.15s",
                                 }}
@@ -784,7 +785,7 @@ export default function ProspectsPage() {
 
                     {/* Bulk Selection Actions Bar */}
                     {selectedIds.length > 0 && (
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", border: `1px solid ${T.goldBorder}`, background: T.goldMuted }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", border: `1px solid ${T.goldBorder}`, borderRadius: 12, background: T.goldMuted }}>
                             <span style={{ fontFamily: T.mono, fontSize: 10, color: T.gold, fontWeight: 600 }}>
                                 {selectedIds.length} lead{selectedIds.length > 1 ? 's' : ''} selected
                             </span>
@@ -792,7 +793,7 @@ export default function ProspectsPage() {
                                 <button onClick={exportSelectedCSV}
                                     style={{
                                         display: "flex", alignItems: "center", gap: 6,
-                                        padding: "6px 12px", background: "transparent", border: `1px solid ${T.gold}`,
+                                        padding: "6px 12px", background: "transparent", border: `1px solid ${T.gold}`, borderRadius: 12,
                                         color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                         letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer"
                                     }}>
@@ -800,7 +801,7 @@ export default function ProspectsPage() {
                                 </button>
                                 <button onClick={() => setSelectedIds([])}
                                     style={{
-                                        padding: "6px 12px", background: "transparent", border: borderLine,
+                                        padding: "6px 12px", background: "transparent", border: borderLine, borderRadius: 12,
                                         color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                         letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer"
                                     }}>
@@ -812,7 +813,7 @@ export default function ProspectsPage() {
 
                     {/* Error Alerts */}
                     {error && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", border: `1px solid #C46A6A40`, color: "#C46A6A" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", border: `1px solid #C46A6A40`, borderRadius: 12, color: "#EF4444" }}>
                             <AlertCircle size={14} style={{ flexShrink: 0 }} />
                             <div>
                                 <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, margin: "0 0 2px", letterSpacing: "0.06em" }}>Error</p>
@@ -823,7 +824,7 @@ export default function ProspectsPage() {
 
                     {/* Loading Desk */}
                     {loading && (
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 0", border: borderLine, gap: 14 }}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 0", border: borderLine, borderRadius: 12, gap: 14 }}>
                             <RefreshCw size={20} style={{ color: T.gold }} className="animate-spin" />
                             <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, letterSpacing: "0.12em", textTransform: "uppercase" }}>
                                 Querying platform database...
@@ -833,7 +834,7 @@ export default function ProspectsPage() {
 
                     {/* Empty Desk */}
                     {!loading && sortedResults.length === 0 && !error && (
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 0", border: borderLine, gap: 12 }}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 0", border: borderLine, borderRadius: 12, gap: 12 }}>
                             <Building size={22} style={{ color: T.textDim }} />
                             <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: T.textMuted, letterSpacing: "0.1em", textTransform: "uppercase", margin: 0 }}>
                                 No prospects found in local database
@@ -852,7 +853,7 @@ export default function ProspectsPage() {
                                     style={{
                                         display: "flex", alignItems: "center", gap: 7,
                                         padding: "8px 18px", background: T.gold,
-                                        border: `1px solid ${T.gold}`, color: "#000",
+                                        border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000",
                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                         letterSpacing: "0.12em", textTransform: "uppercase",
                                         cursor: "pointer",
@@ -869,7 +870,7 @@ export default function ProspectsPage() {
                                     style={{
                                         display: "flex", alignItems: "center", gap: 7,
                                         padding: "8px 18px", background: T.goldMuted,
-                                        border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                        border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                         letterSpacing: "0.12em", textTransform: "uppercase",
                                         cursor: "pointer",
@@ -883,7 +884,7 @@ export default function ProspectsPage() {
 
                     {/* Results Table (Apollo-like format) */}
                     {!loading && sortedResults.length > 0 && (
-                        <div style={{ border: borderLine, overflow: "hidden", background: T.card }}>
+                        <div style={{ border: borderLine, borderRadius: 12, overflow: "hidden", background: T.card }}>
                             <div style={{ overflowX: "auto" }}>
                                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 920 }}>
                                     <thead>
@@ -933,7 +934,7 @@ export default function ProspectsPage() {
                                                                     {p.is_personalized && (
                                                                         <span style={{
                                                                             fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.06em",
-                                                                            textTransform: "uppercase", padding: "1px 5px", border: `1px solid ${T.goldBorder}`, color: T.gold, background: T.goldMuted
+                                                                            textTransform: "uppercase", padding: "1px 5px", border: `1px solid ${T.goldBorder}`, borderRadius: 8, color: T.gold, background: T.goldMuted
                                                                         }}>
                                                                             Recommended
                                                                         </span>
@@ -951,7 +952,7 @@ export default function ProspectsPage() {
                                                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                                             {/* Website */}
                                                             <a href={p.website} target="_blank" rel="noopener noreferrer"
-                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: borderLine, color: T.textDim, transition: "all 0.15s" }}
+                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: borderLine, borderRadius: 12, color: T.textDim, transition: "all 0.15s" }}
                                                                 title="Visit Website"
                                                             >
                                                                 <Globe size={11} />
@@ -959,7 +960,7 @@ export default function ProspectsPage() {
 
                                                             {/* Email */}
                                                             <button onClick={e => { e.stopPropagation(); if (isFree) { router.push("/billing"); } else { window.location.href = `mailto:${p.contact_email || 'hello@company.com'}`; } }}
-                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: isFree ? `1px dashed ${T.neutral}` : borderLine, color: isFree ? T.textDim : T.gold, background: "transparent", cursor: "pointer", transition: "all 0.15s" }}
+                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: isFree ? `1px dashed ${T.neutral}` : borderLine, borderRadius: 12, color: isFree ? T.textDim : T.gold, background: "transparent", cursor: "pointer", transition: "all 0.15s" }}
                                                                 title={isFree ? "Email Locked (Upgrade to Pro)" : `Send email to: ${p.contact_email || 'hello@company.com'}`}
                                                             >
                                                                 {isFree ? <Lock size={10} style={{ opacity: 0.5 }} /> : <Mail size={11} />}
@@ -967,7 +968,7 @@ export default function ProspectsPage() {
 
                                                             {/* LinkedIn */}
                                                             <button onClick={e => { e.stopPropagation(); if (isFree) { router.push("/billing"); } else { window.open(p.linkedin || 'https://linkedin.com', '_blank'); } }}
-                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: isFree ? `1px dashed ${T.neutral}` : borderLine, color: isFree ? T.textDim : T.gold, background: "transparent", cursor: "pointer", transition: "all 0.15s" }}
+                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: isFree ? `1px dashed ${T.neutral}` : borderLine, borderRadius: 12, color: isFree ? T.textDim : T.gold, background: "transparent", cursor: "pointer", transition: "all 0.15s" }}
                                                                 title={isFree ? "LinkedIn Locked (Upgrade to Pro)" : "Visit LinkedIn profile"}
                                                             >
                                                                 {isFree ? <Lock size={10} style={{ opacity: 0.5 }} /> : <Linkedin size={11} />}
@@ -975,7 +976,7 @@ export default function ProspectsPage() {
 
                                                             {/* Huddle Call */}
                                                             <button onClick={e => { e.stopPropagation(); if (isFree) { router.push("/billing"); } else { router.push("/huddle"); } }}
-                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: isFree ? `1px dashed ${T.neutral}` : borderLine, color: isFree ? T.textDim : T.gold, background: "transparent", cursor: "pointer", transition: "all 0.15s" }}
+                                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, border: isFree ? `1px dashed ${T.neutral}` : borderLine, borderRadius: 12, color: isFree ? T.textDim : T.gold, background: "transparent", cursor: "pointer", transition: "all 0.15s" }}
                                                                 title={isFree ? "Huddle Pipeline Locked (Upgrade to Pro)" : "Initiate Consultation"}
                                                             >
                                                                 {isFree ? <Lock size={10} style={{ opacity: 0.5 }} /> : <CalendarDays size={11} />}
@@ -1000,7 +1001,7 @@ export default function ProspectsPage() {
 
                                                     {/* Funding Stage */}
                                                     <td style={{ padding: "14px 16px" }}>
-                                                        <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 500, letterSpacing: "0.06em", color: T.gold, border: `1px solid ${T.goldBorder}`, padding: "2px 8px" }}>
+                                                        <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 500, letterSpacing: "0.06em", color: T.gold, border: `1px solid ${T.goldBorder}`, borderRadius: 8, padding: "2px 8px" }}>
                                                             {p.funding_stage}
                                                         </span>
                                                     </td>
@@ -1014,7 +1015,7 @@ export default function ProspectsPage() {
                                                     <td style={{ padding: "14px 16px", textAlign: "right" }}>
                                                         <button onClick={() => router.push(`/prospects/${p.id}?q=${encodeURIComponent(query)}`)}
                                                             style={{
-                                                                padding: "5px 14px", background: "transparent", border: borderLine,
+                                                                padding: "5px 14px", background: "transparent", border: borderLine, borderRadius: 8,
                                                                 color: T.textMuted, fontFamily: T.mono,
                                                                 fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase",
                                                                 cursor: "pointer", transition: "all 0.15s",
@@ -1041,7 +1042,7 @@ export default function ProspectsPage() {
                                     <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
                                         <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
                                             style={{
-                                                padding: "5px 12px", background: "transparent", border: borderLine,
+                                                padding: "5px 12px", background: "transparent", border: borderLine, borderRadius: 8,
                                                 color: T.textDim, fontFamily: T.mono, fontSize: 9, letterSpacing: "0.1em",
                                                 textTransform: "uppercase", cursor: currentPage === 1 ? "not-allowed" : "pointer",
                                                 opacity: currentPage === 1 ? 0.3 : 1,
@@ -1058,7 +1059,7 @@ export default function ProspectsPage() {
                                                     style={{
                                                         width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center",
                                                         background: active ? T.goldMuted : "transparent",
-                                                        border: active ? `1px solid ${T.goldBorder}` : borderLine,
+                                                        border: active ? `1px solid ${T.goldBorder}` : borderLine, borderRadius: 12,
                                                         color: active ? T.gold : T.textDim,
                                                         fontFamily: T.mono, fontSize: 10, fontWeight: 500, cursor: "pointer",
                                                     }}>
@@ -1068,7 +1069,7 @@ export default function ProspectsPage() {
                                         })}
                                         <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
                                             style={{
-                                                padding: "5px 12px", background: "transparent", border: borderLine,
+                                                padding: "5px 12px", background: "transparent", border: borderLine, borderRadius: 8,
                                                 color: T.textDim, fontFamily: T.mono, fontSize: 9, letterSpacing: "0.1em",
                                                 textTransform: "uppercase", cursor: currentPage === totalPages ? "not-allowed" : "pointer",
                                                 opacity: currentPage === totalPages ? 0.3 : 1,
@@ -1113,7 +1114,7 @@ export default function ProspectsPage() {
                                     width: "100%", maxWidth: 760, maxHeight: "90vh",
                                     display: "flex", flexDirection: "column",
                                     background: "var(--card-bg)",
-                                    border: `1px solid ${T.goldBorder}`,
+                                    border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                     boxShadow: "0 20px 50px rgba(0,0,0,0.8)"
                                 }}
                             >
@@ -1185,7 +1186,7 @@ export default function ProspectsPage() {
                                     {modalTab === "apollo" ? (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                                             {/* Search Bar for Apollo */}
-                                            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "14px 16px", border: borderLine, background: "rgba(0,0,0,0.25)" }}>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "14px 16px", border: borderLine, borderRadius: 12, background: "rgba(0,0,0,0.25)" }}>
                                                 <div style={{ display: "flex", gap: 8 }}>
                                                     <div style={{ flex: 1, position: "relative" }}>
                                                         <Search size={13} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textDim, pointerEvents: "none" }} />
@@ -1197,7 +1198,7 @@ export default function ProspectsPage() {
                                                             placeholder="Search Apollo DB (e.g. Fintech founders in Bangalore, Series A SaaS, AI CTOs)..."
                                                             style={{
                                                                 width: "100%", paddingLeft: 34, paddingRight: 12, paddingTop: 8, paddingBottom: 8,
-                                                                background: "transparent", border: borderLine,
+                                                                background: "transparent", border: borderLine, borderRadius: 12,
                                                                 fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none"
                                                             }}
                                                         />
@@ -1207,7 +1208,7 @@ export default function ProspectsPage() {
                                                         onClick={() => handleSearchApollo()}
                                                         disabled={apolloLoading}
                                                         style={{
-                                                            padding: "8px 18px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                            padding: "8px 18px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                             color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                             letterSpacing: "0.1em", textTransform: "uppercase", cursor: apolloLoading ? "not-allowed" : "pointer",
                                                             display: "flex", alignItems: "center", gap: 6
@@ -1226,7 +1227,7 @@ export default function ProspectsPage() {
                                                             onChange={e => setApolloIndustry(e.target.value)}
                                                             style={{
                                                                 width: "100%", padding: "6px 8px", background: "var(--card-bg)",
-                                                                border: borderLine, color: apolloIndustry === "all" ? T.textDim : T.text,
+                                                                border: borderLine, borderRadius: 12, color: apolloIndustry === "all" ? T.textDim : T.text,
                                                                 fontFamily: T.mono, fontSize: 9, outline: "none"
                                                             }}
                                                         >
@@ -1246,7 +1247,7 @@ export default function ProspectsPage() {
                                                             onChange={e => setApolloLocation(e.target.value)}
                                                             style={{
                                                                 width: "100%", padding: "6px 8px", background: "var(--card-bg)",
-                                                                border: borderLine, color: apolloLocation === "all" ? T.textDim : T.text,
+                                                                border: borderLine, borderRadius: 12, color: apolloLocation === "all" ? T.textDim : T.text,
                                                                 fontFamily: T.mono, fontSize: 9, outline: "none"
                                                             }}
                                                         >
@@ -1265,7 +1266,7 @@ export default function ProspectsPage() {
                                                             onChange={e => setApolloStage(e.target.value)}
                                                             style={{
                                                                 width: "100%", padding: "6px 8px", background: "var(--card-bg)",
-                                                                border: borderLine, color: apolloStage === "all" ? T.textDim : T.text,
+                                                                border: borderLine, borderRadius: 12, color: apolloStage === "all" ? T.textDim : T.text,
                                                                 fontFamily: T.mono, fontSize: 9, outline: "none"
                                                             }}
                                                         >
@@ -1314,8 +1315,8 @@ export default function ProspectsPage() {
                                                                     key={lead.id}
                                                                     onClick={() => !isSaved && toggleSelectApolloLead(lead.id)}
                                                                     style={{
-                                                                        padding: "10px 14px", border: borderLine,
-                                                                        background: isSaved ? "rgba(255,255,255,0.01)" : isSelected ? T.goldMuted : "rgba(0,0,0,0.2)",
+                                                                        padding: "10px 14px", border: borderLine, borderRadius: 12,
+                                                                        background: isSaved ? "var(--surface-1)" : isSelected ? T.goldMuted : "rgba(0,0,0,0.2)",
                                                                         cursor: isSaved ? "default" : "pointer",
                                                                         display: "flex", gap: 12, alignItems: "flex-start",
                                                                         transition: "all 0.12s"
@@ -1340,11 +1341,11 @@ export default function ProspectsPage() {
                                                                             </div>
                                                                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                                                                 {isSaved ? (
-                                                                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, padding: "1px 6px", border: `1px solid ${T.up}40` }}>
-                                                                                        ✓ In Prospects
+                                                                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, padding: "1px 6px", border: `1px solid color-mix(in srgb, ${T.up} 25%, transparent)`, borderRadius: 8 }}>
+                                                                                        In Prospects
                                                                                     </span>
                                                                                 ) : (
-                                                                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.gold, background: T.goldMuted, padding: "1px 6px", border: `1px solid ${T.goldBorder}` }}>
+                                                                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.gold, background: T.goldMuted, padding: "1px 6px", border: `1px solid ${T.goldBorder}`, borderRadius: 8 }}>
                                                                                         {lead.lead_score}% Match
                                                                                     </span>
                                                                                 )}
@@ -1364,8 +1365,8 @@ export default function ProspectsPage() {
                                                                         </div>
 
                                                                         <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2, fontSize: 8, fontFamily: T.mono, color: T.textDim }}>
-                                                                            <span>📞 {lead.phone}</span>
-                                                                            <span>✉️ {lead.email}</span>
+                                                                            <span>{lead.phone}</span>
+                                                                            <span>{lead.email}</span>
                                                                         </div>
 
                                                                         <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: "2px 0 0", lineHeight: 1.4 }}>
@@ -1387,7 +1388,7 @@ export default function ProspectsPage() {
                                                                 type="button"
                                                                 onClick={() => setShowAddModal(false)}
                                                                 style={{
-                                                                    padding: "7px 16px", background: "transparent", border: borderLine,
+                                                                    padding: "7px 16px", background: "transparent", border: borderLine, borderRadius: 12,
                                                                     color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                                     letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                                                 }}
@@ -1401,7 +1402,7 @@ export default function ProspectsPage() {
                                                                 style={{
                                                                     display: "flex", alignItems: "center", gap: 7,
                                                                     padding: "7px 20px", background: selectedApolloIds.length ? T.gold : "transparent",
-                                                                    border: `1px solid ${selectedApolloIds.length ? T.gold : T.border}`,
+                                                                    border: `1px solid ${selectedApolloIds.length ? T.gold : T.border}`, borderRadius: 12,
                                                                     color: selectedApolloIds.length ? "#000" : T.textDim,
                                                                     fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                                     letterSpacing: "0.12em", textTransform: "uppercase",
@@ -1440,7 +1441,7 @@ export default function ProspectsPage() {
                                                                 }}
                                                                 style={{
                                                                     padding: "4px 10px", background: "transparent",
-                                                                    border: borderLine, color: T.textMuted,
+                                                                    border: borderLine, borderRadius: 8, color: T.textMuted,
                                                                     fontFamily: T.mono, fontSize: 8, cursor: "pointer"
                                                                 }}
                                                                 onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.gold; (e.currentTarget as HTMLButtonElement).style.color = T.gold; }}
@@ -1458,7 +1459,7 @@ export default function ProspectsPage() {
                                             {/* Top info and Template download */}
                                             <div style={{
                                                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                                                padding: "10px 14px", border: borderLine, background: "rgba(255,255,255,0.02)"
+                                                padding: "10px 14px", border: borderLine, borderRadius: 12, background: "var(--surface-2)"
                                             }}>
                                                 <div>
                                                     <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, margin: 0 }}>
@@ -1474,7 +1475,7 @@ export default function ProspectsPage() {
                                                     style={{
                                                         display: "flex", alignItems: "center", gap: 6,
                                                         padding: "5px 10px", background: "transparent",
-                                                        border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                                        border: `1px solid ${T.goldBorder}`, borderRadius: 8, color: T.gold,
                                                         fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                                         letterSpacing: "0.08em", textTransform: "uppercase",
                                                         cursor: "pointer", whiteSpace: "nowrap"
@@ -1503,7 +1504,7 @@ export default function ProspectsPage() {
                                                     }
                                                 }}
                                                 style={{
-                                                    border: `1px dashed ${isDragging ? T.gold : csvFileName ? T.up : T.border}`,
+                                                    border: `1px dashed ${isDragging ? T.gold : csvFileName ? T.up : T.border}`, borderRadius: 14,
                                                     background: isDragging ? T.goldMuted : csvFileName ? T.upBg : "transparent",
                                                     padding: "28px 20px", textAlign: "center", cursor: "pointer",
                                                     position: "relative", transition: "all 0.15s"
@@ -1531,8 +1532,8 @@ export default function ProspectsPage() {
                                             {csvError && (
                                                 <div style={{
                                                     display: "flex", alignItems: "center", gap: 8,
-                                                    padding: "8px 12px", border: "1px solid #C46A6A40",
-                                                    background: "rgba(196,106,106,0.06)", color: "#C46A6A"
+                                                    padding: "8px 12px", border: "1px solid #C46A6A40", borderRadius: 12,
+                                                    background: "rgba(239, 68, 68,0.06)", color: "#EF4444"
                                                 }}>
                                                     <AlertCircle size={12} style={{ flexShrink: 0 }} />
                                                     <span style={{ fontFamily: T.mono, fontSize: 9 }}>{csvError}</span>
@@ -1563,7 +1564,7 @@ export default function ProspectsPage() {
                                                     </div>
                                                     <div style={{
                                                         maxHeight: 160, overflowY: "auto",
-                                                        border: borderLine, background: "rgba(0,0,0,0.3)"
+                                                        border: borderLine, borderRadius: 12, background: "rgba(0,0,0,0.3)"
                                                     }}>
                                                         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 9, fontFamily: T.mono }}>
                                                             <thead>
@@ -1602,7 +1603,7 @@ export default function ProspectsPage() {
                                                     disabled={isSubmitting}
                                                     style={{
                                                         padding: "7px 16px", background: "transparent",
-                                                        border: borderLine, color: T.textMuted,
+                                                        border: borderLine, borderRadius: 12, color: T.textMuted,
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                         letterSpacing: "0.1em", textTransform: "uppercase",
                                                         cursor: isSubmitting ? "not-allowed" : "pointer"
@@ -1617,7 +1618,7 @@ export default function ProspectsPage() {
                                                     style={{
                                                         display: "flex", alignItems: "center", gap: 7,
                                                         padding: "7px 20px", background: csvParsedRows.length ? T.gold : "transparent",
-                                                        border: `1px solid ${csvParsedRows.length ? T.gold : T.border}`,
+                                                        border: `1px solid ${csvParsedRows.length ? T.gold : T.border}`, borderRadius: 12,
                                                         color: csvParsedRows.length ? "#000" : T.textDim,
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         letterSpacing: "0.12em", textTransform: "uppercase",
@@ -1645,7 +1646,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleName(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1662,7 +1663,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSinglePhone(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1681,7 +1682,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleCompany(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1697,7 +1698,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleEmail(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1716,7 +1717,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleIndustry(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1732,7 +1733,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleLocation(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1749,7 +1750,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleStage(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "var(--card-bg)", border: borderLine,
+                                                            background: "var(--card-bg)", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     >
@@ -1773,7 +1774,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleSize(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1789,7 +1790,7 @@ export default function ProspectsPage() {
                                                         onChange={e => setSingleWebsite(e.target.value)}
                                                         style={{
                                                             width: "100%", padding: "7px 10px",
-                                                            background: "transparent", border: borderLine,
+                                                            background: "transparent", border: borderLine, borderRadius: 12,
                                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                         }}
                                                     />
@@ -1807,7 +1808,7 @@ export default function ProspectsPage() {
                                                     onChange={e => setSingleDetails(e.target.value)}
                                                     style={{
                                                         width: "100%", padding: "7px 10px",
-                                                        background: "transparent", border: borderLine,
+                                                        background: "transparent", border: borderLine, borderRadius: 12,
                                                         color: T.text, fontFamily: T.mono, fontSize: 10,
                                                         outline: "none", resize: "vertical"
                                                     }}
@@ -1822,7 +1823,7 @@ export default function ProspectsPage() {
                                                     disabled={isSubmitting}
                                                     style={{
                                                         padding: "7px 16px", background: "transparent",
-                                                        border: borderLine, color: T.textMuted,
+                                                        border: borderLine, borderRadius: 12, color: T.textMuted,
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                         letterSpacing: "0.1em", textTransform: "uppercase",
                                                         cursor: isSubmitting ? "not-allowed" : "pointer"
@@ -1836,7 +1837,7 @@ export default function ProspectsPage() {
                                                     style={{
                                                         display: "flex", alignItems: "center", gap: 7,
                                                         padding: "7px 20px", background: T.gold,
-                                                        border: `1px solid ${T.gold}`, color: "#000",
+                                                        border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000",
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         letterSpacing: "0.12em", textTransform: "uppercase",
                                                         cursor: isSubmitting ? "not-allowed" : "pointer",

@@ -1,18 +1,17 @@
 """
-Agent Executors — Individual research agents powered by Gemini API.
+Agent Executors — Individual research agents powered by the centralized AI Gateway.
 Each agent performs a specific analysis and returns structured JSON findings.
 """
-import os
 import json
-import httpx
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"]
+from app import ai_gateway_client
+from app.services.web_scraper_service import research_web_topic
 
 DISCLAIMER = (
-    "DISCLAIMER: This analysis is AI-generated based on training data. "
+    "DISCLAIMER: This analysis is AI-generated based on model training data. "
     "Market data and financials are estimates, not verified facts."
 )
 
@@ -31,7 +30,7 @@ def _ai_source(
     return {
         "url": None,
         "title": title,
-        "publisher": "FounderHQ AI Research Intelligence (Gemini)",
+        "publisher": "FounderHQ AI Research Intelligence (AI Gateway)",
         "publication_date": None,
         "retrieval_date": _utcnow(),
         "excerpt": excerpt or title,
@@ -54,37 +53,31 @@ def _startup_context_block(context: dict) -> str:
 
 async def _call_gemini(
     prompt: str,
-    temperature: float = 0.4,
-    max_tokens: int = 2000,
+    temperature: float = 0.3,
+    max_tokens: int = 1200,
     usage_out: Optional[Dict[str, int]] = None,
+    task_name: str = "research_agent_execution",
 ) -> str | None:
-    """Call Gemini API across fallback models and return the raw text response, or None on failure."""
-    if not GEMINI_API_KEY:
-        return None
+    """Route structured JSON research inference through the centralized AI Gateway."""
     try:
-        async with httpx.AsyncClient(timeout=55.0) as client:
-            for model in GEMINI_MODELS:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-                resp = await client.post(
-                    f"{url}?key={GEMINI_API_KEY}",
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens}
-                    }
-                )
-                if resp.status_code != 200:
-                    print(f"[Gemini] {model} HTTP {resp.status_code}: {resp.text[:200]}")
-                    continue
-                data = resp.json()
-                if usage_out is not None:
-                    meta = data.get("usageMetadata") or {}
-                    usage_out["prompt_tokens"] = meta.get("promptTokenCount", 0)
-                    usage_out["output_tokens"] = meta.get("candidatesTokenCount", 0)
-                    usage_out["total_tokens"] = meta.get("totalTokenCount", 0)
-                    usage_out["model"] = model
-                return data["candidates"][0]["content"]["parts"][0]["text"]
+        res = await ai_gateway_client.generate_json(
+            prompt=prompt,
+            task_name=task_name,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            use_cache=True,
+        )
+        if usage_out is not None:
+            usage_out["prompt_tokens"] = int(res.get("prompt_tokens") or 0)
+            usage_out["output_tokens"] = int(res.get("completion_tokens") or 0)
+            usage_out["total_tokens"] = int(res.get("total_tokens") or 0)
+            usage_out["model"] = str(res.get("model") or "ollama")
+        parsed_json = res.get("parsed_json")
+        if isinstance(parsed_json, dict):
+            return json.dumps(parsed_json)
+        return res.get("text") or None
     except Exception as e:
-        print(f"[Gemini] Call failed: {e}")
+        print(f"[Executors] AI Gateway call failed ({task_name}): {e}")
     return None
 
 
@@ -112,17 +105,80 @@ def _base_result(agent_id: str, status: str = "completed") -> Dict:
     }
 
 
+def _web_source(item: Dict[str, Any], confidence: float = 0.85) -> Dict:
+    return {
+        "url": item.get("url"),
+        "title": item.get("title") or "Live Web Source",
+        "publisher": item.get("source") or "Live Web Scraper",
+        "publication_date": item.get("published_at"),
+        "retrieval_date": _utcnow(),
+        "excerpt": item.get("snippet") or item.get("description") or item.get("content", "")[:260],
+        "claim": item.get("title") or "",
+        "verification_status": "live_web_scraped",
+        "source_type": "web_scraped",
+        "confidence": confidence,
+    }
+
+
+_FILLER_PHRASES = re.compile(
+    r"\b(i want to|we want to|i need to|help me|please|analyze the market|identify competitors|"
+    r"understand pricing models|suggest a practical|market-entry strategy|go-to-market|gtm plan|"
+    r"evaluate launching|assess a|cover buyer pain points|pricing benchmarks|and|for)\b",
+    re.IGNORECASE,
+)
+
+
+def _build_search_query(request: str, plan: Optional[Dict] = None, suffix: str = "") -> str:
+    """Distill a conversational research prompt into a concise web search query."""
+    # Strip boilerplate instructions after the first sentence if the first sentence describes the venture
+    first_clause = re.split(r"[.?!;\n]", (request or "").strip())[0]
+    cleaned = _FILLER_PHRASES.sub(" ", first_clause)
+    cleaned = re.sub(r"[^A-Za-z0-9\s\-\+/&]", " ", cleaned)
+    tokens = [t for t in cleaned.split() if len(t) > 1]
+    if len(tokens) < 3 and isinstance(plan, dict) and plan.get("research_scope"):
+        tokens = [t for t in re.sub(r"[^A-Za-z0-9\s\-]", " ", str(plan["research_scope"])).split() if len(t) > 1]
+    base = " ".join(tokens[:8]).strip() or (request or "").strip()[:80]
+    return f"{base} {suffix}".strip()
+
+
+async def _gather_live_web_context(topic: str, max_results: int = 4, scrape_top: int = 1) -> tuple[str, List[Dict]]:
+    """Fetch live web search & scraped excerpts to ground research agents in current data."""
+    try:
+        bundle = await research_web_topic(
+            topic,
+            max_results=max_results,
+            scrape_top_pages=scrape_top,
+        )
+        results = bundle.get("results") or []
+        pages = bundle.get("scraped_pages") or []
+        if not results and not pages:
+            return "", []
+        lines = ["Live Web Intelligence (scraped just now):"]
+        sources: List[Dict] = []
+        for r in results:
+            lines.append(f"- [{r.get('source')}] {r.get('title')} ({r.get('url')}): {r.get('snippet')}")
+            sources.append(_web_source(r))
+        for p in pages:
+            lines.append(f"\nScraped Page Excerpt ({p.get('url')} - {p.get('title')}):\n{p.get('content', '')[:1200]}")
+        return "\n".join(lines) + "\n", sources
+    except Exception:
+        return "", []
+
+
 # ---------------------------------------------------------------------------
 # 1. research_agent
 # ---------------------------------------------------------------------------
 async def run_research_agent(job_id: str, request: str, context: dict, plan: dict) -> Dict:
     result = _base_result("research_agent")
     usage: Dict[str, Any] = {}
+    search_q = _build_search_query(request, plan)
+    web_ctx, web_sources = await _gather_live_web_context(search_q, max_results=4, scrape_top=1)
     prompt = f"""You are a research agent for a startup intelligence platform.
 
 Research request: "{request}"
 {_startup_context_block(context)}
-Gather key factual background information relevant to this topic. Provide:
+{web_ctx}
+Gather key factual background information relevant to this topic. Ground facts in the live web intelligence above when relevant. Provide:
 - Overview of the domain/industry
 - Key facts and data points (clearly labelled as estimates where uncertain)
 - Relevant terminology and concepts
@@ -147,7 +203,7 @@ Respond ONLY with valid JSON:
             result["findings"] = parsed
             result["confidence"] = float(parsed.get("confidence", 0.7))
             result["token_usage"] = usage
-            result["sources"] = [
+            result["sources"] = web_sources + [
                 _ai_source(
                     "AI background research on domain",
                     0.7,
@@ -179,11 +235,13 @@ Respond ONLY with valid JSON:
 # ---------------------------------------------------------------------------
 async def run_market_intelligence_agent(job_id: str, request: str, context: dict, plan: dict) -> Dict:
     result = _base_result("market_intelligence_agent")
+    search_q = _build_search_query(request, plan, "market size TAM growth")
+    web_ctx, web_sources = await _gather_live_web_context(search_q, max_results=4, scrape_top=1)
     prompt = f"""You are a market intelligence analyst for a startup intelligence platform.
 
 Research request: "{request}"
-
-Analyze the market size and opportunity. All numbers are ESTIMATES based on publicly available information and AI training data.
+{web_ctx}
+Analyze the market size and opportunity. Use the live web intelligence above where relevant; label estimates clearly.
 
 Respond ONLY with valid JSON:
 {{
@@ -205,7 +263,7 @@ Respond ONLY with valid JSON:
         if parsed:
             result["findings"] = parsed
             result["confidence"] = float(parsed.get("confidence", 0.65))
-            result["sources"] = [
+            result["sources"] = web_sources + [
                 _ai_source("AI market size estimation", 0.65),
                 _ai_source("Market segment analysis (AI-generated)", 0.6),
             ]
@@ -234,11 +292,13 @@ Respond ONLY with valid JSON:
 # ---------------------------------------------------------------------------
 async def run_competitor_intelligence_agent(job_id: str, request: str, context: dict, plan: dict) -> Dict:
     result = _base_result("competitor_intelligence_agent")
+    search_q = _build_search_query(request, plan, "software competitors pricing alternatives")
+    web_ctx, web_sources = await _gather_live_web_context(search_q, max_results=4, scrape_top=1)
     prompt = f"""You are a competitive intelligence analyst for a startup platform.
 
 Research request: "{request}"
-
-Identify and analyze the top competitors in this space. Data is based on publicly available information and AI training data — do not state funding or revenue as verified facts.
+{web_ctx}
+Identify and analyze the top competitors in this space. Ground competitor details in the live scraped data above when present — do not state unverified funding or revenue as verified facts.
 
 Respond ONLY with valid JSON:
 {{
@@ -268,7 +328,7 @@ Respond ONLY with valid JSON:
         if parsed:
             result["findings"] = parsed
             result["confidence"] = float(parsed.get("confidence", 0.65))
-            result["sources"] = [
+            result["sources"] = web_sources + [
                 _ai_source("Competitive landscape analysis (AI-generated)", 0.65),
                 _ai_source("Competitor profile research", 0.6),
             ]

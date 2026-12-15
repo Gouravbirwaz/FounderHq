@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth import AuthUser, get_current_user, require_league_enabled, require_roles
 from app.config import get_settings
 from app.constants import LEGAL_NOTICE
-from app.database import get_db
+from app.database import get_db, get_read_db
 from app.models.league import (
     Backing,
     EligibilityCheck,
@@ -200,7 +200,7 @@ class BackingCreateRequest(BaseModel):
 
 
 @router.get("/league/config")
-def read_league_config(db: Session = Depends(get_db)):
+def read_league_config(db: Session = Depends(get_read_db)):
     settings = get_settings()
     active_season = None
     try:
@@ -261,7 +261,7 @@ def create_season(
 @router.get("/league/my-entries")
 def list_my_entries(
     user: AuthUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_read_db),
 ):
     entries = (
         db.query(LeagueEntry)
@@ -363,6 +363,15 @@ def create_or_update_entry(
     )
     db.commit()
     db.refresh(entry)
+    if body.submit and entry.status == "submitted":
+        publish_league_event(
+            "entry.submitted",
+            {
+                "entry_id": str(entry.id),
+                "company_id": entry.company_id,
+                "company_name": entry.company_name,
+            },
+        )
     return _serialize_entry(db, entry)
 
 
@@ -370,7 +379,7 @@ def create_or_update_entry(
 def get_entry_detail(
     entry_id: uuid.UUID,
     user: AuthUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_read_db),
 ):
     entry = db.query(LeagueEntry).filter(LeagueEntry.id == entry_id).first()
     if not entry:
@@ -743,7 +752,7 @@ def create_backing(
 def read_season_leaderboard(
     season_id: uuid.UUID,
     user: AuthUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_read_db),
 ):
     season = db.query(LeagueSeason).filter(LeagueSeason.id == season_id).first()
     if not season:
@@ -769,7 +778,7 @@ def read_season_leaderboard(
 @router.get("/league/leaderboard")
 def read_active_leaderboard(
     user: AuthUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_read_db),
 ):
     season = get_active_season(db)
     settings = get_settings()

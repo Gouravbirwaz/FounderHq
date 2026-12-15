@@ -12,12 +12,12 @@ import { ToastProvider } from "@/components/ui/Toast";
 
 // ─── Design Tokens (matches ProspectsPage) ───────────────────────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
+    gold:       "var(--accent-violet, #FFFFFF)",
+    goldMuted:  "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder: "var(--accent-border, rgba(255,255,255,0.28))",
+    up:         "#10B981",
+    upBg:       "rgba(16, 185, 129,0.08)",
+    warn:       "var(--text-secondary, #A1A1AA)",
     warnBg:     "rgba(196,160,58,0.08)",
     neutral:    "#6B7280",
     neutralBg:  "rgba(107,114,128,0.08)",
@@ -150,7 +150,7 @@ function ProspectDetailContent() {
                             fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                             letterSpacing: "0.12em", textTransform: "uppercase",
                             cursor: "pointer", transition: "all 0.15s",
-                            borderRadius: "0px"
+                            borderRadius: "12px"
                         }}
                         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.borderStrong; (e.currentTarget as HTMLButtonElement).style.color = T.text; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; (e.currentTarget as HTMLButtonElement).style.color = T.textMuted; }}
@@ -163,7 +163,7 @@ function ProspectDetailContent() {
     }
 
     const safeScore = prospect.lead_score ?? 0;
-    const badgeColorRaw = safeScore === 0 ? T.neutral : safeScore >= 80 ? T.up : safeScore >= 70 ? T.warn : "#C46A6A";
+    const badgeColorRaw = safeScore === 0 ? T.neutral : safeScore >= 80 ? T.up : safeScore >= 70 ? T.warn : "#EF4444";
 
     return (
         <DashboardLayout>
@@ -183,7 +183,7 @@ function ProspectDetailContent() {
                             fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                             letterSpacing: "0.12em", textTransform: "uppercase",
                             cursor: "pointer", transition: "all 0.15s",
-                            borderRadius: "0px"
+                            borderRadius: "12px"
                         }}
                         onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.borderStrong; (e.currentTarget as HTMLButtonElement).style.color = T.text; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = T.border; (e.currentTarget as HTMLButtonElement).style.color = T.textMuted; }}
@@ -202,11 +202,11 @@ function ProspectDetailContent() {
                     <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                         <div style={{
                             width: 48, height: 48, display: "flex", alignItems: "center", justifyContent: "center",
-                            border: `1px solid ${prospect.entity_type === 'people' ? '#9B7FE8' : T.gold}30`,
-                            background: `${prospect.entity_type === 'people' ? '#9B7FE8' : T.gold}0D`,
+                            border: `1px solid color-mix(in srgb, ${prospect.entity_type === 'people' ? '#9B7FE8' : T.gold} 19%, transparent)`,
+                            background: `color-mix(in srgb, ${prospect.entity_type === 'people' ? '#9B7FE8' : T.gold} 5%, transparent)`,
                             color: prospect.entity_type === 'people' ? '#9B7FE8' : T.gold,
                             fontFamily: T.mono, fontSize: 14, fontWeight: 600,
-                            borderRadius: "0px"
+                            borderRadius: "12px"
                         }}>
                             {prospect.name.split(" ").slice(0, 2).map((w: string) => w[0]).join("").toUpperCase()}
                         </div>
@@ -216,7 +216,7 @@ function ProspectDetailContent() {
                                 <span style={{
                                     fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em",
                                     textTransform: "uppercase", padding: "2px 8px", border: `1px solid ${T.goldBorder}`, color: T.gold, background: T.goldMuted,
-                                    borderRadius: "0px"
+                                    borderRadius: "12px"
                                 }}>{prospect.industry}</span>
                             </div>
                             <p style={{ fontFamily: T.mono, fontSize: 9, color: T.textMuted, margin: "6px 0 0", display: "flex", alignItems: "center", gap: 4 }}>
@@ -231,7 +231,7 @@ function ProspectDetailContent() {
                                 padding: "7px 16px", background: "transparent", border: borderLine,
                                 color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", transition: "all 0.15s",
-                                borderRadius: "0px", display: "flex", alignItems: "center", gap: 6
+                                borderRadius: "12px", display: "flex", alignItems: "center", gap: 6
                             }}
                                 onMouseEnter={e => { e.currentTarget.style.borderColor = T.borderStrong; e.currentTarget.style.color = T.text; }}
                                 onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textMuted; }}
@@ -247,14 +247,14 @@ function ProspectDetailContent() {
                                 color: isFree ? T.textDim : T.gold,
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", transition: "all 0.15s",
-                                borderRadius: "0px", display: "flex", alignItems: "center", gap: 6,
+                                borderRadius: "12px", display: "flex", alignItems: "center", gap: 6,
                                 opacity: isFree ? 0.7 : 1
                             }}
                             onMouseEnter={e => { if (!isFree) e.currentTarget.style.background = T.goldMuted; }}
                             onMouseLeave={e => { if (!isFree) e.currentTarget.style.background = "transparent"; }}
                             title={isFree ? "Upgrade to Pro to book Huddle Calls" : "Book Huddle Call"}
                         >
-                            <CalendarDays size={11} /> {isFree ? "Huddle Locked 🔒" : "Book Huddle Call"}
+                            <CalendarDays size={11} /> {isFree ? "Huddle Locked" : "Book Huddle Call"}
                         </button>
                     </div>
                 </div>
@@ -265,7 +265,7 @@ function ProspectDetailContent() {
                     {/* Left: main contents */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                         {/* Description */}
-                        <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
                             <SectionLabel>About</SectionLabel>
                             <p style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.6, margin: 0 }}>
                                 {prospect.description}
@@ -273,7 +273,7 @@ function ProspectDetailContent() {
                         </div>
 
                         {/* AI insights */}
-                        <div style={{ border: borderLine, borderLeft: `3px solid ${T.gold}`, padding: 20, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div style={{ border: borderLine, borderRadius: 14, borderLeft: `3px solid ${T.gold}`, padding: 20, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 12 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <Sparkles size={13} style={{ color: T.gold }} />
                                 <SectionLabel>AI Lead Intelligence</SectionLabel>
@@ -286,7 +286,7 @@ function ProspectDetailContent() {
                                     </span>
                                 </div>
                             ) : aiError ? (
-                                <p style={{ fontFamily: T.mono, fontSize: 10, color: "#C46A6A", lineHeight: 1.6, margin: 0 }}>
+                                <p style={{ fontFamily: T.mono, fontSize: 10, color: "#EF4444", lineHeight: 1.6, margin: 0 }}>
                                     {aiError}
                                 </p>
                             ) : (
@@ -298,13 +298,13 @@ function ProspectDetailContent() {
 
                         {/* Needs */}
                         {prospect.needs && prospect.needs.length > 0 && (
-                            <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
+                            <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
                                 <SectionLabel>Active Venture Needs</SectionLabel>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                                     {prospect.needs.map((need: string) => (
                                         <span key={need} style={{
                                             fontFamily: T.mono, fontSize: 9, color: T.text, border: borderLine, background: "var(--surface-1)", padding: "4px 10px",
-                                            borderRadius: "0px"
+                                            borderRadius: "12px"
                                         }}>
                                             {need}
                                         </span>
@@ -318,11 +318,11 @@ function ProspectDetailContent() {
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                         
                         {/* Score Indicator */}
-                        <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
                             <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.08em" }}>Lead Matching Score</span>
                             <span style={{
-                                fontFamily: T.mono, fontSize: 24, fontWeight: 600, color: badgeColorRaw, border: `1px solid ${badgeColorRaw}28`, background: `${badgeColorRaw}0D`, padding: "6px 16px",
-                                borderRadius: "0px"
+                                fontFamily: T.mono, fontSize: 24, fontWeight: 600, color: badgeColorRaw, border: `1px solid color-mix(in srgb, ${badgeColorRaw} 16%, transparent)`, background: `color-mix(in srgb, ${badgeColorRaw} 5%, transparent)`, padding: "6px 16px",
+                                borderRadius: "12px"
                             }}>
                                 {safeScore}%
                             </span>
@@ -330,7 +330,7 @@ function ProspectDetailContent() {
                         </div>
 
                         {/* Metadata Details */}
-                        <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
                             <SectionLabel>Venture Details</SectionLabel>
                             <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 11, fontFamily: T.mono }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 6 }}>
@@ -339,7 +339,7 @@ function ProspectDetailContent() {
                                 </div>
                                 <div style={{ display: "flex", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 6 }}>
                                     <span style={{ color: T.textDim }}>Funding Stage:</span>
-                                    <span style={{ color: T.gold, border: `1px solid ${T.goldBorder}`, background: T.goldMuted, padding: "2px 8px", fontSize: 9 }}>{prospect.funding_stage.toUpperCase()}</span>
+                                    <span style={{ color: T.gold, border: `1px solid ${T.goldBorder}`, borderRadius: 8, background: T.goldMuted, padding: "2px 8px", fontSize: 9 }}>{prospect.funding_stage.toUpperCase()}</span>
                                 </div>
                                 <div style={{ display: "flex", flexDirection: "column", gap: 4, borderBottom: borderLine, paddingBottom: 6 }}>
                                     <span style={{ color: T.textDim }}>Funding Info:</span>
@@ -356,7 +356,7 @@ function ProspectDetailContent() {
                                     )}
                                 </div>
                                 {isFree && (
-                                    <div style={{ marginTop: 8, padding: "8px 10px", border: `1px dashed ${T.goldBorder}`, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 4 }}>
+                                    <div style={{ marginTop: 8, padding: "8px 10px", border: `1px dashed ${T.goldBorder}`, borderRadius: 12, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 4 }}>
                                         <span style={{ fontSize: 9, color: T.gold, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" }}>Pro Feature</span>
                                         <span style={{ fontSize: 8, color: T.textMuted }}>Contact details are locked. <a href="/billing" style={{ color: T.gold, textDecoration: "underline" }}>Upgrade to Pro</a> to unlock.</span>
                                     </div>
@@ -370,7 +370,7 @@ function ProspectDetailContent() {
                                 <SectionLabel>Decision Makers</SectionLabel>
                                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                     {prospect.decision_makers.map((dm: any) => (
-                                        <div key={dm.name} style={{ border: borderLine, padding: 14, background: T.card, display: "flex", justifyItems: "center", justifyContent: "space-between", alignItems: "center" }}>
+                                        <div key={dm.name} style={{ border: borderLine, borderRadius: 12, padding: 14, background: T.card, display: "flex", justifyItems: "center", justifyContent: "space-between", alignItems: "center" }}>
                                             <div>
                                                 <p style={{ fontSize: 12, fontWeight: 600, color: T.text, margin: 0 }}>{dm.name}</p>
                                                 <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, margin: "2px 0 0" }}>{dm.role}</p>
@@ -379,16 +379,13 @@ function ProspectDetailContent() {
                                                 {isFree ? (
                                                     <div style={{ display: "flex", alignItems: "center", gap: 4, opacity: 0.6 }} title="Upgrade to Pro to unlock contacts">
                                                         <span style={{ fontSize: 8, color: T.textDim, fontFamily: T.mono, textTransform: "uppercase" }}>Locked</span>
-                                                        <div style={{ width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center", border: borderLine, color: T.textDim }}>
-                                                            🔒
-                                                        </div>
                                                     </div>
                                                 ) : (
                                                     <>
                                                         <a href={`mailto:${dm.email}`}
                                                             style={{
                                                                 width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center",
-                                                                border: borderLine, color: T.textDim, transition: "all 0.15s", borderRadius: "0px"
+                                                                border: borderLine, color: T.textDim, transition: "all 0.15s", borderRadius: "12px"
                                                             }}
                                                             title="Email"
                                                             onMouseEnter={e => { e.currentTarget.style.borderColor = T.borderStrong; e.currentTarget.style.color = T.text; }}
@@ -399,7 +396,7 @@ function ProspectDetailContent() {
                                                         <a href={dm.linkedin} target="_blank" rel="noopener noreferrer"
                                                             style={{
                                                                 width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center",
-                                                                border: borderLine, color: T.textDim, transition: "all 0.15s", borderRadius: "0px"
+                                                                border: borderLine, color: T.textDim, transition: "all 0.15s", borderRadius: "12px"
                                                             }}
                                                             title="LinkedIn"
                                                             onMouseEnter={e => { e.currentTarget.style.borderColor = T.borderStrong; e.currentTarget.style.color = T.text; }}

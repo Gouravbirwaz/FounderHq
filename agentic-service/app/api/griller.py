@@ -74,7 +74,9 @@ async def generate_judge_opening_question(
             system_instruction, 
             api_key,
             prompt_name="griller_opening_question",
-            prompt_version=PromptService.get_active_version("griller_opening_question")
+            prompt_version=PromptService.get_active_version("griller_opening_question"),
+            max_tokens=160,
+            num_ctx=1024,
         )
         return res.get("question", f"Tell me more about how {startup_name} works.")
     except Exception:
@@ -276,6 +278,216 @@ async def generate_final_report(session: GrillerSession, api_key: str) -> dict:
             "recommendations": ["Refine customer acquisition economics.", "Focus on core MVP shipping velocity."]
         }
 
+def _build_transcript(session: GrillerSession, max_messages: int = 8) -> str:
+    transcript = (
+        f"Startup: {session.startup_name} ({session.industry})\n"
+        f"Pitch: {session.elevator_pitch}\n\n"
+        "Recent Boardroom Exchange:\n"
+    )
+    recent_msgs = session.history[-max_messages:] if len(session.history) > max_messages else session.history
+    for msg in recent_msgs:
+        if msg["role"] == "founder":
+            to_j = msg.get("judge_id", "")
+            to_n = JUDGES_PROFILES.get(to_j, {}).get("name", "VC Partner")
+            transcript += f"Founder (to {to_n}): {msg['content']}\n\n"
+        else:
+            j_id = msg.get("judge_id", "")
+            j_name = JUDGES_PROFILES.get(j_id, {}).get("name", "VC Partner")
+            transcript += f"{j_name}: {msg['content']}\n\n"
+    return transcript
+
+
+async def get_turn_evaluation_and_next_question(
+    *,
+    judge_id: str,
+    next_judge_id: Optional[str],
+    transcript: str,
+    startup_name: str,
+    industry: str,
+    current_score: float,
+    round_num: int,
+    api_key: str,
+) -> dict:
+    """Evaluate active judge's turn and generate next judge's question in one single fast LLM call."""
+    cur_prof = JUDGES_PROFILES[judge_id]
+    next_prof = JUDGES_PROFILES[next_judge_id] if next_judge_id else None
+
+    next_block = (
+        f"\nThen switch roles to {next_prof['name']} ({next_prof['title']}, Focus: {next_prof['focus']}). "
+        f"Ask 1 sharp, concise follow-up question (1-2 sentences) for Round {round_num} that hasn't been asked yet."
+        if next_prof
+        else ""
+    )
+    next_json_hint = (
+        '\n  "next_question": "Sharp 1-2 sentence question from the next judge"'
+        if next_prof
+        else ""
+    )
+
+    system_instruction = (
+        f"You are simulating a fast-paced VC boardroom for '{startup_name}' ({industry}).\n"
+        f"First, as {cur_prof['name']} ({cur_prof['title']}, Focus: {cur_prof['focus']}, current interest {current_score}/100):\n"
+        "- Give 'reactive_feedback': brief 1-2 sentence reaction directly addressing the founder's latest answer.\n"
+        "- Update 'current_interest_score' (integer 0-100).\n"
+        "- Score this specific answer 'answer_score' (integer 0-100) and give a 1-sentence 'answer_evaluation'."
+        f"{next_block}\n\n"
+        "Respond strictly with valid JSON matching:\n"
+        "{\n"
+        '  "reactive_feedback": "Brief 1-2 sentence critique...",\n'
+        '  "current_interest_score": 60,\n'
+        '  "answer_score": 68,\n'
+        '  "answer_evaluation": "1-sentence evidence-based evaluation."'
+        f"{',' if next_json_hint else ''}{next_json_hint}\n"
+        "}"
+    )
+
+    try:
+        res = await call_gemini_api(
+            transcript,
+            system_instruction,
+            api_key,
+            prompt_name="griller_judge_response",
+            prompt_version="2.0.0-combined",
+            max_tokens=320,
+            num_ctx=1536,
+        )
+        fallback_q = (
+            f"Can you detail your strategy regarding {next_prof['focus']}?"
+            if next_prof
+            else ""
+        )
+        return {
+            "reactive_feedback": res.get("reactive_feedback") or "Interesting response.",
+            "current_interest_score": max(10, min(100, int(res.get("current_interest_score", current_score)))),
+            "answer_score": max(0, min(100, int(res.get("answer_score", 50)))),
+            "answer_evaluation": res.get("answer_evaluation") or "Answer evaluated.",
+            "next_question": res.get("next_question") or fallback_q,
+        }
+    except Exception:
+        return {
+            "reactive_feedback": "Thanks for clarifying.",
+            "current_interest_score": int(current_score),
+            "answer_score": 50,
+            "answer_evaluation": "Response accepted for review.",
+            "next_question": (
+                f"Can you detail your strategy regarding {next_prof['focus']}?"
+                if next_prof
+                else ""
+            ),
+        }
+
+
+async def get_panel_verdicts_and_report(
+    session: GrillerSession,
+    active_judges: List[str],
+    api_key: str,
+) -> tuple[dict, dict]:
+    """Generate final verdicts for all active judges and the committee report in one single LLM call."""
+    eval_lines = []
+    for ev in session.evaluations:
+        j_name = JUDGES_PROFILES.get(ev["judge_id"], {}).get("name", ev["judge_id"])
+        eval_lines.append(
+            f"R{ev['round']} ({j_name}) Q: {ev['question']}\nA: {ev['answer']}\nScore: {ev['score']}/100 ({ev['evaluation']})"
+        )
+    scores_summary = ", ".join(
+        f"{j}: {round(float(session.judge_scores.get(j, 50.0)), 1)}/100 ({session.judge_status.get(j, 'active')})"
+        for j in ["vikram", "garry", "aarav"]
+    )
+    prompt = (
+        f"Startup: {session.startup_name} ({session.industry})\n"
+        f"Pitch: {session.elevator_pitch}\n"
+        f"Judge Interest Scores: {scores_summary}\n\n"
+        "Round Evaluations:\n" + "\n\n".join(eval_lines)
+    )
+    system_instruction = (
+        "You are the Venture Capital Investment Syndicate (Vikram Malhotra, Garry Tan, Aarav Sharma).\n"
+        f"Active judges voting now: {', '.join(active_judges)}.\n"
+        "For each active judge, rule ACCEPTED if their interest score >= 70 else REJECTED.\n"
+        "If ACCEPTED, include term_sheet {amount (INR float 20000000-100000000), post_money_val (INR float), equity_dilution (10-25), instrument, conditions}; if REJECTED, term_sheet MUST be null.\n"
+        "Return strict JSON:\n"
+        "{\n"
+        '  "judges": {\n'
+        '    "vikram": {"verdict": "ACCEPTED|REJECTED", "verdict_reason": "1-2 sentences", "term_sheet": null, "grades": {"market":"B","product":"B","financials":"B","team":"B"}, "final_score": 65},\n'
+        '    "garry": {...},\n'
+        '    "aarav": {...}\n'
+        "  },\n"
+        '  "report": {\n'
+        '    "verdict_title": "Syndicate Consensus ...",\n'
+        '    "executive_summary": "2-3 sentence summary citing founder answers.",\n'
+        '    "evidence_points": [{"round": 1, "judge": "Vikram Malhotra", "statement": "Topic", "explanation": "Evidence from answer"}],\n'
+        '    "strengths": ["Strength 1", "Strength 2"],\n'
+        '    "weaknesses": ["Gap 1", "Gap 2"],\n'
+        '    "recommendations": ["Recommendation 1", "Recommendation 2"]\n'
+        "  }\n"
+        "}"
+    )
+
+    try:
+        res = await call_gemini_api(
+            prompt,
+            system_instruction,
+            api_key,
+            prompt_name="griller_final_report",
+            prompt_version="2.0.0-combined",
+            max_tokens=750,
+            num_ctx=2048,
+        )
+    except Exception:
+        res = {}
+
+    raw_judges = res.get("judges") if isinstance(res.get("judges"), dict) else {}
+    verdicts: dict = {}
+    for j_id in ["vikram", "garry", "aarav"]:
+        score = max(10, min(100, int(round(float(session.judge_scores.get(j_id, 50.0))))))
+        if session.judge_status.get(j_id) != "active":
+            verdicts[j_id] = {
+                "verdict": "REJECTED",
+                "verdict_reason": "Walked out during grilling due to critical concerns.",
+                "term_sheet": None,
+                "grades": {"market": "D", "product": "F", "financials": "F", "team": "D"},
+                "final_score": score,
+            }
+            continue
+
+        rj = raw_judges.get(j_id) if isinstance(raw_judges.get(j_id), dict) else {}
+        final_s = max(10, min(100, int(rj.get("final_score", score))))
+        v_str = str(rj.get("verdict") or ("ACCEPTED" if final_s >= 70 else "REJECTED")).upper()
+        if final_s < 70:
+            v_str = "REJECTED"
+        verdicts[j_id] = {
+            "verdict": v_str,
+            "verdict_reason": rj.get("verdict_reason") or "Evaluated across pitch metrics, product moat, and market scale.",
+            "term_sheet": rj.get("term_sheet") if v_str == "ACCEPTED" and isinstance(rj.get("term_sheet"), dict) else None,
+            "grades": rj.get("grades") if isinstance(rj.get("grades"), dict) else {"market": "B" if final_s >= 70 else "C", "product": "B" if final_s >= 70 else "C", "financials": "B" if final_s >= 70 else "C", "team": "B"},
+            "final_score": final_s,
+        }
+
+    deals = sum(1 for v in verdicts.values() if v["verdict"] == "ACCEPTED")
+    passed = deals >= 2
+    status_str = "ACCEPTED" if passed else "REJECTED"
+    raw_report = res.get("report") if isinstance(res.get("report"), dict) else {}
+    report = {
+        "passed": passed,
+        "verdict_title": raw_report.get("verdict_title") or f"Syndicate Panel: {status_str}",
+        "executive_summary": raw_report.get("executive_summary") or (
+            f"The committee completed reviewing {session.startup_name}. Decision: {status_str} ({deals}/3 partners in favor)."
+        ),
+        "evidence_points": raw_report.get("evidence_points") if isinstance(raw_report.get("evidence_points"), list) and raw_report.get("evidence_points") else [
+            {
+                "round": ev["round"],
+                "judge": JUDGES_PROFILES.get(ev["judge_id"], {}).get("name", ev["judge_id"]),
+                "statement": ev["question"][:90],
+                "explanation": ev["evaluation"],
+            }
+            for ev in session.evaluations[:3]
+        ],
+        "strengths": raw_report.get("strengths") if isinstance(raw_report.get("strengths"), list) else ["Clear problem framing."],
+        "weaknesses": raw_report.get("weaknesses") if isinstance(raw_report.get("weaknesses"), list) else ["Deepen quantitative unit economics."],
+        "recommendations": raw_report.get("recommendations") if isinstance(raw_report.get("recommendations"), list) else ["Validate CAC payback and retention cohorts."],
+    }
+    return verdicts, report
+
+
 @router.post("/start")
 async def start_session(
     payload: StartRequest, 
@@ -355,26 +567,24 @@ async def respond_session(
     session.history.append({"role": "founder", "judge_id": session.active_speaker, "content": user_msg})
     
     current_idx = session.current_question_index
-    
-    transcript = f"Startup: {session.startup_name} ({session.industry})\nPitch: {session.elevator_pitch}\n\nBoardroom Transcript:\n"
-    for msg in session.history:
-        if msg["role"] == "founder":
-            to_j = msg.get("judge_id", "")
-            to_n = JUDGES_PROFILES.get(to_j, {}).get("name", "VC Partner")
-            transcript += f"Founder (to {to_n}): {msg['content']}\n\n"
-        else:
-            j_id = msg.get("judge_id", "")
-            j_name = JUDGES_PROFILES.get(j_id, {}).get("name", "VC Partner")
-            transcript += f"{j_name}: {msg['content']}\n\n"
-            
-    res = await get_judge_response(
-        session.active_speaker,
-        transcript,
-        session.startup_name,
-        session.industry,
-        session.elevator_pitch,
-        session.judge_scores.get(session.active_speaker, 50.0),
-        api_key
+    transcript = _build_transcript(session, max_messages=8)
+
+    candidate_next: Optional[str] = None
+    if current_idx < 4:
+        active_now = [j for j, st in session.judge_status.items() if st == "active"]
+        others = [j for j in active_now if j != session.active_speaker]
+        pool = others if others else active_now
+        candidate_next = random.choice(pool) if pool else None
+
+    res = await get_turn_evaluation_and_next_question(
+        judge_id=session.active_speaker,
+        next_judge_id=candidate_next,
+        transcript=transcript,
+        startup_name=session.startup_name,
+        industry=session.industry,
+        current_score=session.judge_scores.get(session.active_speaker, 50.0),
+        round_num=current_idx + 2,
+        api_key=api_key,
     )
     
     active_speaker_question = "Tell me more about your startup."
@@ -450,22 +660,8 @@ async def respond_session(
         }
 
     if current_idx < 4:
-        candidates = [j for j in active_judges if j != session.active_speaker]
-        if not candidates:
-            candidates = active_judges
-        next_speaker = random.choice(candidates)
-        
-        updated_transcript = transcript + f"{JUDGES_PROFILES[session.active_speaker]['name']}: {response_text}\n\n"
-        
-        next_question = await get_next_speaker_question(
-            next_speaker,
-            updated_transcript,
-            session.startup_name,
-            session.industry,
-            session.elevator_pitch,
-            session.current_question_index + 2,
-            api_key
-        )
+        next_speaker = candidate_next if (candidate_next and session.judge_status.get(candidate_next) == "active") else active_judges[0]
+        next_question = res.get("next_question") or f"Can you detail your strategy regarding {JUDGES_PROFILES[next_speaker]['focus']}?"
         
         session.history.append({"role": "vc", "judge_id": next_speaker, "content": next_question})
         
@@ -495,51 +691,14 @@ async def respond_session(
             "judges": judges_output
         }
     else:
-        verdicts = {}
-        
-        for j_id in ["vikram", "garry", "aarav"]:
-            if session.judge_status.get(j_id) != "active":
-                verdicts[j_id] = {
-                    "verdict": "REJECTED",
-                    "verdict_reason": "Walked out during grilling due to critical concerns.",
-                    "term_sheet": None,
-                    "grades": {"market": "D", "product": "F", "financials": "F", "team": "D"},
-                    "final_score": session.judge_scores[j_id]
-                }
-        
-        for j_id in ["vikram", "garry", "aarav"]:
+        verdicts, combined_report = await get_panel_verdicts_and_report(
+            session=session,
+            active_judges=active_judges,
+            api_key=api_key,
+        )
+        for j_id, res_v in verdicts.items():
+            session.judge_scores[j_id] = res_v["final_score"]
             if session.judge_status.get(j_id) == "active":
-                t_str = f"Startup: {session.startup_name} ({session.industry})\nPitch: {session.elevator_pitch}\n\nBoardroom Transcript:\n"
-                for msg in session.history:
-                    if msg["role"] == "founder":
-                        to_j = msg.get("judge_id", "")
-                        to_n = JUDGES_PROFILES.get(to_j, {}).get("name", "VC Partner")
-                        t_str += f"Founder (to {to_n}): {msg['content']}\n\n"
-                    else:
-                        m_id = msg.get("judge_id", "")
-                        m_name = JUDGES_PROFILES.get(m_id, {}).get("name", "VC Partner")
-                        t_str += f"{m_name}: {msg['content']}\n\n"
-                
-                t_str += "Delivered Verdicts:\n"
-                for dec_id, dec_v in verdicts.items():
-                    if session.judge_status.get(dec_id) == "active" or dec_v["verdict"] == "ACCEPTED":
-                        dec_name = JUDGES_PROFILES[dec_id]["name"]
-                        t_str += f"- {dec_name}: {dec_v['verdict']} because {dec_v['verdict_reason']}\n"
-                t_str += "\n"
-                
-                res_v = await get_judge_verdict(
-                    j_id, 
-                    t_str, 
-                    session.startup_name, 
-                    session.industry, 
-                    session.elevator_pitch,
-                    session.judge_scores.get(j_id, 50.0), 
-                    api_key
-                )
-                
-                verdicts[j_id] = res_v
-                session.judge_scores[j_id] = res_v["final_score"]
-                
                 decision_text = f"My Verdict is {res_v['verdict']}. Reason: {res_v['verdict_reason']}"
                 session.history.append({"role": "vc", "judge_id": j_id, "content": decision_text})
                 
@@ -568,7 +727,7 @@ async def respond_session(
             
         session.judge_verdicts = verdicts
         session.is_completed = True
-        session.report = await generate_final_report(session, api_key)
+        session.report = combined_report
         
         final_report = f"Session completed. Overall Verdict: {overall_verdict}. Total investments: {deals}/3"
         session.history.append({"role": "vc", "content": final_report})

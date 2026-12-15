@@ -1,26 +1,12 @@
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-String getEffectiveHuddleUrl() {
-  const explicitHuddle = String.fromEnvironment('HUDDLE_URL');
-  if (explicitHuddle.isNotEmpty) {
-    return explicitHuddle;
-  }
-
-  const apiUrl = String.fromEnvironment('API_URL');
-  if (apiUrl.isNotEmpty) {
-    if (apiUrl.contains(':8000')) {
-      return apiUrl.replaceAll(':8000', ':5001');
-    }
-  }
-
-  return 'https://unengaged-slatier-anibal.ngrok-free.dev';
-}
+import '../core/huddle_client.dart';
 
 class SocketService {
   late IO.Socket _socket;
   final String serverUrl;
+  String? _lastToken;
 
   SocketService({String? serverUrl}) : serverUrl = serverUrl ?? getEffectiveHuddleUrl() {
     debugPrint('Huddle Socket Connecting to: ${this.serverUrl}');
@@ -31,14 +17,25 @@ class SocketService {
     _socket = IO.io(serverUrl, <String, dynamic>{
       'transports': ['websocket', 'polling'],
       'autoConnect': false,
+      'extraHeaders': {
+        'ngrok-skip-browser-warning': 'true',
+      },
     });
 
     _socket.onConnect((_) {
       debugPrint('Socket Connected');
     });
 
-    _socket.onDisconnect((_) {
-      debugPrint('Socket Disconnected');
+    _socket.onConnectError((err) {
+      debugPrint('Socket Connect Error: $err');
+    });
+
+    _socket.onError((err) {
+      debugPrint('Socket Error: $err');
+    });
+
+    _socket.onDisconnect((reason) {
+      debugPrint('Socket Disconnected: $reason');
     });
 
     // Market Alerts
@@ -64,7 +61,20 @@ class SocketService {
   }
 
   void connect(String token) {
+    final tokenChanged = _lastToken != null && _lastToken != token;
+    _lastToken = token;
+
+    // socket_io_client v3 sends Socket.auth in the CONNECT packet, not io.options['auth']
+    _socket.auth = {'token': token};
     _socket.io.options?['auth'] = {'token': token};
+    _socket.io.options?['extraHeaders'] = {
+      'ngrok-skip-browser-warning': 'true',
+      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+
+    if (tokenChanged && _socket.connected) {
+      _socket.disconnect();
+    }
     if (!_socket.connected) {
       _socket.connect();
     }

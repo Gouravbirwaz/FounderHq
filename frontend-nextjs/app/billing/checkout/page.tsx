@@ -14,12 +14,12 @@ import { toast, ToastProvider } from "@/components/ui/Toast";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    goldDim:      "#B8892A",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    goldDim:      "var(--text-secondary, #A1A1AA)",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
     down:         "#F43F5E",
     downBg:       "rgba(244,63,94,0.08)",
     text:         "var(--text-primary)",
@@ -144,7 +144,11 @@ function CheckoutContent() {
         qr_mode: string;
         gateway_mode: string;
         merchant_upi_vpa: string;
+        amount?: number;
     } | null>(null);
+    const [qrLoading, setQrLoading]         = useState(false);
+    const [qrError, setQrError]             = useState<string | null>(null);
+    const [qrImgFailed, setQrImgFailed]     = useState(false);
     const [utrInput, setUtrInput]             = useState("");
     const [submittingUtr, setSubmittingUtr]   = useState(false);
     const [utrSubmitted, setUtrSubmitted]     = useState(false);
@@ -160,29 +164,36 @@ function CheckoutContent() {
         setLoading(false);
     }, [router]);
 
+    const loadDynamicQr = async () => {
+        setQrLoading(true);
+        setQrError(null);
+        setQrImgFailed(false);
+        try {
+            const res = await apiFetch("/billing/create-upi-qr", {
+                method: "POST",
+                body: JSON.stringify({
+                    plan: plan.id,
+                    billing_cycle: billingCycle,
+                    coupon_code: appliedCoupon?.code || null,
+                }),
+            });
+            setQrSession(res);
+            setQrExpiresIn(600);
+            setUtrSubmitted(false);
+            setAutoDetected(false);
+        } catch (err: any) {
+            setQrSession(null);
+            setQrError(err?.message || "Failed to generate dynamic Razorpay QR session.");
+        } finally {
+            setQrLoading(false);
+        }
+    };
+
     // Initialize tracked UPI QR session via backend (Razorpay QR API or tracked UTR)
     useEffect(() => {
         if (loading || paymentMethod !== "upi_qr") return;
-        let cancelled = false;
-        const initQr = async () => {
-            try {
-                const res = await apiFetch("/billing/create-upi-qr", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        plan: plan.id,
-                        billing_cycle: billingCycle,
-                        coupon_code: appliedCoupon?.code || null,
-                    }),
-                });
-                if (!cancelled) {
-                    setQrSession(res);
-                    setQrExpiresIn(600);
-                    setUtrSubmitted(false);
-                }
-            } catch {}
-        };
-        initQr();
-        return () => { cancelled = true; };
+        loadDynamicQr();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loading, paymentMethod, plan.id, billingCycle, appliedCoupon?.code]);
 
     // Live countdown timer for dynamic payment window
@@ -217,10 +228,12 @@ function CheckoutContent() {
     const discountAmount = Math.round(basePrice * discountFactor);
     const finalPrice = Math.max(0, basePrice - discountAmount);
 
+    const qrPayableAmount = qrSession?.amount ?? finalPrice;
     const dynamicSessionId = qrSession?.session_id || "FHQ-INIT";
     const upiVpa = qrSession?.merchant_upi_vpa || "gouravbirwaz@oksbi";
-    const qrData = `upi://pay?pa=${upiVpa}&pn=FounderHQ%20Technologies&am=${finalPrice}&cu=INR&tr=${dynamicSessionId}`;
-    const qrCodeUrl = qrSession?.qr_image_url || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+    const qrData = `upi://pay?pa=${upiVpa}&pn=FounderHQ%20Technologies&am=${qrPayableAmount}&cu=INR&tr=${dynamicSessionId}`;
+    const fallbackQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+    const qrCodeUrl = (!qrImgFailed && qrSession?.qr_image_url) ? qrSession.qr_image_url : fallbackQrUrl;
 
     const handleSubmitUtr = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -309,6 +322,18 @@ function CheckoutContent() {
                     name: user?.name || "",
                     email: user?.email || "",
                 },
+                config: {
+                    display: {
+                        blocks: {
+                            upi: {
+                                name: "Pay via UPI / Dynamic QR",
+                                instruments: [{ method: "upi" }],
+                            },
+                        },
+                        sequence: ["block.upi"],
+                        preferences: { show_default_blocks: true },
+                    },
+                },
                 theme: { color: T.goldDim },
                 handler: async (response: any) => {
                     try {
@@ -374,7 +399,7 @@ function CheckoutContent() {
                         <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.18em" }}>
                             FounderHQ Technologies · Payment Gateway Orchestration
                         </span>
-                        <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, border: "1px solid rgba(91,175,133,0.3)", padding: "1px 6px" }}>
+                        <span style={{ fontFamily: T.mono, fontSize: 8, color: T.up, background: T.upBg, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 8, padding: "1px 6px" }}>
                             Live Gateway Link
                         </span>
                     </div>
@@ -392,7 +417,7 @@ function CheckoutContent() {
                         display: "flex", alignItems: "center", gap: 7, padding: "7px 16px",
                         background: "transparent", border: borderLine, color: T.textMuted,
                         fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em",
-                        textTransform: "uppercase", cursor: "pointer", borderRadius: 0, flexShrink: 0,
+                        textTransform: "uppercase", cursor: "pointer", borderRadius: 12, flexShrink: 0,
                     }}
                     onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = T.borderStrong; (e.currentTarget as HTMLElement).style.color = T.text; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = T.border; (e.currentTarget as HTMLElement).style.color = T.textMuted; }}
@@ -408,12 +433,12 @@ function CheckoutContent() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
 
                     {/* 1. Dynamic Plan & Term Selector Card */}
-                    <div style={{ border: borderLine, borderTop: `2px solid ${T.gold}`, background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ border: borderLine, borderRadius: 14, borderTop: `2px solid ${T.gold}`, background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
                             <SectionLabel>Subscription Configuration</SectionLabel>
 
                             {/* Billing Cycle Switcher: Monthly vs Annual (Save 20%) */}
-                            <div style={{ display: "flex", alignItems: "center", border: borderLine, background: T.surface, padding: 2 }}>
+                            <div style={{ display: "flex", alignItems: "center", border: borderLine, borderRadius: 8, background: T.surface, padding: 2 }}>
                                 <button
                                     onClick={() => setBillingCycle("monthly")}
                                     style={{
@@ -438,7 +463,7 @@ function CheckoutContent() {
                                     }}
                                 >
                                     <span>Annual</span>
-                                    <span style={{ fontSize: 8, background: T.goldMuted, color: T.gold, padding: "1px 5px", border: `1px solid ${T.goldBorder}` }}>
+                                    <span style={{ fontSize: 8, background: T.goldMuted, color: T.gold, padding: "1px 5px", border: `1px solid ${T.goldBorder}`, borderRadius: 8 }}>
                                         Save 20%
                                     </span>
                                 </button>
@@ -456,7 +481,7 @@ function CheckoutContent() {
                                         key={p.id}
                                         onClick={() => setSelectedPlanId(p.id)}
                                         style={{
-                                            border: selected ? `1px solid ${T.gold}` : borderLine,
+                                            border: selected ? `1px solid ${T.gold}` : borderLine, borderRadius: 12,
                                             background: selected ? T.surface : T.card,
                                             padding: 16, cursor: "pointer",
                                             display: "flex", justifyContent: "space-between", alignItems: "flex-start",
@@ -467,7 +492,7 @@ function CheckoutContent() {
                                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                                 <span style={{ fontSize: 14, fontWeight: 700, color: T.text }}>{p.name}</span>
                                                 {p.popular && (
-                                                    <span style={{ fontFamily: T.mono, fontSize: 7, color: T.gold, border: `1px solid ${T.goldBorder}`, padding: "1px 4px" }}>
+                                                    <span style={{ fontFamily: T.mono, fontSize: 7, color: T.gold, border: `1px solid ${T.goldBorder}`, borderRadius: 8, padding: "1px 4px" }}>
                                                         Recommended
                                                     </span>
                                                 )}
@@ -487,7 +512,7 @@ function CheckoutContent() {
                     </div>
 
                     {/* 2. Dynamic Payment Gateway Rails Selector */}
-                    <div style={{ border: borderLine, background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <SectionLabel>Select Dynamic Payment Rail</SectionLabel>
                             <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 8, color: T.textDim }}>
@@ -525,7 +550,7 @@ function CheckoutContent() {
                                         key={tab.id}
                                         onClick={() => setPaymentMethod(tab.id)}
                                         style={{
-                                            border: active ? `1px solid ${T.gold}` : borderLine,
+                                            border: active ? `1px solid ${T.gold}` : borderLine, borderRadius: 12,
                                             background: active ? T.surface : "transparent",
                                             padding: "12px 14px", cursor: "pointer",
                                             display: "flex", flexDirection: "column", gap: 6,
@@ -544,7 +569,7 @@ function CheckoutContent() {
 
                         {/* Rail 1: Razorpay Instant Dynamic Checkout */}
                         {paymentMethod === "razorpay" && (
-                            <div style={{ border: borderLine, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 14 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <CreditCard size={15} style={{ color: T.gold }} />
@@ -562,7 +587,7 @@ function CheckoutContent() {
 
                                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingTop: 4 }}>
                                     {["UPI Intent", "Visa / Mastercard", "NetBanking (HDFC/ICICI/SBI)", "Corporate RuPay"].map(b => (
-                                        <span key={b} style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, border: borderLine, padding: "2px 8px", background: T.card }}>
+                                        <span key={b} style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, border: borderLine, borderRadius: 8, padding: "2px 8px", background: T.card }}>
                                             {b}
                                         </span>
                                     ))}
@@ -576,7 +601,7 @@ function CheckoutContent() {
                                         display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                                         background: T.gold, border: `1px solid ${T.gold}`, color: "#000",
                                         fontFamily: T.mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em",
-                                        textTransform: "uppercase", cursor: "pointer", borderRadius: 0,
+                                        textTransform: "uppercase", cursor: "pointer", borderRadius: 12,
                                         opacity: processing ? 0.6 : 1,
                                     }}
                                 >
@@ -588,7 +613,7 @@ function CheckoutContent() {
 
                         {/* Rail 2: Dynamic Smart UPI QR */}
                         {paymentMethod === "upi_qr" && (
-                            <div style={{ border: borderLine, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 16 }}>
+                            <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 16 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <Smartphone size={15} style={{ color: T.gold }} />
@@ -603,18 +628,50 @@ function CheckoutContent() {
 
                                 <div className="flex flex-col sm:flex-row items-center gap-6 pt-2">
                                     {/* QR Code Container */}
-                                    <div style={{ padding: 10, background: "#FFF", border: borderLine, flexShrink: 0 }}>
-                                        <img src={qrCodeUrl} alt="UPI Payment QR" style={{ width: 160, height: 160, display: "block" }} />
+                                    <div style={{ padding: 10, background: "#FFF", border: borderLine, borderRadius: 12, flexShrink: 0, width: 182, height: 182, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                        {qrLoading ? (
+                                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, color: "#111" }}>
+                                                <RefreshCw size={20} className="animate-spin" />
+                                                <span style={{ fontFamily: T.mono, fontSize: 9, textAlign: "center" }}>GENERATING QR…</span>
+                                            </div>
+                                        ) : qrError ? (
+                                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: 8, textAlign: "center" }}>
+                                                <span style={{ fontFamily: T.mono, fontSize: 9, color: "#B91C1C" }}>QR FAILED</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={loadDynamicQr}
+                                                    style={{ padding: "6px 10px", background: "#111", color: "#FFF", border: "none", fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}
+                                                >
+                                                    RETRY QR
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <img
+                                                src={qrCodeUrl}
+                                                alt="UPI Payment QR"
+                                                onError={() => {
+                                                    if (!qrImgFailed && qrSession?.qr_image_url) {
+                                                        setQrImgFailed(true);
+                                                    }
+                                                }}
+                                                style={{ width: 160, height: 160, display: "block", objectFit: "contain" }}
+                                            />
+                                        )}
                                     </div>
 
                                     {/* Instructions & VPA */}
                                     <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
+                                        {qrError && (
+                                            <div style={{ padding: "8px 12px", border: `1px solid ${T.down}`, borderRadius: 12, background: T.downBg, fontFamily: T.mono, fontSize: 10, color: T.down }}>
+                                                {qrError}
+                                            </div>
+                                        )}
                                         <p style={{ fontSize: 11, color: T.textMuted, margin: 0, lineHeight: 1.6 }}>
-                                            Scan with <strong>Google Pay, PhonePe, Paytm, CRED, or BHIM</strong>. The exact amount of <strong>₹{finalPrice.toLocaleString("en-IN")}</strong> is auto-filled.
+                                            Scan with <strong>Google Pay, PhonePe, Paytm, CRED, or BHIM</strong>. The exact amount of <strong>₹{qrPayableAmount.toLocaleString("en-IN")}</strong> is auto-filled.
                                         </p>
 
                                         {/* Merchant VPA row with copy */}
-                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", border: borderLine, background: T.card }}>
+                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", border: borderLine, borderRadius: 12, background: T.card }}>
                                             <div>
                                                 <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Merchant VPA:</span>
                                                 <p style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 700, color: T.text, margin: 0 }}>{upiVpa}</p>
@@ -633,7 +690,7 @@ function CheckoutContent() {
                                         </div>
 
                                         {/* Auto-detection telemetry & UTR confirmation */}
-                                        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, background: T.card }}>
+                                        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, borderRadius: 12, background: T.card }}>
                                             {autoDetected ? (
                                                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.up, fontWeight: 600 }}>
                                                     <CheckCircle2 size={13} /> Payment detected! Activating your account…
@@ -652,7 +709,7 @@ function CheckoutContent() {
 
                                         {qrSession?.qr_mode !== "razorpay_qr" && (
                                             utrSubmitted ? (
-                                                <div style={{ padding: "10px 12px", border: `1px solid ${T.up}`, background: T.upBg, fontFamily: T.mono, fontSize: 10, color: T.up }}>
+                                                <div style={{ padding: "10px 12px", border: `1px solid ${T.up}`, borderRadius: 12, background: T.upBg, fontFamily: T.mono, fontSize: 10, color: T.up }}>
                                                     UTR reference recorded. Verification pending.
                                                 </div>
                                             ) : (
@@ -662,7 +719,7 @@ function CheckoutContent() {
                                                         value={utrInput}
                                                         onChange={(e) => setUtrInput(e.target.value)}
                                                         placeholder="Enter 12-digit UPI UTR / Ref ID"
-                                                        style={{ flex: 1, padding: "9px 12px", background: T.card, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none" }}
+                                                        style={{ flex: 1, padding: "9px 12px", background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none" }}
                                                     />
                                                     <button
                                                         type="submit"
@@ -686,7 +743,7 @@ function CheckoutContent() {
                                     <button
                                         type="button"
                                         onClick={handleRazorpayGateway}
-                                        style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                        style={{ padding: "7px 12px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
                                     >
                                         Open Razorpay Modal
                                     </button>
@@ -696,7 +753,7 @@ function CheckoutContent() {
 
                         {/* Rail 3: Corporate Wire Transfer (NEFT/RTGS) */}
                         {paymentMethod === "wire" && (
-                            <div style={{ border: borderLine, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.surface, display: "flex", flexDirection: "column", gap: 14 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                     <Building size={15} style={{ color: T.gold }} />
                                     <span style={{ fontSize: 13, fontWeight: 600, color: T.text }}>
@@ -707,7 +764,7 @@ function CheckoutContent() {
                                     For venture studios and startups requiring formal institutional bank-to-bank settlement with TDS deduction or corporate invoicing.
                                 </p>
 
-                                <div style={{ display: "flex", flexDirection: "column", gap: 8, fontFamily: T.mono, fontSize: 10, background: T.card, padding: 14, border: borderLine }}>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8, fontFamily: T.mono, fontSize: 10, background: T.card, padding: 14, border: borderLine, borderRadius: 12 }}>
                                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                                         <span style={{ color: T.textDim }}>Beneficiary Name:</span>
                                         <span style={{ color: T.text, fontWeight: 600 }}>FounderHQ Technologies Pvt Ltd</span>
@@ -737,12 +794,12 @@ function CheckoutContent() {
                     </div>
 
                     {/* 3. Feature Comparison Table */}
-                    <div style={{ border: borderLine, background: T.card, padding: "20px 24px" }}>
+                    <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: "20px 24px" }}>
                         <div style={{ marginBottom: 14 }}>
                             <SectionLabel>Plan Features Comparison</SectionLabel>
                         </div>
 
-                        <div style={{ border: borderLine }}>
+                        <div style={{ border: borderLine, borderRadius: 12 }}>
                             <div className="grid grid-cols-3" style={{ borderBottom: borderLine, background: T.surface }}>
                                 {["Feature", "Starter (Free)", plan.name].map((h, i) => (
                                     <div key={h} style={{ padding: "10px 14px", fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: i === 2 ? T.goldDim : T.textDim, borderLeft: i > 0 ? borderLine : "none" }}>
@@ -788,7 +845,7 @@ function CheckoutContent() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }} className="lg:sticky lg:top-5">
 
                     {/* Order Summary Breakdown Card */}
-                    <div style={{ border: borderLine, borderTop: `2px solid ${T.gold}`, background: T.card }}>
+                    <div style={{ border: borderLine, borderRadius: 12, borderTop: `2px solid ${T.gold}`, background: T.card }}>
                         <div style={{ padding: "20px 24px", borderBottom: borderLine }}>
                             <SectionLabel>Dynamic Invoice Summary</SectionLabel>
 
@@ -857,7 +914,7 @@ function CheckoutContent() {
                                         value={couponInput}
                                         onChange={e => setCouponInput(e.target.value)}
                                         style={{
-                                            flex: 1, padding: "7px 10px", background: T.card, border: borderLine,
+                                            flex: 1, padding: "7px 10px", background: T.card, border: borderLine, borderRadius: 12,
                                             color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none",
                                             textTransform: "uppercase",
                                         }}
@@ -865,7 +922,7 @@ function CheckoutContent() {
                                     <button
                                         type="submit"
                                         style={{
-                                            padding: "7px 14px", background: T.surface, border: borderLine,
+                                            padding: "7px 14px", background: T.surface, border: borderLine, borderRadius: 12,
                                             color: T.text, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                             textTransform: "uppercase", cursor: "pointer",
                                         }}
@@ -879,7 +936,7 @@ function CheckoutContent() {
                         {/* Automated Checkout Execution / Real-time Status */}
                         <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
                             {autoDetected ? (
-                                <div style={{ padding: "16px 20px", background: T.upBg, border: "1px solid rgba(91,175,133,0.3)", display: "flex", flexDirection: "column", gap: 6, textAlign: "center" }}>
+                                <div style={{ padding: "16px 20px", background: T.upBg, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 12, display: "flex", flexDirection: "column", gap: 6, textAlign: "center" }}>
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: T.up, fontFamily: T.mono, fontSize: 11, fontWeight: 700 }}>
                                         <CheckCircle2 size={16} /> PAYMENT VERIFIED
                                     </div>
@@ -896,7 +953,7 @@ function CheckoutContent() {
                                         display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                                         background: T.gold, border: `1px solid ${T.gold}`, color: "#000",
                                         fontFamily: T.mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em",
-                                        textTransform: "uppercase", cursor: "pointer", borderRadius: 0,
+                                        textTransform: "uppercase", cursor: "pointer", borderRadius: 12,
                                         opacity: processing ? 0.6 : 1,
                                     }}
                                 >
@@ -904,7 +961,7 @@ function CheckoutContent() {
                                     {processing ? "Authorizing Gateway…" : `Pay ₹${finalPrice.toLocaleString("en-IN")} with Razorpay`}
                                 </button>
                             ) : paymentMethod === "upi_qr" ? (
-                                <div style={{ padding: "14px 18px", border: borderLine, background: T.surface, display: "flex", flexDirection: "column", gap: 8 }}>
+                                <div style={{ padding: "14px 18px", border: borderLine, borderRadius: 12, background: T.surface, display: "flex", flexDirection: "column", gap: 8 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.gold, fontWeight: 600 }}>
                                         <span style={{ width: 6, height: 6, borderRadius: "50%", background: T.gold, display: "inline-block", animation: "pulse 1.5s infinite" }} />
                                         LIVE GATEWAY LISTENER ACTIVE
@@ -914,7 +971,7 @@ function CheckoutContent() {
                                     </p>
                                 </div>
                             ) : (
-                                <div style={{ padding: "14px 18px", border: borderLine, background: T.surface, display: "flex", flexDirection: "column", gap: 8 }}>
+                                <div style={{ padding: "14px 18px", border: borderLine, borderRadius: 12, background: T.surface, display: "flex", flexDirection: "column", gap: 8 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.gold, fontWeight: 600 }}>
                                         <Building size={12} /> CORPORATE SETTLEMENT ACTIVE
                                     </div>
@@ -928,7 +985,7 @@ function CheckoutContent() {
                                 onClick={() => router.push("/billing")}
                                 style={{
                                     width: "100%", padding: "8px 16px",
-                                    background: "transparent", border: borderLine, color: T.textMuted,
+                                    background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.1em",
                                     textTransform: "uppercase", cursor: "pointer",
                                 }}
@@ -950,7 +1007,7 @@ function CheckoutContent() {
                     </div>
 
                     {/* What's Included Quick Card */}
-                    <div style={{ border: borderLine, background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
                         <SectionLabel>Included with {plan.name}</SectionLabel>
                         <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0, listStyle: "none" }}>
                             {plan.features.map((f, i) => (

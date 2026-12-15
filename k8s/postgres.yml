@@ -79,3 +79,90 @@ spec:
     - port: 5432
       targetPort: 5432
       name: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-replica
+  namespace: founderhq-ns
+spec:
+  serviceName: postgres-read
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-replica
+  template:
+    metadata:
+      labels:
+        app: postgres-replica
+    spec:
+      containers:
+        - name: postgres-replica
+          image: pgvector/pgvector:pg15
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: POSTGRES_DB
+          command:
+            - bash
+            - -c
+            - |
+              if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+                rm -rf /var/lib/postgresql/data/*
+                until pg_isready -h postgres -p 5432 -U "$POSTGRES_USER"; do sleep 2; done
+                PGPASSWORD="$POSTGRES_PASSWORD" pg_basebackup -h postgres -p 5432 -U "$POSTGRES_USER" -D /var/lib/postgresql/data -Fp -Xs -R -P
+              fi
+              chown -R postgres:postgres /var/lib/postgresql/data
+              chmod 700 /var/lib/postgresql/data
+              exec gosu postgres postgres -c hot_standby=on
+          volumeMounts:
+            - name: postgres-replica-data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-replica-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-read
+  namespace: founderhq-ns
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres-replica
+  ports:
+    - port: 5432
+      targetPort: 5432
+      name: postgres

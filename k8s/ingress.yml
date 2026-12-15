@@ -12,6 +12,94 @@ spec:
   rules:
      - http:
         paths:
+          # Decoupled Fundraising Microservice
+          - path: /api/v1/funding
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /server/api/v1/funding
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /api/v1/fundraise
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /server/api/v1/fundraise
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /api/v1/safe
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /server/api/v1/safe
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /api/v1/updates
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /server/api/v1/updates
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+          - path: /ws/deal-room
+            pathType: Prefix
+            backend:
+              service:
+                name: fundraising-service
+                port:
+                  number: 8007
+
+          # Decoupled Market Intelligence Microservice
+          - path: /api/v1/market
+            pathType: Prefix
+            backend:
+              service:
+                name: market-service
+                port:
+                  number: 8008
+          - path: /server/api/v1/market
+            pathType: Prefix
+            backend:
+              service:
+                name: market-service
+                port:
+                  number: 8008
+          - path: /ws/market
+            pathType: Prefix
+            backend:
+              service:
+                name: market-service
+                port:
+                  number: 8008
+
           # Mobile App & Standard REST API Routes
           - path: /api/v1
             pathType: Prefix

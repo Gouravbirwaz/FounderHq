@@ -19,13 +19,24 @@ def _utcnow() -> datetime:
 # ---------------------------------------------------------------------------
 _motor_client: Optional[motor.motor_asyncio.AsyncIOMotorClient] = None
 _motor_db = None
+_motor_loop: Optional[asyncio.AbstractEventLoop] = None
 
 
 def _get_db():
-    global _motor_client, _motor_db
-    if _motor_client is None:
+    global _motor_client, _motor_db, _motor_loop
+    try:
+        current_loop = asyncio.get_running_loop()
+    except RuntimeError:
+        current_loop = None
+
+    if (
+        _motor_client is None
+        or (_motor_loop is not None and current_loop is not _motor_loop)
+        or (_motor_loop is not None and _motor_loop.is_closed())
+    ):
         _motor_client = motor.motor_asyncio.AsyncIOMotorClient(MONGO_URL)
         _motor_db = _motor_client[DB_NAME]
+        _motor_loop = current_loop
     return _motor_db
 
 
@@ -167,6 +178,7 @@ async def update_agent_status(job_id: str, agent_id: str, status: str, progress:
                     "started_at": _utcnow().isoformat() if status == "running" else None,
                     "completed_at": _utcnow().isoformat() if status in ("completed", "failed") else None,
                     "progress": progress,
+                    "error": None,
                 },
                 "updated_at": _utcnow(),
             }}
@@ -174,6 +186,26 @@ async def update_agent_status(job_id: str, agent_id: str, status: str, progress:
         return result.matched_count > 0
     except Exception as e:
         print(f"[JobUpdater] update_agent_status failed for {job_id}/{agent_id}: {e}")
+        return False
+
+
+async def clear_agent_errors(job_id: str, agent_ids: List[str]) -> bool:
+    """Remove stale error entries for agents that are being re-executed on resume."""
+    if not agent_ids:
+        return True
+    try:
+        unset_ops = {f"agent_statuses.{aid}.error": "" for aid in agent_ids}
+        await _jobs_col().update_one(
+            {"job_id": job_id},
+            {
+                "$pull": {"errors": {"agent_id": {"$in": agent_ids}}},
+                "$unset": unset_ops,
+                "$set": {"updated_at": _utcnow()},
+            },
+        )
+        return True
+    except Exception as e:
+        print(f"[JobUpdater] clear_agent_errors failed for {job_id}: {e}")
         return False
 
 
@@ -225,13 +257,16 @@ async def complete_job(
     report_id: str,
     validation_results: Optional[Dict] = None,
     overall_progress: int = 100,
+    status: str = "completed",
+    current_stage: Optional[str] = None,
 ) -> bool:
-    """Mark a job as completed and link the final report."""
+    """Mark a job as completed (or partial) and link the final report."""
     try:
         result = await _jobs_col().update_one(
             {"job_id": job_id},
             {"$set": {
-                "status": "completed",
+                "status": status,
+                "current_stage": current_stage or status,
                 "overall_progress": overall_progress,
                 "final_report_id": report_id,
                 "validation_results": validation_results or {},

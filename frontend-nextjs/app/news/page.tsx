@@ -8,13 +8,13 @@ import { useRouter } from "next/navigation";
 
 // ─── Design Tokens (matches news/[id], billing, and prospects/[id]) ──────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    goldDim:      "#B8892A",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    upBorder:     "rgba(91,175,133,0.25)",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    goldDim:      "var(--text-secondary, #A1A1AA)",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    upBorder:     "rgba(16, 185, 129,0.25)",
     text:         "var(--text-primary)",
     textMuted:    "var(--text-secondary)",
     textDim:      "var(--text-tertiary)",
@@ -58,7 +58,7 @@ export default function NewsPage() {
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, border: borderLine, padding: "6px 14px", background: T.card }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, border: borderLine, borderRadius: 12, padding: "6px 14px", background: T.card }}>
                             <span style={{ width: 6, height: 6, borderRadius: "50%", background: T.up, display: "inline-block" }} />
                             <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
                                 50+ Live Feed Sources Monitored
@@ -81,7 +81,7 @@ export default function NewsPage() {
                                 letterSpacing: "0.12em",
                                 textTransform: "uppercase",
                                 cursor: "pointer",
-                                borderRadius: 0,
+                                borderRadius: 12,
                                 flexShrink: 0,
                             }}
                             onMouseEnter={e => {

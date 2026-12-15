@@ -10,6 +10,7 @@ import '../../core/providers/market_provider.dart';
 import '../../core/providers/schedule_provider.dart';
 import '../../core/models/schedule.dart';
 import '../../core/huddle_client.dart';
+import '../../shared/lazy_viewport_loader.dart';
 import '../news/news_detail_view.dart';
 import '../news/news_view.dart';
 import '../terminal/stock_detail_view.dart';
@@ -103,8 +104,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
                 filled: true,
                 fillColor: AppTheme.darkSurface,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppTheme.darkBorder)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppTheme.gold)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.darkBorder)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.gold)),
               ),
             ),
             const SizedBox(height: 12),
@@ -116,8 +117,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
                 filled: true,
                 fillColor: AppTheme.darkSurface,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppTheme.darkBorder)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppTheme.gold)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.darkBorder)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.gold)),
               ),
             ),
             const SizedBox(height: 18),
@@ -128,7 +129,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.gold,
-                foregroundColor: Colors.black,
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: Text('SAVE TASK', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
@@ -147,11 +148,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final userId = (user?['id'] ?? user?['user_id'] ?? '').toString();
     final isMobile = MediaQuery.of(context).size.width < 800;
 
-    final newsAsync = ref.watch(marketNewsProvider);
-    final stocksAsync = ref.watch(marketStocksProvider);
     final campaignsAsync = ref.watch(campaignsListProvider);
     final fundingStatsAsync = ref.watch(fundingStatsProvider);
-    final schedules = ref.watch(scheduleProvider);
 
     final List<dynamic> campaigns = campaignsAsync.value ?? [];
     Map<String, dynamic>? myCampaign;
@@ -173,7 +171,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final stats = fundingStatsAsync.value ?? {};
 
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
+      backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -182,9 +180,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
             ref.invalidate(campaignsListProvider);
             ref.invalidate(fundingStatsProvider);
             ref.invalidate(scheduleProvider);
+            ref.invalidate(recommendedMatchesProvider);
           },
-          color: AppTheme.gold,
-          backgroundColor: AppTheme.darkCard,
+          color: AppTheme.accent(context),
+          backgroundColor: AppTheme.card(context),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
@@ -203,7 +202,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                         style: GoogleFonts.outfit(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
+                          color: AppTheme.titleColor(context),
                         ),
                       ),
                     ),
@@ -211,11 +210,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 ),
                 const SizedBox(height: 16),
 
-                // Live Market Ticker Strip
-                stocksAsync.when(
-                  loading: () => const SizedBox(height: 40),
-                  error: (_, __) => const SizedBox.shrink(),
-                  data: (stocks) => _buildLiveTickerRow(stocks),
+                // Live Market Ticker Strip (only subscribes when visible in viewport)
+                LazyViewportLoader(
+                  placeholderHeight: 42,
+                  builder: (ctx) => Consumer(
+                    builder: (ctx, cRef, _) {
+                      final stocksAsync = cRef.watch(marketStocksProvider);
+                      return stocksAsync.when(
+                        loading: () => const SizedBox(height: 40),
+                        error: (_, __) => const SizedBox.shrink(),
+                        data: (stocks) => _buildLiveTickerRow(stocks),
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 14),
 
@@ -238,6 +245,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                         ],
                 ),
 
+                const SizedBox(height: 14),
+
                 // Active Round Quick Card
                 if (myCampaign != null) ...[
                   const SizedBox(height: 14),
@@ -257,7 +266,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.account_balance_outlined, color: AppTheme.gold, size: 20),
+                          Icon(Icons.account_balance_outlined, color: AppTheme.gold, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -269,7 +278,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right, color: AppTheme.gold, size: 18),
+                          Icon(Icons.chevron_right, color: AppTheme.gold, size: 18),
                         ],
                       ),
                     ),
@@ -277,44 +286,71 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 ],
                 const SizedBox(height: 14),
 
-                // Top Stocks & Crypto (responsive: stacked on narrow phones, side-by-side on wide)
-                stocksAsync.when(
-                  loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: Colors.white))),
-                  error: (_, __) => const SizedBox.shrink(),
-                  data: (stocks) => MediaQuery.of(context).size.width >= 560
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: _buildTopStocksCard(stocks)),
-                            const SizedBox(width: 12),
-                            Expanded(child: _buildCryptosCard(stocks)),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildTopStocksCard(stocks),
-                            const SizedBox(height: 12),
-                            _buildCryptosCard(stocks),
-                          ],
-                        ),
+                // Top Stocks & Crypto (dynamic scroll-triggered loading)
+                LazyViewportLoader(
+                  placeholderHeight: 160,
+                  builder: (ctx) => Consumer(
+                    builder: (ctx, cRef, _) {
+                      final stocksAsync = cRef.watch(marketStocksProvider);
+                      return stocksAsync.when(
+                        loading: () => Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppTheme.gold))),
+                        error: (_, __) => const SizedBox.shrink(),
+                        data: (stocks) => MediaQuery.of(ctx).size.width >= 560
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: _buildTopStocksCard(stocks)),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: _buildCryptosCard(stocks)),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildTopStocksCard(stocks),
+                                  const SizedBox(height: 12),
+                                  _buildCryptosCard(stocks),
+                                ],
+                              ),
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 14),
 
-                // Latest News
-                newsAsync.when(
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
-                  data: (newsList) => _buildNewsCard(newsList),
+                // Latest News (loads only when scrolled into view)
+                LazyViewportLoader(
+                  placeholderHeight: 150,
+                  builder: (ctx) => Consumer(
+                    builder: (ctx, cRef, _) {
+                      final newsAsync = cRef.watch(marketNewsProvider);
+                      return newsAsync.when(
+                        loading: () => Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator(color: AppTheme.textTertiary))),
+                        error: (_, __) => const SizedBox.shrink(),
+                        data: (newsList) => _buildNewsCard(newsList),
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 14),
 
-                // Tasks
-                _buildTasksCard(schedules),
+                // Tasks (loads only when scrolled into view)
+                LazyViewportLoader(
+                  placeholderHeight: 140,
+                  builder: (ctx) => Consumer(
+                    builder: (ctx, cRef, _) {
+                      final schedules = cRef.watch(scheduleProvider);
+                      return _buildTasksCard(schedules);
+                    },
+                  ),
+                ),
                 const SizedBox(height: 14),
 
-                // Recommended Connections
-                _buildMatchesCard(),
+                // Recommended Connections (loads only when scrolled into view)
+                LazyViewportLoader(
+                  placeholderHeight: 140,
+                  builder: (ctx) => _buildMatchesCard(),
+                ),
                 const SizedBox(height: 14),
 
                 // Quick Notes
@@ -331,18 +367,18 @@ class _HomeViewState extends ConsumerState<HomeView> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.darkCard,
+        color: AppTheme.card(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.darkBorder),
+        border: Border.all(color: AppTheme.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.jetBrainsMono(fontSize: 8, color: AppTheme.textTertiary, fontWeight: FontWeight.w600)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.jetBrainsMono(fontSize: 8, color: AppTheme.mutedColor(context), fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.jetBrainsMono(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
           const SizedBox(height: 3),
-          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 9.5, color: AppTheme.textSecondary)),
+          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 9.5, color: AppTheme.bodyColor(context))),
         ],
       ),
     );
@@ -511,7 +547,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, size: 16, color: AppTheme.textTertiary),
+                        Icon(Icons.chevron_right, size: 16, color: AppTheme.textTertiary),
                       ],
                     ),
                   ),
@@ -528,7 +564,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       icon: Icons.checklist,
       trailing: GestureDetector(
         onTap: () => _showAddTaskSheet(context),
-        child: const Icon(Icons.add_circle_outline, size: 18, color: AppTheme.gold),
+        child: Icon(Icons.add_circle_outline, size: 18, color: AppTheme.gold),
       ),
       child: schedules.isEmpty
           ? Padding(
@@ -561,7 +597,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       ),
                       GestureDetector(
                         onTap: () => ref.read(scheduleProvider.notifier).removeSchedule(t.id),
-                        child: const Icon(Icons.close, size: 14, color: AppTheme.textTertiary),
+                        child: Icon(Icons.close, size: 14, color: AppTheme.textTertiary),
                       ),
                     ],
                   ),
@@ -578,10 +614,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
       icon: Icons.people_outline,
       trailing: GestureDetector(
         onTap: () => ref.invalidate(recommendedMatchesProvider),
-        child: const Icon(Icons.refresh, size: 16, color: AppTheme.textSecondary),
+        child: Icon(Icons.refresh, size: 16, color: AppTheme.textSecondary),
       ),
       child: matchesAsync.when(
-        loading: () => const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(color: Colors.white))),
+        loading: () => Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(color: AppTheme.gold))),
         error: (_, __) => Center(child: Text('Unable to load matches', style: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 11))),
         data: (matches) => matches.isEmpty
             ? Padding(
@@ -678,7 +714,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: Colors.white),
+              Icon(icon, size: 14, color: AppTheme.textPrimary),
               const SizedBox(width: 7),
               Expanded(child: Text(title, style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary))),
               if (trailing != null) trailing,

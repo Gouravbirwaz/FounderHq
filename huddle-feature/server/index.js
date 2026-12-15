@@ -39,7 +39,16 @@ if (REDIS_URL) {
 app.use(cors());
 app.use(express.json());
 
-// Routes
+// Health & Routes
+app.get('/', (req, res) => {
+    res.json({ service: 'huddle-service', status: 'ok' });
+});
+app.get('/health', (req, res) => {
+    res.json({
+        status: mongoose.connection.readyState === 1 ? 'healthy' : 'degraded',
+        mongoState: mongoose.connection.readyState,
+    });
+});
 app.use('/rooms', roomRoutes);
 app.use('/messages', messageRoutes);
 
@@ -114,7 +123,34 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('join-room', async ({ roomCode, userName }) => {
+    socket.on('join-room', async ({ roomCode: rawRoomCode, userName }) => {
+        const roomCode = (rawRoomCode || '').trim().toUpperCase();
+        if (!roomCode) {
+            socket.emit('room-error', { error: 'Invalid room code.' });
+            return;
+        }
+
+        const dbRoom = await Room.findOne({ roomCode });
+        if (dbRoom) {
+            if (!dbRoom.active) {
+                console.log(`Rejecting join to inactive room: ${roomCode}`);
+                socket.emit('room-error', { error: 'This huddle has already ended.' });
+                return;
+            }
+            if (dbRoom.startedAt) {
+                const elapsed = Date.now() - new Date(dbRoom.startedAt).getTime();
+                const totalDuration = (dbRoom.durationMinutes || 30) * 60 * 1000;
+                if (elapsed >= totalDuration) {
+                    dbRoom.active = false;
+                    dbRoom.endedAt = new Date();
+                    await dbRoom.save();
+                    console.log(`Rejecting join to expired room: ${roomCode}`);
+                    socket.emit('room-error', { error: 'This huddle has already expired.' });
+                    return;
+                }
+            }
+        }
+
         socket.join(roomCode);
         socket.userName = userName || `User ${socket.user.id.substring(0, 5)}`;
         console.log(`User ${socket.user.id} (${socket.userName}) joining room ${roomCode}`);
@@ -141,28 +177,7 @@ io.on('connection', (socket) => {
         const participantCount = room ? room.size : 0;
         console.log(`Room ${roomCode} now has ${participantCount} sockets.`);
 
-        const dbRoom = await Room.findOne({ roomCode });
         if (dbRoom) {
-            if (!dbRoom.active) {
-                console.log(`Rejecting join to inactive room: ${roomCode}`);
-                socket.emit('room-error', { error: 'This huddle has already ended.' });
-                socket.leave(roomCode);
-                return;
-            }
-            if (dbRoom.startedAt) {
-                const elapsed = Date.now() - new Date(dbRoom.startedAt).getTime();
-                const totalDuration = (dbRoom.durationMinutes || 30) * 60 * 1000;
-                if (elapsed >= totalDuration) {
-                    dbRoom.active = false;
-                    dbRoom.endedAt = new Date();
-                    await dbRoom.save();
-                    console.log(`Rejecting join to expired room: ${roomCode}`);
-                    socket.emit('room-error', { error: 'This huddle has already expired.' });
-                    socket.leave(roomCode);
-                    return;
-                }
-            }
-
             // Start timer when second user joins
             if (participantCount >= 2 && !dbRoom.startedAt) {
                 dbRoom.startedAt = new Date();
@@ -178,18 +193,6 @@ io.on('connection', (socket) => {
                 const delay = dbRoom.durationMinutes * 60 * 1000;
                 setTimeout(() => checkExpirations(roomCode), delay);
             } else if (dbRoom.startedAt) {
-                // Room already has startedAt, check if it's already expired
-                const elapsed = Date.now() - new Date(dbRoom.startedAt).getTime();
-                const totalDuration = (dbRoom.durationMinutes || 30) * 60 * 1000;
-
-                if (elapsed >= totalDuration) {
-                    console.log(`User joining an already expired room: ${roomCode}. Closing now.`);
-                    await checkExpirations(roomCode);
-                    socket.emit('room-error', { error: 'This huddle has already expired.' });
-                    socket.leave(roomCode);
-                    return;
-                }
-
                 // Timer is already running
                 socket.emit('room-timer-status', {
                     startedAt: dbRoom.startedAt,
@@ -233,7 +236,12 @@ io.on('connection', (socket) => {
 
     socket.on('offer', ({ to, offer }) => {
         console.log(`Relaying offer from ${socket.id} to ${to}`);
-        socket.to(to).emit('offer', { from: socket.id, offer });
+        socket.to(to).emit('offer', {
+            from: socket.id,
+            offer,
+            userName: socket.userName,
+            userId: socket.user?.id,
+        });
     });
 
     socket.on('answer', ({ to, answer }) => {
@@ -246,16 +254,20 @@ io.on('connection', (socket) => {
         socket.to(to).emit('ice-candidate', { from: socket.id, candidate });
     });
 
-    socket.on('room-chat-message', ({ roomCode, text, senderName }) => {
+    socket.on('room-chat-message', ({ roomCode: rawRoomCode, text, senderName }) => {
+        const roomCode = (rawRoomCode || '').trim().toUpperCase();
+        if (!roomCode || !text) return;
         io.to(roomCode).emit('room-chat-message', {
             senderId: socket.user.id,
-            senderName: senderName || `User ${socket.user.id.substring(0, 5)}`,
+            senderName: senderName || socket.userName || `User ${socket.user.id.substring(0, 5)}`,
             text,
             timestamp: new Date()
         });
     });
 
-    socket.on('media-state-changed', ({ roomCode, isMicOn, isCamOn }) => {
+    socket.on('media-state-changed', ({ roomCode: rawRoomCode, isMicOn, isCamOn }) => {
+        const roomCode = (rawRoomCode || '').trim().toUpperCase();
+        if (!roomCode) return;
         socket.to(roomCode).emit('media-state-changed', {
             socketId: socket.id,
             isMicOn,
@@ -263,7 +275,8 @@ io.on('connection', (socket) => {
         });
     });
 
-    socket.on('leave-room', async ({ roomCode }) => {
+    socket.on('leave-room', async ({ roomCode: rawRoomCode }) => {
+        const roomCode = (rawRoomCode || '').trim().toUpperCase();
         await handleLeave(socket, roomCode);
     });
 

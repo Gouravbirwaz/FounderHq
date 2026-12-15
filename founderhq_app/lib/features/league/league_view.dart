@@ -6,19 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/providers/company_provider.dart';
 import '../../core/providers/league_provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../company/company_view.dart';
 
 class _LT {
-  static const bg = Color(0xFF000000);
-  static const card = Color(0xFF0C0C0E);
-  static const surface = Color(0xFF121216);
-  static const border = Color(0xFF1E1E22);
-  static const gold = Color(0xFFFFFFFF);
+  static Color get bg => AppTheme.darkBg;
+  static Color get card => AppTheme.darkCard;
+  static Color get surface => AppTheme.darkSurface;
+  static Color get border => AppTheme.darkBorder;
+  static Color get gold => AppTheme.gold;
   static const up = Color(0xFF10B981);
   static const warn = Color(0xFFF59E0B);
   static const down = Color(0xFFEF4444);
-  static const textMuted = Color(0xFFA1A1AA);
-  static const textDim = Color(0xFF71717A);
+  static Color get textMuted => AppTheme.textSecondary;
+  static Color get textDim => AppTheme.textTertiary;
 }
 
 const Map<String, String> _docTypeLabels = {
@@ -172,7 +173,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Support Arena', style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text('Support Arena', style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w900, color: AppTheme.textPrimary)),
             Text(
               'Verified startups seeking community backing',
               style: GoogleFonts.inter(fontSize: 11, color: _LT.textMuted),
@@ -194,13 +195,13 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
                 const SizedBox(width: 4),
                 Text(
                   '$creditsBalance CR',
-                  style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                  style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                 ),
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: _LT.textMuted, size: 20),
+            icon: Icon(Icons.refresh, color: _LT.textMuted, size: 20),
             onPressed: _refreshAll,
           ),
         ],
@@ -208,7 +209,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
           controller: _tabController,
           indicatorColor: _LT.gold,
           indicatorWeight: 2,
-          labelColor: Colors.white,
+          labelColor: AppTheme.textPrimary,
           unselectedLabelColor: _LT.textDim,
           labelStyle: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold),
           tabs: const [
@@ -250,22 +251,22 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
             ),
           ),
           TextField(
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Search startup or sector…',
-              hintStyle: const TextStyle(color: _LT.textDim, fontSize: 12),
-              prefixIcon: const Icon(Icons.search, color: _LT.textDim, size: 18),
+              hintStyle: TextStyle(color: _LT.textDim, fontSize: 12),
+              prefixIcon: Icon(Icons.search, color: _LT.textDim, size: 18),
               filled: true,
               fillColor: _LT.card,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _LT.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _LT.border)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _LT.border)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _LT.border)),
             ),
             onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
           ),
           const SizedBox(height: 14),
           leaderboardAsync.when(
-            loading: () => const Padding(
+            loading: () => Padding(
               padding: EdgeInsets.all(36),
               child: Center(child: CircularProgressIndicator(color: _LT.gold)),
             ),
@@ -275,7 +276,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
                 children: [
                   Text('Unable to load Support Arena', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  Text(e.toString(), style: const TextStyle(color: _LT.textMuted, fontSize: 11), textAlign: TextAlign.center),
+                  Text(e.toString(), style: TextStyle(color: _LT.textMuted, fontSize: 11), textAlign: TextAlign.center),
                 ],
               ),
             ),
@@ -298,14 +299,14 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.emoji_events_outlined, color: _LT.textDim, size: 32),
+                      Icon(Icons.emoji_events_outlined, color: _LT.textDim, size: 32),
                       const SizedBox(height: 10),
                       Text(
                         'No approved Arena startups live yet.',
-                        style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                        style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Founders can apply under MY ENTRY once My Company is registered.',
                         style: TextStyle(color: _LT.textMuted, fontSize: 11),
                         textAlign: TextAlign.center,
@@ -352,7 +353,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
             : null);
 
     if (companiesAsync.isLoading) {
-      return const Center(child: CircularProgressIndicator(color: _LT.gold));
+      return Center(child: CircularProgressIndicator(color: _LT.gold));
     }
 
     if (activeCompanyRaw == null) {
@@ -371,16 +372,16 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
               children: [
                 const Icon(Icons.business_outlined, color: _LT.warn, size: 36),
                 const SizedBox(height: 12),
-                Text('Register Your Company First', style: GoogleFonts.outfit(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                Text('Register Your Company First', style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Startup Arena entries link directly to your verified legal entity in My Company.',
                   style: TextStyle(color: _LT.textMuted, fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: _LT.gold, foregroundColor: Colors.black),
+                  style: ElevatedButton.styleFrom(backgroundColor: _LT.gold, foregroundColor: Colors.white),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCompanyView())),
                   child: Text('OPEN MY COMPANY', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
@@ -455,8 +456,8 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
         TextField(
           controller: _goalCtrl,
           keyboardType: TextInputType.number,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(
             labelText: 'Support Goal (Credits, 100 – 100,000)',
             labelStyle: TextStyle(color: _LT.textMuted, fontSize: 12),
           ),
@@ -465,8 +466,8 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
         TextField(
           controller: _seekCtrl,
           maxLines: 2,
-          style: const TextStyle(color: Colors.white, fontSize: 13),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+          decoration: InputDecoration(
             labelText: 'Why You Seek Community Support',
             labelStyle: TextStyle(color: _LT.textMuted, fontSize: 12),
           ),
@@ -475,8 +476,8 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
         TextField(
           controller: _pledgeCtrl,
           maxLines: 2,
-          style: const TextStyle(color: Colors.white, fontSize: 13),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+          decoration: InputDecoration(
             labelText: 'Surety & Community Benefit Pledge',
             labelStyle: TextStyle(color: _LT.textMuted, fontSize: 12),
           ),
@@ -485,8 +486,8 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
         TextField(
           controller: _deliverablesCtrl,
           maxLines: 3,
-          style: const TextStyle(color: Colors.white, fontSize: 13),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+          decoration: InputDecoration(
             labelText: 'Deliverables (one per line)',
             labelStyle: TextStyle(color: _LT.textMuted, fontSize: 12),
           ),
@@ -496,7 +497,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
           value: _declAccepted,
           activeColor: _LT.up,
           contentPadding: EdgeInsets.zero,
-          title: const Text(
+          title: Text(
             'I confirm Credits have zero monetary/equity value and all company disclosures are accurate.',
             style: TextStyle(color: _LT.textMuted, fontSize: 11),
           ),
@@ -507,7 +508,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
           children: [
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: _LT.border)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: _LT.border)),
                 onPressed: busy ? null : () => _saveMyEntry(company, false),
                 child: Text('SAVE DRAFT', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
@@ -515,7 +516,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
             const SizedBox(width: 10),
             Expanded(
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: _LT.gold, foregroundColor: Colors.black),
+                style: ElevatedButton.styleFrom(backgroundColor: _LT.gold, foregroundColor: Colors.white),
                 onPressed: busy ? null : () => _saveMyEntry(company, true),
                 child: Text('SUBMIT ARENA', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
@@ -574,7 +575,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(slot.value, style: GoogleFonts.outfit(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(slot.value, style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
                         Text(
                           attached != null ? '${attached['original_filename']} · ${docStatus.toUpperCase()}' : 'Not attached yet',
                           style: GoogleFonts.jetBrainsMono(
@@ -641,15 +642,15 @@ class _ArenaCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: _LT.surface, borderRadius: BorderRadius.circular(6)),
-                  child: Text('#$rank', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+                  child: Text('#$rank', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(sector, style: const TextStyle(fontSize: 11, color: _LT.textMuted)),
+                      Text(name, style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(sector, style: TextStyle(fontSize: 11, color: _LT.textMuted)),
                     ],
                   ),
                 ),
@@ -667,7 +668,7 @@ class _ArenaCard extends StatelessWidget {
             ),
             if (pledge.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(pledge, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _LT.textMuted)),
+              Text(pledge, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: _LT.textMuted)),
             ],
             const SizedBox(height: 10),
             if (spark.length >= 2)
@@ -680,7 +681,7 @@ class _ArenaCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('$backed / $goal CR backed', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: Colors.white)),
+                Text('$backed / $goal CR backed', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: AppTheme.textPrimary)),
                 Text('$backers backers', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _LT.textMuted)),
               ],
             ),
@@ -733,7 +734,7 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Allocate Support Credits', style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+                Text('Allocate Support Credits', style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                 const SizedBox(height: 4),
                 Text(
                   '${profile['company_name']} · Wallet: ${widget.walletBalance} CR · Backed: $alreadyBacked / $maxAllowed CR cap',
@@ -743,12 +744,12 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                 TextField(
                   controller: ctrl,
                   keyboardType: TextInputType.number,
-                  style: GoogleFonts.jetBrainsMono(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
-                  decoration: const InputDecoration(labelText: 'Credits to Allocate', labelStyle: TextStyle(color: _LT.textMuted)),
+                  style: GoogleFonts.jetBrainsMono(fontSize: 16, color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
+                  decoration: InputDecoration(labelText: 'Credits to Allocate', labelStyle: TextStyle(color: _LT.textMuted)),
                 ),
                 const SizedBox(height: 14),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: _LT.up, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  style: ElevatedButton.styleFrom(backgroundColor: _LT.up, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: busy
                       ? null
                       : () async {
@@ -786,10 +787,10 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
       appBar: AppBar(
         backgroundColor: _LT.bg,
         elevation: 0,
-        title: Text('Arena Dossier', style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text('Arena Dossier', style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
       ),
       body: profileAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: _LT.gold)),
+        loading: () => Center(child: CircularProgressIndicator(color: _LT.gold)),
         error: (e, _) => Center(child: Text(e.toString(), style: const TextStyle(color: _LT.down))),
         data: (profile) {
           final history = ((profile['momentum_history'] as List?) ?? const [])
@@ -810,8 +811,8 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(profile['company_name']?.toString() ?? '', style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
-                        Text('${profile['sector'] ?? ''} · Founder: ${profile['founder_name'] ?? ''}', style: const TextStyle(color: _LT.textMuted, fontSize: 12)),
+                        Text(profile['company_name']?.toString() ?? '', style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.textPrimary)),
+                        Text('${profile['sector'] ?? ''} · Founder: ${profile['founder_name'] ?? ''}', style: TextStyle(color: _LT.textMuted, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -849,7 +850,7 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                                   color: active ? _LT.gold : _LT.surface,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: Text(w, style: GoogleFonts.jetBrainsMono(fontSize: 9, fontWeight: FontWeight.bold, color: active ? Colors.black : _LT.textMuted)),
+                                child: Text(w, style: GoogleFonts.jetBrainsMono(fontSize: 9, fontWeight: FontWeight.bold, color: active ? Colors.white : _LT.textMuted)),
                               ),
                             );
                           }).toList(),
@@ -862,7 +863,7 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                       width: double.infinity,
                       child: history.length >= 2
                           ? CustomPaint(painter: _SparklinePainter(history, delta >= 0 ? _LT.up : _LT.down))
-                          : const Center(child: Text('Collecting momentum points…', style: TextStyle(color: _LT.textDim, fontSize: 11))),
+                          : Center(child: Text('Collecting momentum points…', style: TextStyle(color: _LT.textDim, fontSize: 11))),
                     ),
                   ],
                 ),
@@ -876,7 +877,7 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                   children: [
                     Text('SUPPORT SEEK & SURETY PLEDGE', style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.bold, color: _LT.textDim)),
                     const SizedBox(height: 6),
-                    Text((profile['support_seek_summary'] ?? profile['profile_summary'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4)),
+                    Text((profile['support_seek_summary'] ?? profile['profile_summary'] ?? '').toString(), style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, height: 1.4)),
                     if ((profile['surety_pledge'] ?? '').toString().isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(profile['surety_pledge'].toString(), style: const TextStyle(color: _LT.up, fontSize: 12)),
@@ -887,7 +888,7 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                         final title = (d as Map)['title']?.toString() ?? '';
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text('• $title', style: const TextStyle(color: _LT.textMuted, fontSize: 12)),
+                          child: Text('• $title', style: TextStyle(color: _LT.textMuted, fontSize: 12)),
                         );
                       }),
                     ],
@@ -899,7 +900,7 @@ class _LeagueDetailViewState extends ConsumerState<_LeagueDetailView> {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _LT.gold,
-                    foregroundColor: Colors.black,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),

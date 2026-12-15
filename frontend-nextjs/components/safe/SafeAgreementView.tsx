@@ -114,7 +114,7 @@ export function SafeAgreementView({
                         fontFamily: "'DM Mono', monospace",
                         fontWeight: 700,
                         textTransform: "uppercase",
-                        backgroundColor: isExecuted ? "rgba(91, 175, 133, 0.15)" : "rgba(245, 197, 99, 0.2)",
+                        backgroundColor: isExecuted ? "rgba(16, 185, 129, 0.15)" : "rgba(255, 255, 255, 0.2)",
                         color: isExecuted ? "#059669" : "#D97706",
                         border: isExecuted ? "1px solid #059669" : "1px solid #D97706",
                         display: "flex",

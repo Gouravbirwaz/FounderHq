@@ -20,22 +20,22 @@ import { DealMemoModal } from "@/components/memo/DealMemoModal";
 
 // ─── Design Tokens (Matches app/funding/page.tsx & prospects/page.tsx) ─────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
     neutral:      "#6B7280",
     neutralBg:    "rgba(107,114,128,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -294,7 +294,7 @@ export default function IncubatorPage() {
                 body: JSON.stringify(payload),
             });
 
-            toast("success", "Venture Published! 🚀", "Your project is now indexed in the Incubator.");
+            toast("success", "Venture Published", "Your project is now indexed in the Incubator.");
             setShowSubmitModal(false);
 
             // Reset
@@ -472,7 +472,7 @@ export default function IncubatorPage() {
                                     height: "54px",
                                     padding: "0 22px",
                                     backgroundColor: T.gold,
-                                    color: "#000000",
+                                    color: "var(--accent-contrast, #FFFFFF)",
                                     border: "none",
                                     borderRadius: "12px",
                                     fontSize: "12px",
@@ -763,7 +763,7 @@ export default function IncubatorPage() {
                                     }}
                                     onMouseEnter={e => {
                                         e.currentTarget.style.borderColor = T.goldBorder;
-                                        e.currentTarget.style.boxShadow = `0 12px 40px rgba(201, 169, 110, 0.04)`;
+                                        e.currentTarget.style.boxShadow = `0 12px 40px rgba(0, 0, 0, 0.08)`;
                                     }}
                                     onMouseLeave={e => {
                                         e.currentTarget.style.borderColor = T.border;
@@ -827,7 +827,7 @@ export default function IncubatorPage() {
                                                 textTransform: "uppercase",
                                                 backgroundColor: "rgba(0,0,0,0.6)",
                                                 color: st.color,
-                                                border: `1px solid ${st.color}40`,
+                                                border: `1px solid color-mix(in srgb, ${st.color} 25%, transparent)`,
                                                 display: "flex",
                                                 alignItems: "center",
                                                 gap: "4px",
@@ -850,7 +850,7 @@ export default function IncubatorPage() {
                                             textTransform: "uppercase",
                                             backgroundColor: "rgba(0,0,0,0.6)",
                                             color: sk.color,
-                                            border: `1px solid ${sk.color}40`,
+                                            border: `1px solid color-mix(in srgb, ${sk.color} 25%, transparent)`,
                                             backdropFilter: "blur(6px)"
                                         }}>
                                             {sk.label}
@@ -1061,7 +1061,7 @@ export default function IncubatorPage() {
                                                     fontFamily: T.mono,
                                                     fontWeight: 700,
                                                     textTransform: "uppercase",
-                                                    backgroundColor: "rgba(245, 197, 99, 0.1)",
+                                                    backgroundColor: "var(--surface-3)",
                                                     color: T.gold,
                                                     border: `1px solid ${T.goldBorder}`,
                                                     borderRadius: "4px",
@@ -1209,7 +1209,7 @@ export default function IncubatorPage() {
                                                                 fontFamily: T.mono,
                                                                 fontWeight: 700,
                                                                 textTransform: "uppercase",
-                                                                backgroundColor: "rgba(245, 197, 99, 0.1)",
+                                                                backgroundColor: "var(--surface-3)",
                                                                 color: T.gold,
                                                                 border: `1px solid ${T.goldBorder}`,
                                                                 borderRadius: "4px",
@@ -1620,7 +1620,7 @@ export default function IncubatorPage() {
                                                     padding: "8px 16px",
                                                     borderRadius: "6px",
                                                     backgroundColor: T.gold,
-                                                    color: "#000000",
+                                                    color: "var(--accent-contrast, #FFFFFF)",
                                                     fontFamily: T.mono,
                                                     fontSize: "11px",
                                                     fontWeight: 700,
@@ -1954,7 +1954,7 @@ export default function IncubatorPage() {
                                             borderRadius: "6px",
                                             border: "none",
                                             backgroundColor: T.gold,
-                                            color: "#000000",
+                                            color: "var(--accent-contrast, #FFFFFF)",
                                             fontSize: "11px",
                                             fontFamily: T.mono,
                                             fontWeight: 700,

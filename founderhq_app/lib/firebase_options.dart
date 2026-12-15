@@ -41,31 +41,30 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyC79VVvP4fnusIphTpD7pljm4Nh8-NkJVU',
-    appId: '1:1089373221577:web:a3bed3499560bf0081d318',
-    messagingSenderId: '1089373221577',
-    projectId: 'founderhq-d385f',
-    authDomain: 'founderhq-d385f.firebaseapp.com',
-    storageBucket: 'founderhq-d385f.firebasestorage.app',
+    apiKey: 'AIzaSyAE2EpcbptcfUQwraRgzYvI1Q91JzC9MRY',
+    appId: '1:983181490186:web:da8a828e1d73c76dfe07f3',
+    messagingSenderId: '983181490186',
+    projectId: 'founderhq-a68c4',
+    authDomain: 'founderhq-a68c4.firebaseapp.com',
+    storageBucket: 'founderhq-a68c4.firebasestorage.app',
+    measurementId: 'G-47GSJ3JD5P',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDW1ZLj8PupT5vIcNR3nyB0iQK1OqqWTxk',
-    appId: '1:1089373221577:android:7b8d9252334ccc7781d318',
-    messagingSenderId: '1089373221577',
-    projectId: 'founderhq-d385f',
-    storageBucket: 'founderhq-d385f.firebasestorage.app',
+    apiKey: 'AIzaSyDm13_yo6wWOpCnHcUITFjqFHnE8OsT_lg',
+    appId: '1:983181490186:android:84366da3b63b414cfe07f3',
+    messagingSenderId: '983181490186',
+    projectId: 'founderhq-a68c4',
+    storageBucket: 'founderhq-a68c4.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDNEA9b2fmvGTHBpOPnTLvoHOSVo_jBEa4',
-    appId: '1:1089373221577:ios:803be0a39d35428b81d318',
-    messagingSenderId: '1089373221577',
-    projectId: 'founderhq-d385f',
-    storageBucket: 'founderhq-d385f.firebasestorage.app',
+    apiKey: 'AIzaSyAQYgllIDAIjHdZQjnGyHqtzxh3VaVosiM',
+    appId: '1:983181490186:ios:ca948f560482c707fe07f3',
+    messagingSenderId: '983181490186',
+    projectId: 'founderhq-a68c4',
+    storageBucket: 'founderhq-a68c4.firebasestorage.app',
     iosBundleId: 'com.founderhq.founderhqApp',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyDNEA9b2fmvGTHBpOPnTLvoHOSVo_jBEa4',
     appId: '1:1089373221577:ios:803be0a39d35428b81d318',

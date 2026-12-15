@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../shared/glass_card.dart';
 import '../main_view.dart';
+import '../../core/theme/app_theme.dart';
 
 class OTPVerificationView extends ConsumerStatefulWidget {
   final String sessionId;
@@ -80,7 +81,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       body: GlowingBackground(
         child: Center(
           child: SingleChildScrollView(
@@ -93,7 +94,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(Icons.security, size: 48, color: Colors.white),
+                      Icon(Icons.security, size: 48, color: AppTheme.textPrimary),
                       const SizedBox(height: 16),
                       Text(
                         '2-Step Verification',
@@ -101,7 +102,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         style: GoogleFonts.outfit(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -110,7 +111,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           fontSize: 12,
-                          color: const Color(0xFFA1A1AA),
+                          color: AppTheme.textSecondary,
                           height: 1.4,
                         ),
                       ),
@@ -132,20 +133,20 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                               style: GoogleFonts.inter(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: AppTheme.textPrimary,
                               ),
                               decoration: InputDecoration(
                                 counterText: "",
                                 contentPadding: EdgeInsets.zero,
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: Color(0xFF1E1E22)),
+                                  borderSide: BorderSide(color: AppTheme.darkBorder),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: Colors.white, width: 1.5),
+                                  borderSide: BorderSide(color: AppTheme.textPrimary, width: 1.5),
                                 ),
-                                fillColor: const Color(0xFF121214),
+                                fillColor: AppTheme.darkSurface,
                                 filled: true,
                               ),
                               onChanged: (value) {
@@ -177,29 +178,29 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         height: 52,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          color: Colors.white,
+                          color: AppTheme.textPrimary,
                         ),
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _checkAndSubmit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.black,
+                            backgroundColor: AppTheme.gold,
+                            foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                           child: _isLoading
-                              ? const SizedBox(
+                              ? SizedBox(
                                   height: 20,
                                   width: 20,
-                                  child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
+                                  child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
                                 )
                               : Text(
                                   'Verify Account',
                                   style: GoogleFonts.inter(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.black,
+                                    color: AppTheme.darkCard,
                                   ),
                                 ),
                         ),
@@ -212,7 +213,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         child: Text(
                           'Cancel',
                           style: GoogleFonts.inter(
-                            color: const Color(0xFFA1A1AA),
+                            color: AppTheme.textSecondary,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),

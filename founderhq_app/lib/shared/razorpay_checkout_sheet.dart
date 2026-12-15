@@ -275,14 +275,14 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
           children: [
             Container(
               padding: const EdgeInsets.fromLTRB(18, 14, 12, 12),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppTheme.darkCard,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 border: Border(bottom: BorderSide(color: AppTheme.darkBorder)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 18),
+                  Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -301,13 +301,13 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
                           widget.description,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                          style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 20),
+                    icon: Icon(Icons.close, color: AppTheme.textSecondary, size: 20),
                     onPressed: () => Navigator.of(context).pop(null),
                   ),
                 ],
@@ -328,7 +328,7 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
                 children: [
                   WebViewWidget(controller: _controller),
                   if (_isLoading)
-                    const Center(
+                    Center(
                       child: CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2),
                     ),
                 ],

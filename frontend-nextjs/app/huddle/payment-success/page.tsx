@@ -27,7 +27,7 @@ function HuddleConfirmedContent() {
                     <CheckCircle2 size={36} className="animate-pulse" />
                 </div>
 
-                <h1 className="text-2xl font-black text-white tracking-tight">Huddle Confirmed</h1>
+                <h1 className="text-2xl font-black text-[var(--text-primary)] tracking-tight">Huddle Confirmed</h1>
                 <p className="text-xs text-[var(--accent-emerald)] font-black uppercase tracking-wider mt-1.5">Covered by Your Active Plan</p>
                 <p className="text-xs text-[var(--text-tertiary)] mt-3 leading-relaxed">
                     Your Huddle room is provisioned and ready. Both participants can join directly without any extra checkout.
@@ -36,11 +36,11 @@ function HuddleConfirmedContent() {
                 <div className="mt-8 p-4 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl text-left space-y-3.5 text-xs">
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Participant:</span>
-                        <span className="font-bold text-white">{partner}</span>
+                        <span className="font-bold text-[var(--text-primary)]">{partner}</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Session Duration:</span>
-                        <span className="font-bold text-white flex items-center gap-1">
+                        <span className="font-bold text-[var(--text-primary)] flex items-center gap-1">
                             <Clock size={12} className="text-[var(--accent-cyan)]" />
                             {duration} Minutes
                         </span>
@@ -51,7 +51,7 @@ function HuddleConfirmedContent() {
                     </div>
                     <div className="flex justify-between items-center">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Meeting Code:</span>
-                        <span className="font-mono font-bold text-white select-all bg-black/20 px-2 py-0.5 rounded border border-[var(--border-subtle)]">{code}</span>
+                        <span className="font-mono font-bold text-[var(--text-primary)] select-all bg-[var(--surface-1)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">{code}</span>
                     </div>
                 </div>
 
@@ -75,7 +75,7 @@ export default function PaymentSuccessPage() {
         <DashboardLayout>
             <Suspense fallback={
                 <div className="flex items-center justify-center py-32">
-                    <span className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                    <span className="w-8 h-8 border-2 border-[var(--border-default)] border-t-[var(--accent-primary)] rounded-full animate-spin" />
                 </div>
             }>
                 <HuddleConfirmedContent />

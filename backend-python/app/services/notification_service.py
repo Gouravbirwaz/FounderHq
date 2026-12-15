@@ -49,7 +49,9 @@ async def send_notification(
             user_id=user_id,
             title=title,
             body=content,
+            notification_type=notification_type,
             data=data,
+            persist_in_app=False,
         )
     except Exception as e:
         print(f"❌ Failed to delegate FCM/App notification for {user_id}: {e}")

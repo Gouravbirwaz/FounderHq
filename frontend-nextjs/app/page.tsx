@@ -9,15 +9,15 @@ import {
 } from "lucide-react";
 
 // ─── Design Tokens ───────────────────────────────────────────────────────────
-const BG       = "#08080a";
-const BG_CARD  = "#111110";
-const BG_LIFT  = "#1a1918";
-const BORDER   = "rgba(255,255,255,0.07)";
-const GOLD     = "#d4a84b";
-const GOLD_DIM = "rgba(212,168,75,0.12)";
-const WHITE    = "#f5f4f0";
-const MUTED    = "#7a7570";
-const MUTED_LG = "#4a4643";
+const BG       = "var(--surface-0, #000000)";
+const BG_CARD  = "var(--card-bg, #0C0C0E)";
+const BG_LIFT  = "var(--surface-2, #121216)";
+const BORDER   = "var(--surface-3)";
+const GOLD     = "var(--accent-violet, #FFFFFF)";
+const GOLD_DIM = "var(--accent-soft)";
+const WHITE    = "var(--text-primary, #FFFFFF)";
+const MUTED    = "var(--text-tertiary, #71717A)";
+const MUTED_LG = "var(--text-tertiary, #71717A)";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const STATS = [
@@ -251,7 +251,7 @@ export default function LandingPage() {
                                 padding: "8px 18px",
                                 fontSize: "12px",
                                 fontWeight: 700,
-                                color: "#0a0a0b",
+                                color: "var(--accent-contrast, #FFFFFF)",
                                 letterSpacing: "0.01em",
                             }}>
                                 Apply Now
@@ -303,7 +303,7 @@ export default function LandingPage() {
                                 padding: "12px 24px",
                                 fontSize: "13px",
                                 fontWeight: 700,
-                                color: "#0a0a0b",
+                                color: "var(--accent-contrast, #FFFFFF)",
                                 letterSpacing: "0.01em",
                             }}>
                                 Get Started Free <ArrowRight style={{ height: "14px", width: "14px" }} />
@@ -525,7 +525,7 @@ export default function LandingPage() {
                                     flexDirection: "column",
                                     borderRadius: "10px",
                                     border: plan.popular ? `1.5px solid ${GOLD}` : `1px solid ${BORDER}`,
-                                    backgroundColor: plan.popular ? "rgba(212,168,75,0.04)" : BG,
+                                    backgroundColor: plan.popular ? "var(--surface-2)" : BG,
                                     padding: "32px",
                                 }}>
                                     {plan.popular && (
@@ -544,7 +544,7 @@ export default function LandingPage() {
                                             fontWeight: 800,
                                             letterSpacing: "0.12em",
                                             textTransform: "uppercase",
-                                            color: "#0a0a0b",
+                                            color: "var(--accent-contrast, #FFFFFF)",
                                             whiteSpace: "nowrap",
                                         }}>
                                             <Sparkles style={{ height: "9px", width: "9px" }} /> Most Popular
@@ -620,8 +620,8 @@ export default function LandingPage() {
                                         letterSpacing: "0.01em",
                                         marginTop: "auto",
                                         ...(plan.popular
-                                            ? { backgroundColor: GOLD, color: "#0a0a0b" }
-                                            : { backgroundColor: BG_LIFT, color: WHITE, border: `1px solid ${BORDER}` }),
+                                            ? { backgroundColor: GOLD, color: "var(--accent-contrast, #FFFFFF)" }
+                                            : { backgroundColor: BG_LIFT, color: WHITE, border: `1px solid ${BORDER}`, borderRadius: 12 }),
                                     }}>
                                         {plan.cta}
                                     </Link>
@@ -734,7 +734,7 @@ export default function LandingPage() {
                                 padding: "13px 26px",
                                 fontSize: "13px",
                                 fontWeight: 700,
-                                color: "#0a0a0b",
+                                color: "var(--accent-contrast, #FFFFFF)",
                             }}>
                                 Apply Now <ArrowUpRight style={{ height: "14px", width: "14px" }} />
                             </Link>

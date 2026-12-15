@@ -173,10 +173,10 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                         width: "100%",
                         maxWidth: "880px",
                         maxHeight: "92vh",
-                        backgroundColor: "#0B0E14",
-                        border: "1px solid rgba(245, 197, 99, 0.25)",
+                        backgroundColor: "var(--card-bg, #12141A)",
+                        border: "1px solid var(--border-default, #27272A)",
                         borderRadius: "20px",
-                        boxShadow: "0 25px 60px -15px rgba(0, 0, 0, 0.9), 0 0 35px rgba(245, 197, 99, 0.08)",
+                        boxShadow: "0 25px 60px -15px rgba(0, 0, 0, 0.35)",
                         display: "flex",
                         flexDirection: "column",
                         overflow: "hidden",
@@ -186,32 +186,32 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                     {/* Header Bar */}
                     <div style={{
                         padding: "18px 24px",
-                        borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                        borderBottom: "1px solid var(--border-subtle, #1F222B)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        backgroundColor: "rgba(16, 20, 31, 0.6)"
+                        backgroundColor: "var(--surface-1, #12141A)"
                     }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                             <div style={{
                                 width: "32px",
                                 height: "32px",
                                 borderRadius: "8px",
-                                backgroundColor: "rgba(245, 197, 99, 0.12)",
-                                border: "1px solid rgba(245, 197, 99, 0.3)",
+                                backgroundColor: "var(--accent-soft, rgba(59,130,246,0.14))",
+                                border: "1px solid var(--accent-border, rgba(59,130,246,0.34))",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                color: "#F5C563"
+                                color: "var(--accent-violet, #3B82F6)"
                             }}>
                                 <FileText size={16} />
                             </div>
                             <div>
-                                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#F0EDE6", margin: 0, letterSpacing: "-0.01em" }}>
+                                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "var(--text-primary, #F4F4F5)", margin: 0, letterSpacing: "-0.01em" }}>
                                     Institutional Deal Memo & Venture Audit
                                 </h3>
-                                <p style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", margin: 0 }}>
-                                    FOUNDERHQ AUTONOMOUS DILIGENCE COMMITTEE // CONFIDENTIAL
+                                <p style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "var(--text-secondary, #A1A1AA)", margin: 0 }}>
+                                    FOUNDERHQ DILIGENCE REPORT
                                 </p>
                             </div>
                         </div>
@@ -226,15 +226,15 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                     gap: "6px",
                                     padding: "6px 12px",
                                     borderRadius: "8px",
-                                    border: "1px solid rgba(255, 255, 255, 0.1)",
-                                    backgroundColor: "rgba(255, 255, 255, 0.04)",
-                                    color: "#F0EDE6",
+                                    border: "1px solid var(--border-default, #27272A)",
+                                    backgroundColor: "var(--surface-2, #16181F)",
+                                    color: "var(--text-primary, #F4F4F5)",
                                     fontSize: "11px",
                                     fontFamily: "'DM Mono', monospace",
                                     cursor: "pointer"
                                 }}
                             >
-                                {copied ? <Check size={13} color="#5BAF85" /> : <Copy size={13} />}
+                                {copied ? <Check size={13} color="#10B981" /> : <Copy size={13} />}
                                 <span>{copied ? "Copied" : "Copy MD"}</span>
                             </button>
 
@@ -246,9 +246,9 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                     gap: "6px",
                                     padding: "6px 12px",
                                     borderRadius: "8px",
-                                    border: "1px solid rgba(255, 255, 255, 0.1)",
-                                    backgroundColor: "rgba(255, 255, 255, 0.04)",
-                                    color: "#F0EDE6",
+                                    border: "1px solid var(--border-default, #27272A)",
+                                    backgroundColor: "var(--surface-2, #16181F)",
+                                    color: "var(--text-primary, #F4F4F5)",
                                     fontSize: "11px",
                                     fontFamily: "'DM Mono', monospace",
                                     cursor: "pointer"
@@ -279,12 +279,12 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                         padding: "28px",
                         overflowY: "auto",
                         flex: 1,
-                        backgroundColor: "#0B0E14"
+                        backgroundColor: "var(--card-bg)"
                     }} className="custom-scrollbar">
                         {loading ? (
                             <div style={{ textAlign: "center", padding: "80px 0" }}>
-                                <RefreshCw size={28} className="animate-spin" style={{ color: "#F5C563", margin: "0 auto 16px" }} />
-                                <p style={{ fontSize: "13px", fontFamily: "'DM Mono', monospace", color: "#F0EDE6", margin: "0 0 6px" }}>
+                                <RefreshCw size={28} className="animate-spin" style={{ color: "var(--accent-violet, #FFFFFF)", margin: "0 auto 16px" }} />
+                                <p style={{ fontSize: "13px", fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)", margin: "0 0 6px" }}>
                                     Synthesizing Institutional Venture Memo…
                                 </p>
                                 <p style={{ fontSize: "11px", color: "#8A8F9E", margin: 0 }}>
@@ -303,8 +303,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                     alignItems: "center",
                                     gap: "20px",
                                     padding: "20px 24px",
-                                    backgroundColor: "rgba(16, 20, 31, 0.9)",
-                                    border: "1px solid rgba(245, 197, 99, 0.2)",
+                                    backgroundColor: "var(--surface-2)",
+                                    border: "1px solid var(--accent-border)",
                                     borderRadius: "14px"
                                 }}>
                                     <div>
@@ -314,7 +314,7 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                             gap: "6px",
                                             fontSize: "10px",
                                             fontFamily: "'DM Mono', monospace",
-                                            color: "#F5C563",
+                                            color: "var(--accent-violet, #FFFFFF)",
                                             fontWeight: 600,
                                             textTransform: "uppercase",
                                             letterSpacing: "0.1em",
@@ -322,11 +322,11 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                         }}>
                                             <Sparkles size={11} /> {memo.tier}
                                         </div>
-                                        <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#F0EDE6", margin: "0 0 4px" }}>
+                                        <h1 style={{ fontSize: "24px", fontWeight: 800, color: "var(--text-primary, #FFFFFF)", margin: "0 0 4px" }}>
                                             {memo.company_name}
                                         </h1>
                                         <p style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", margin: 0 }}>
-                                            FOUNDER: <span style={{ color: "#F0EDE6" }}>{memo.founder_name}</span> // STAGE: <span style={{ color: "#5BAF85" }}>{memo.stage}</span> // SECTOR: {memo.sector}
+                                            FOUNDER: <span style={{ color: "var(--text-primary, #FFFFFF)" }}>{memo.founder_name}</span> // STAGE: <span style={{ color: "#10B981" }}>{memo.stage}</span> // SECTOR: {memo.sector}
                                         </p>
                                     </div>
 
@@ -335,13 +335,13 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                             textAlign: "center",
                                             padding: "10px 18px",
                                             backgroundColor: "rgba(0, 0, 0, 0.4)",
-                                            border: "1px solid rgba(255, 255, 255, 0.08)",
+                                            border: "1px solid var(--border-subtle)",
                                             borderRadius: "10px"
                                         }}>
                                             <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", display: "block" }}>
                                                 Venture Score
                                             </span>
-                                            <span style={{ fontSize: "26px", fontWeight: 800, fontFamily: "'DM Mono', monospace", color: "#F5C563" }}>
+                                            <span style={{ fontSize: "26px", fontWeight: 800, fontFamily: "'DM Mono', monospace", color: "var(--accent-violet, #FFFFFF)" }}>
                                                 {memo.composite_score}<span style={{ fontSize: "14px", color: "#8A8F9E" }}>/100</span>
                                             </span>
                                         </div>
@@ -368,20 +368,20 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                             <div key={idx} style={{
                                                 padding: "12px",
                                                 borderRadius: "10px",
-                                                backgroundColor: "#10141F",
-                                                border: "1px solid rgba(255, 255, 255, 0.06)"
+                                                backgroundColor: "var(--surface-2, #121216)",
+                                                border: "1px solid var(--border-subtle)"
                                             }}>
                                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
                                                     <span style={{ fontSize: "10px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E" }}>{item.key}</span>
-                                                    <span style={{ fontSize: "11px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#F5C563" }}>
+                                                    <span style={{ fontSize: "11px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--accent-violet, #FFFFFF)" }}>
                                                         {item.data?.grade} ({item.data?.score})
                                                     </span>
                                                 </div>
-                                                <div style={{ width: "100%", height: "4px", backgroundColor: "rgba(255, 255, 255, 0.08)", borderRadius: "2px", overflow: "hidden", marginBottom: "8px" }}>
+                                                <div style={{ width: "100%", height: "4px", backgroundColor: "var(--border-subtle)", borderRadius: "2px", overflow: "hidden", marginBottom: "8px" }}>
                                                     <div style={{
                                                         width: `${item.data?.score || 75}%`,
                                                         height: "100%",
-                                                        backgroundColor: (item.data?.score || 0) >= 85 ? "#5BAF85" : "#F5C563",
+                                                        backgroundColor: (item.data?.score || 0) >= 85 ? "#10B981" : "var(--accent-violet, #FFFFFF)",
                                                         borderRadius: "2px"
                                                     }} />
                                                 </div>
@@ -397,13 +397,13 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                 <div style={{
                                     padding: "16px",
                                     borderRadius: "12px",
-                                    backgroundColor: "#10141F",
-                                    border: "1px solid rgba(255, 255, 255, 0.06)"
+                                    backgroundColor: "var(--surface-2, #121216)",
+                                    border: "1px solid var(--border-subtle)"
                                 }}>
                                     <h4 style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", letterSpacing: "0.1em", margin: "0 0 8px" }}>
                                         2. Executive Investment Thesis ("The Why Now")
                                     </h4>
-                                    <p style={{ fontSize: "13px", color: "#F0EDE6", margin: 0, lineHeight: 1.6 }}>
+                                    <p style={{ fontSize: "13px", color: "var(--text-primary, #FFFFFF)", margin: 0, lineHeight: 1.6 }}>
                                         {memo.executive_thesis}
                                     </p>
                                 </div>
@@ -418,8 +418,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                     <div style={{
                                         padding: "16px",
                                         borderRadius: "12px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.06)"
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-subtle)"
                                     }}>
                                         <h4 style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", letterSpacing: "0.1em", margin: "0 0 12px" }}>
                                             3. Market Opportunity (TAM / SAM / SOM)
@@ -427,19 +427,19 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                                             <div style={{ padding: "8px 10px", borderRadius: "6px", backgroundColor: "rgba(0,0,0,0.3)" }}>
                                                 <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", display: "block" }}>TOTAL ADDRESSABLE (TAM)</span>
-                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#F0EDE6" }}>{memo.tam_breakdown?.tam}</span>
+                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)" }}>{memo.tam_breakdown?.tam}</span>
                                             </div>
                                             <div style={{ padding: "8px 10px", borderRadius: "6px", backgroundColor: "rgba(0,0,0,0.3)" }}>
                                                 <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", display: "block" }}>SERVICEABLE (SAM)</span>
-                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#F0EDE6" }}>{memo.tam_breakdown?.sam}</span>
+                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)" }}>{memo.tam_breakdown?.sam}</span>
                                             </div>
                                             <div style={{ padding: "8px 10px", borderRadius: "6px", backgroundColor: "rgba(0,0,0,0.3)" }}>
                                                 <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", display: "block" }}>OBTAINABLE (SOM)</span>
-                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#F0EDE6" }}>{memo.tam_breakdown?.som}</span>
+                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)" }}>{memo.tam_breakdown?.som}</span>
                                             </div>
                                             <div style={{ padding: "8px 10px", borderRadius: "6px", backgroundColor: "rgba(0,0,0,0.3)" }}>
                                                 <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", display: "block" }}>ESTIMATED CAGR</span>
-                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#5BAF85" }}>{memo.tam_breakdown?.cagr}</span>
+                                                <span style={{ fontSize: "15px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#10B981" }}>{memo.tam_breakdown?.cagr}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -448,8 +448,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                     <div style={{
                                         padding: "16px",
                                         borderRadius: "12px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.06)"
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-subtle)"
                                     }}>
                                         <h4 style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", letterSpacing: "0.1em", margin: "0 0 12px" }}>
                                             4. Defensive Moats & Structural Edge
@@ -457,8 +457,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                                             {memo.moat_analysis?.map((m: string, i: number) => (
                                                 <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-                                                    <ShieldCheck size={14} color="#F5C563" style={{ flexShrink: 0, marginTop: "2px" }} />
-                                                    <span style={{ fontSize: "11px", color: "#F0EDE6", lineHeight: 1.4 }}>{m}</span>
+                                                    <ShieldCheck size={14} color="var(--accent-violet, #FFFFFF)" style={{ flexShrink: 0, marginTop: "2px" }} />
+                                                    <span style={{ fontSize: "11px", color: "var(--text-primary, #FFFFFF)", lineHeight: 1.4 }}>{m}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -469,8 +469,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                 <div style={{
                                     padding: "16px",
                                     borderRadius: "12px",
-                                    backgroundColor: "#10141F",
-                                    border: "1px solid rgba(255, 255, 255, 0.06)"
+                                    backgroundColor: "var(--surface-2, #121216)",
+                                    border: "1px solid var(--border-subtle)"
                                 }}>
                                     <h4 style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", letterSpacing: "0.1em", margin: "0 0 12px" }}>
                                         5. Key Investment Risks & Tactical Mitigants
@@ -481,12 +481,12 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                                 padding: "10px 14px",
                                                 borderRadius: "8px",
                                                 backgroundColor: "rgba(0, 0, 0, 0.3)",
-                                                borderLeft: "3px solid #C4A03A"
+                                                borderLeft: "3px solid var(--text-secondary, #A1A1AA)"
                                             }}>
                                                 <p style={{ fontSize: "11px", color: "#EF4444", margin: "0 0 4px", fontWeight: 600 }}>
                                                     RISK: {item.risk}
                                                 </p>
-                                                <p style={{ fontSize: "11px", color: "#5BAF85", margin: 0 }}>
+                                                <p style={{ fontSize: "11px", color: "#10B981", margin: 0 }}>
                                                     MITIGANT: {item.mitigant}
                                                 </p>
                                             </div>
@@ -498,8 +498,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                 <div style={{
                                     padding: "20px",
                                     borderRadius: "14px",
-                                    backgroundColor: "rgba(91, 175, 133, 0.06)",
-                                    border: "1px solid rgba(91, 175, 133, 0.25)",
+                                    backgroundColor: "rgba(16, 185, 129, 0.06)",
+                                    border: "1px solid rgba(16, 185, 129, 0.25)",
                                     display: "flex",
                                     flexDirection: "row",
                                     flexWrap: "wrap",
@@ -508,14 +508,14 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                     gap: "16px"
                                 }}>
                                     <div>
-                                        <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#5BAF85", textTransform: "uppercase", letterSpacing: "0.1em", display: "block" }}>
+                                        <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#10B981", textTransform: "uppercase", letterSpacing: "0.1em", display: "block" }}>
                                             COMMITTEE RECOMMENDATION
                                         </span>
-                                        <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#F0EDE6", margin: "4px 0" }}>
+                                        <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--text-primary, #FFFFFF)", margin: "4px 0" }}>
                                             {memo.recommendation?.verdict}
                                         </h3>
                                         <p style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", margin: 0 }}>
-                                            Target Valuation Cap: <strong style={{ color: "#F5C563" }}>{memo.recommendation?.target_valuation_cap}</strong> // Tranche: {memo.recommendation?.suggested_tranche}
+                                            Target Valuation Cap: <strong style={{ color: "var(--accent-violet, #FFFFFF)" }}>{memo.recommendation?.target_valuation_cap}</strong> // Tranche: {memo.recommendation?.suggested_tranche}
                                         </p>
                                     </div>
 
@@ -528,8 +528,8 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                             style={{
                                                 padding: "10px 20px",
                                                 borderRadius: "10px",
-                                                backgroundColor: "#F5C563",
-                                                color: "#000000",
+                                                backgroundColor: "var(--accent-violet, #FFFFFF)",
+                                                color: "var(--accent-contrast, #FFFFFF)",
                                                 border: "none",
                                                 fontWeight: 700,
                                                 fontSize: "12px",
@@ -540,7 +540,7 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                                 alignItems: "center",
                                                 gap: "8px",
                                                 cursor: "pointer",
-                                                boxShadow: "0 4px 20px rgba(245, 197, 99, 0.3)"
+                                                boxShadow: "0 4px 20px rgba(37, 99, 235, 0.25)"
                                             }}
                                         >
                                             <span>Generate SAFE Note</span>
@@ -556,14 +556,14 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                     {/* Footer Audit Stamp */}
                     <div style={{
                         padding: "12px 24px",
-                        borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                        borderTop: "1px solid var(--border-subtle)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        backgroundColor: "rgba(16, 20, 31, 0.6)",
+                        backgroundColor: "var(--surface-1)",
                         fontSize: "10px",
                         fontFamily: "'DM Mono', monospace",
-                        color: "#4D5265"
+                        color: "var(--text-tertiary, #71717A)"
                     }}>
                         <span>GENERATED BY FOUNDERHQ VENTURE ENGINE // DEEPTECH DILIGENCE SPEC V4</span>
                         <span>CONFIDENTIAL & PROPRIETARY // NOT AN INVESTMENT OFFER</span>

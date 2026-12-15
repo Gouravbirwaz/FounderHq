@@ -114,9 +114,9 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
     
     if (response != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.white,
-          content: Text('Pledge pre-authorization hold successful! (Stripe Test)', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        SnackBar(
+          backgroundColor: AppTheme.gold,
+          content: Text('Pledge pre-authorization hold successful! (Stripe Test)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       );
       _pledgeController.clear();
@@ -141,7 +141,7 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
     return Scaffold(
       backgroundColor: AppTheme.charcoal,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.darkBg,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -168,9 +168,9 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
         actions: [
           Row(
             children: [
-              const Icon(Icons.remove_red_eye_outlined, size: 16, color: Color(0xFFA1A1AA)),
+              Icon(Icons.remove_red_eye_outlined, size: 16, color: AppTheme.textSecondary),
               const SizedBox(width: 6),
-              Text('$_viewerCount Watching', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12)),
+              Text('$_viewerCount Watching', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
               const SizedBox(width: 16),
             ],
           ),
@@ -183,13 +183,13 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
           AspectRatio(
             aspectRatio: 16 / 9,
             child: Container(
-              color: Colors.black,
+              color: AppTheme.darkCard,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   // Visualizer effect / looping lines
-                  const Center(
-                    child: Icon(Icons.slideshow, size: 64, color: Colors.white24),
+                  Center(
+                    child: Icon(Icons.slideshow, size: 64, color: AppTheme.textTertiary),
                   ),
                   Positioned(
                     top: 12,
@@ -215,9 +215,9 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
                         color: Colors.black.withOpacity(0.6),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Pitch Deck Slide 1 of 8',
-                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
                       ),
                     ),
                   ),
@@ -229,7 +229,7 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
           // Progress bar & total raised panel
           Container(
             padding: const EdgeInsets.all(20),
-            color: const Color(0xFF0C0C0E),
+            color: AppTheme.darkCard,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -237,7 +237,7 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('₹${_totalPledged.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.greenAccent)),
-                    Text('Soft Cap Goal: ₹${softCap.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 11)),
+                    Text('Soft Cap Goal: ₹${softCap.toStringAsFixed(0)}', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -245,7 +245,7 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
                   value: progressPct,
                   minHeight: 6,
                   color: _totalPledged >= softCap ? Colors.greenAccent : Colors.cyanAccent,
-                  backgroundColor: Colors.white10,
+                  backgroundColor: AppTheme.darkBorder,
                 ),
               ],
             ),
@@ -258,18 +258,18 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'LIVE ROUND STREAM',
-                    style: TextStyle(color: Color(0xFFA1A1AA), fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.5),
+                    style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.5),
                   ),
                   const SizedBox(height: 12),
                   Expanded(
                     child: _pledgeFeed.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'Waiting for pledges...\nAuthorizations happen live in real-time.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white24, fontSize: 12),
+                              style: TextStyle(color: AppTheme.textTertiary, fontSize: 12),
                             ),
                           )
                         : ListView.builder(
@@ -283,12 +283,12 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
                                 decoration: BoxDecoration(
                                   color: isCancel 
                                       ? Colors.red.withOpacity(0.04) 
-                                      : Colors.white.withOpacity(0.02),
+                                      : AppTheme.darkSurface,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: isCancel 
                                         ? Colors.redAccent.withOpacity(0.1) 
-                                        : Colors.white.withOpacity(0.04),
+                                        : AppTheme.darkSurface,
                                   ),
                                 ),
                                 child: Row(
@@ -304,7 +304,7 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
                                         const SizedBox(width: 8),
                                         Text(
                                           item['name'],
-                                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13),
+                                          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w500, fontSize: 13),
                                         ),
                                       ],
                                     ),
@@ -331,19 +331,19 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
           if (_sessionStatus == 'live') ...[
             if (isOwner)
               Container(
-                color: const Color(0xFF0C0C0E),
+                color: AppTheme.darkCard,
                 padding: const EdgeInsets.all(24),
-                child: const Center(
+                child: Center(
                   child: Text(
                     'You are presenting this live pitch. Investors are pledging in real time.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white54, fontStyle: FontStyle.italic, fontSize: 13),
+                    style: TextStyle(color: AppTheme.textSecondary, fontStyle: FontStyle.italic, fontSize: 13),
                   ),
                 ),
               )
             else
               Container(
-                color: const Color(0xFF0C0C0E),
+                color: AppTheme.darkCard,
                 padding: EdgeInsets.only(
                   left: 20, 
                   right: 20, 
@@ -371,14 +371,14 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
                           child: TextField(
                             controller: _pledgeController,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
+                            style: TextStyle(color: AppTheme.textPrimary, fontSize: 14),
                             decoration: InputDecoration(
                               hintText: 'Enter custom pledge amount (₹)',
-                              hintStyle: const TextStyle(color: Colors.white24, fontSize: 13),
+                              hintStyle: TextStyle(color: AppTheme.textTertiary, fontSize: 13),
                               filled: true,
-                              fillColor: Colors.black,
+                              fillColor: AppTheme.darkBg,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1E1E22))),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.darkBorder)),
                               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.cyan)),
                             ),
                           ),
@@ -410,12 +410,12 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
               ),
           ] else ...[
             Container(
-              color: const Color(0xFF0C0C0E),
+              color: AppTheme.darkCard,
               padding: const EdgeInsets.all(24),
-              child: const Center(
+              child: Center(
                 child: Text(
                   'This fundraising session has concluded.',
-                  style: TextStyle(color: Colors.white30, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: AppTheme.textTertiary, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -431,13 +431,13 @@ class _FundraiseLiveSessionViewState extends ConsumerState<FundraiseLiveSessionV
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.04),
+          color: AppTheme.darkSurface,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: AppTheme.darkBorder),
         ),
         child: Text(
           label,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 11),
         ),
       ),
     );

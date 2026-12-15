@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, Lock, Shield, Check, Phone, UserCheck, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
+import { Mail, Lock, Shield, Check, Phone, UserCheck, ArrowRight, TrendingUp, TrendingDown, Briefcase } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
 import { toast, ToastProvider } from "@/components/ui/Toast";
@@ -10,21 +10,19 @@ import { apiFetch } from "@/lib/api";
 import Link from "next/link";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const BG        = "var(--surface-0, #08080a)";
-const BG_CARD   = "var(--card-bg, #111110)";
-const BG_LIFT   = "var(--surface-3, #1a1918)";
+const BG        = "var(--surface-0, #000000)";
+const BG_CARD   = "var(--card-bg, #0C0C0E)";
+const BG_LIFT   = "var(--surface-3, #1A1A20)";
 const BORDER    = "var(--border-subtle, rgba(255,255,255,0.07))";
 const BORDER_MED= "var(--border-default, rgba(255,255,255,0.11))";
-const GOLD      = "#F5C563";
-const GOLD_DIM  = "rgba(201, 169, 110, 0.1)";
-const AMBER     = "#C4A03A";
-const AMBER_DIM = "rgba(196, 160, 58, 0.08)";
-const WHITE     = "var(--text-primary, #f5f4f0)";
-const MUTED     = "var(--text-tertiary, #7a7570)";
-const MUTED_MED = "var(--text-secondary, #9a9490)";
-const FOCUS_BORDER = "#F5C563";
-const GREEN     = "#5BAF85";
-const GREEN_DIM = "rgba(91, 175, 133, 0.08)";
+const GOLD      = "var(--accent-violet, #FFFFFF)";
+const GOLD_DIM  = "var(--surface-3)";
+const WHITE     = "var(--text-primary, #FFFFFF)";
+const MUTED     = "var(--text-tertiary, #71717A)";
+const MUTED_MED = "var(--text-secondary, #A1A1AA)";
+const FOCUS_BORDER = "var(--accent-violet, #FFFFFF)";
+const GREEN     = "#10B981";
+const GREEN_DIM = "rgba(16, 185, 129, 0.08)";
 const RED       = "#E05252";
 const RED_DIM   = "rgba(224, 82, 82, 0.08)";
 
@@ -50,7 +48,7 @@ const MOCK_GOOGLE_ACCOUNTS = [
 // ─── Field Component ──────────────────────────────────────────────────────────
 const inputBase: React.CSSProperties = {
     width: "100%",
-    borderRadius: "0px",
+    borderRadius: "12px",
     fontSize: "12px",
     color: WHITE,
     background: BG,
@@ -104,12 +102,14 @@ function Field({
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
+type LoginMode = "member" | "vendor";
+
 export default function LoginPage() {
     const { login } = useAuth();
     const [email,    setEmail]    = useState("");
     const [password, setPassword] = useState("");
     const [loading,  setLoading]  = useState(false);
-    const [isAdminMode, setIsAdminMode] = useState(false);
+    const [loginMode, setLoginMode] = useState<LoginMode>("member");
     const [marketSnapshot, setMarketSnapshot] = useState<Record<string, MarketTickerData>>({});
     const [mounted, setMounted] = useState(false);
     const router = useRouter();
@@ -133,7 +133,10 @@ export default function LoginPage() {
         setMounted(true);
         if (typeof window !== "undefined") {
             const params = new URLSearchParams(window.location.search);
-            if (params.get("admin") === "true") setIsAdminMode(true);
+            if (params.get("vendor") === "true" || params.get("mode") === "vendor") {
+                setLoginMode("vendor");
+                setGoogleRole("vendor");
+            }
             const plan = params.get("plan");
             if (plan) localStorage.setItem("selected_plan", plan);
         }
@@ -188,12 +191,13 @@ export default function LoginPage() {
         try {
             const data = await apiFetch("/auth/google", {
                 method: "POST",
-                body: JSON.stringify({ id_token: idToken }),
+                body: JSON.stringify({ id_token: idToken, login_mode: loginMode }),
             });
             if (data.registration_needed) {
                 setActualGoogleToken(idToken);
                 setSelectedGoogleEmail(data.email);
                 setSelectedGoogleName(data.name);
+                if (loginMode === "vendor") setGoogleRole("vendor");
                 setGoogleRegNeeded(true);
                 setShowGoogleModal(true);
             } else if (data.otp_required) {
@@ -209,19 +213,28 @@ export default function LoginPage() {
         }
     };
 
+    const routeForRole = (role: string) => {
+        if (role === "vendor") return "/vendors/dashboard";
+        return "/dashboard";
+    };
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
         try {
             const data = await apiFetch("/auth/login", {
                 method: "POST",
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email, password, login_mode: loginMode }),
             });
             if (data.otp_required) {
                 setSessionId(data.session_id);
                 setOtpRequired(true);
                 toast("success", "Code sent", "Check your email for a verification code.");
             } else if (data.access_token) {
+                if (loginMode === "vendor" && data.role !== "vendor") {
+                    toast("error", "Vendor Portal Only", "Only vendor accounts can sign in here. Register as a vendor or use Member Login.");
+                    return;
+                }
                 login(data.access_token, {
                     user_id: data.user_id,
                     name: data.name || email,
@@ -229,12 +242,17 @@ export default function LoginPage() {
                     vetting_badge: Boolean(data.vetting_badge),
                 });
                 toast("success", "Signed in", `Welcome back.`);
+                if (data.role === "vendor") {
+                    localStorage.removeItem("selected_plan");
+                    router.push("/vendors/dashboard");
+                    return;
+                }
                 const selectedPlan = localStorage.getItem("selected_plan");
                 if (selectedPlan && selectedPlan !== "free") {
                     localStorage.removeItem("selected_plan");
                     router.push(`/billing?plan=${selectedPlan}`);
                 } else {
-                    router.push(data.role === "admin" ? "/admin" : "/dashboard");
+                    router.push(routeForRole(data.role));
                 }
             }
         } catch (err: any) {
@@ -252,6 +270,12 @@ export default function LoginPage() {
                 method: "POST",
                 body: JSON.stringify({ session_id: sessionId, otp }),
             });
+            if (loginMode === "vendor" && data.role !== "vendor") {
+                toast("error", "Vendor Portal Only", "Only vendor accounts can sign in here. Register as a vendor or use Member Login.");
+                setOtpRequired(false);
+                setOtp("");
+                return;
+            }
             login(data.access_token, {
                 user_id: data.user_id,
                 name: data.name,
@@ -259,12 +283,17 @@ export default function LoginPage() {
                 vetting_badge: data.vetting_badge,
             });
             toast("success", "Signed in", `Welcome back, ${data.name}.`);
+            if (data.role === "vendor") {
+                localStorage.removeItem("selected_plan");
+                router.push("/vendors/dashboard");
+                return;
+            }
             const selectedPlan = localStorage.getItem("selected_plan");
             if (selectedPlan && selectedPlan !== "free") {
                 localStorage.removeItem("selected_plan");
                 router.push(`/billing?plan=${selectedPlan}`);
             } else {
-                router.push(data.role === "admin" ? "/admin" : "/dashboard");
+                router.push(routeForRole(data.role));
             }
         } catch (err: any) {
             toast("error", "Verification failed", err.message || "That code didn't work.");
@@ -280,9 +309,10 @@ export default function LoginPage() {
         try {
             const data = await apiFetch("/auth/google", {
                 method: "POST",
-                body: JSON.stringify({ email: account.email, name: account.name }),
+                body: JSON.stringify({ email: account.email, name: account.name, login_mode: loginMode }),
             });
             if (data.registration_needed) {
+                if (loginMode === "vendor") setGoogleRole("vendor");
                 setGoogleRegNeeded(true);
             } else if (data.otp_required) {
                 setSessionId(data.session_id);
@@ -342,8 +372,8 @@ export default function LoginPage() {
         { label: "Bitcoin", ticker: "BTC",  data: btc,    fmt: (v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}` },
     ];
 
-    const accentColor = isAdminMode ? AMBER : GOLD;
-    const accentDim   = isAdminMode ? AMBER_DIM : GOLD_DIM;
+    const isVendorMode = loginMode === "vendor";
+    const accentColor = GOLD;
 
     if (!mounted) return null;
 
@@ -399,7 +429,7 @@ export default function LoginPage() {
                         <Link href="/" style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none", marginBottom: "48px" }}>
                             <div style={{
                                 width: "28px", height: "28px",
-                                border: `1px solid ${BORDER}`, backgroundColor: BG_LIFT,
+                                border: `1px solid ${BORDER}`, borderRadius: 12, backgroundColor: BG_LIFT,
                                 overflow: "hidden", flexShrink: 0,
                             }}>
                                 <img src="/logo.png" alt="FounderHQ" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -435,7 +465,7 @@ export default function LoginPage() {
                             ].map((s) => (
                                 <div key={s.lbl} style={{
                                     padding: "16px",
-                                    border: `1px solid ${BORDER}`,
+                                    border: `1px solid ${BORDER}`, borderRadius: 12,
                                     backgroundColor: BG,
                                 }}>
                                     <p style={{
@@ -455,7 +485,7 @@ export default function LoginPage() {
                                 <div key={label} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                                     <div style={{
                                         width: "14px", height: "14px",
-                                        backgroundColor: GREEN_DIM, border: `1px solid ${GREEN}`,
+                                        backgroundColor: GREEN_DIM, border: `1px solid ${GREEN}`, borderRadius: 12,
                                         display: "flex", alignItems: "center", justifyContent: "center",
                                         flexShrink: 0,
                                     }}>
@@ -483,7 +513,7 @@ export default function LoginPage() {
                                         display: "flex", alignItems: "center",
                                         justifyContent: "space-between",
                                         padding: "12px 14px",
-                                        border: `1px solid ${BORDER}`,
+                                        border: `1px solid ${BORDER}`, borderRadius: 12,
                                         backgroundColor: BG,
                                     }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -539,7 +569,7 @@ export default function LoginPage() {
                                     <Link href="/" className="mobile-logo" style={{ display: "inline-flex", alignItems: "center", gap: "8px", textDecoration: "none", marginBottom: "28px" }}>
                                         <div style={{
                                             width: "24px", height: "24px",
-                                            border: `1px solid ${BORDER}`, backgroundColor: BG_LIFT, overflow: "hidden",
+                                            border: `1px solid ${BORDER}`, borderRadius: 12, backgroundColor: BG_LIFT, overflow: "hidden",
                                         }}>
                                             <img src="/logo.png" alt="FounderHQ" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                         </div>
@@ -553,32 +583,35 @@ export default function LoginPage() {
                                         display: "grid", gridTemplateColumns: "1fr 1fr",
                                         gap: "4px", padding: "4px",
                                         backgroundColor: BG_CARD,
-                                        border: `1px solid ${BORDER}`,
+                                        border: `1px solid ${BORDER}`, borderRadius: 8,
                                         marginBottom: "28px",
                                     }}>
                                         {[
-                                            { label: "MEMBER LOGIN", admin: false },
-                                            { label: "ADMIN CONSOLE", admin: true },
-                                        ].map((mode) => (
+                                            { label: "MEMBER LOGIN", mode: "member" as const },
+                                            { label: "VENDOR LOGIN", mode: "vendor" as const },
+                                        ].map((item) => (
                                             <button
-                                                key={mode.label}
+                                                key={item.mode}
                                                 type="button"
-                                                onClick={() => setIsAdminMode(mode.admin)}
+                                                onClick={() => {
+                                                    setLoginMode(item.mode);
+                                                    setGoogleRole(item.mode === "vendor" ? "vendor" : "founder");
+                                                }}
                                                 style={{
-                                                    padding: "7px 0",
+                                                    padding: "8px 4px",
                                                     fontSize: "10px",
                                                     fontFamily: T.mono,
                                                     fontWeight: 600,
                                                     border: "none",
                                                     cursor: "pointer",
                                                     transition: "all 0.15s",
-                                                    backgroundColor: isAdminMode === mode.admin
-                                                        ? (mode.admin ? AMBER : GOLD)
+                                                    backgroundColor: loginMode === item.mode
+                                                        ? GOLD
                                                         : "transparent",
-                                                    color: isAdminMode === mode.admin ? "#000000" : MUTED,
+                                                    color: loginMode === item.mode ? "var(--accent-contrast, #FFFFFF)" : MUTED,
                                                 }}
                                             >
-                                                {mode.label}
+                                                {item.label}
                                             </button>
                                         ))}
                                     </div>
@@ -589,25 +622,25 @@ export default function LoginPage() {
                                             fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em",
                                             color: WHITE, marginBottom: "6px",
                                         }}>
-                                            {isAdminMode ? "Admin Access" : "Welcome Back"}
+                                            {isVendorMode ? "Vendor Portal" : "Welcome Back"}
                                         </h1>
                                         <p style={{ fontSize: "12px", color: MUTED, lineHeight: 1.5, fontFamily: T.mono }}>
-                                            {isAdminMode
-                                                ? "ENTER OPERATOR CREDENTIALS TO CONTINUE."
+                                            {isVendorMode
+                                                ? "SIGN IN TO ACCESS YOUR VENDOR DASHBOARD & QUOTES."
                                                 : "SIGN IN TO YOUR FOUNDERHQ WORKSPACE."}
                                         </p>
                                     </div>
 
                                     <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                                         <Field
-                                            label="Email Address"
+                                            label={isVendorMode ? "Vendor Email Address" : "Email Address"}
                                             icon={Mail}
                                             type="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            placeholder={isAdminMode ? "operator@founderhq.io" : "you@company.com"}
+                                            placeholder={isVendorMode ? "vendor@company.com" : "you@company.com"}
                                             required
-                                            style={{ borderColor: email && !isAdminMode ? FOCUS_BORDER : undefined }}
+                                            style={{ borderColor: email ? FOCUS_BORDER : undefined }}
                                         />
                                         <Field
                                             label="Password"
@@ -619,18 +652,21 @@ export default function LoginPage() {
                                             required
                                         />
 
-                                        {/* Admin hint */}
-                                        {isAdminMode && (
+                                        {/* Vendor portal scope & credentials hint */}
+                                        {isVendorMode && (
                                             <div style={{
                                                 display: "flex", alignItems: "flex-start", gap: "10px",
                                                 padding: "12px 14px",
-                                                backgroundColor: AMBER_DIM,
-                                                border: `1px solid rgba(196,160,58,0.25)`,
+                                                backgroundColor: GOLD_DIM,
+                                                border: `1px solid var(--accent-border)`, borderRadius: 12,
                                             }}>
-                                                <Shield size={13} color={AMBER} style={{ flexShrink: 0, marginTop: "1px" }} />
-                                                <p style={{ fontFamily: T.mono, fontSize: "9px", color: AMBER, lineHeight: 1.6, textTransform: "uppercase" }}>
-                                                    Operator: <strong>gouravbirwaz@gmail.com</strong> / <strong>Gourav@123</strong>
-                                                </p>
+                                                <Briefcase size={13} color={GOLD} style={{ flexShrink: 0, marginTop: "2px" }} />
+                                                <div style={{ fontFamily: T.mono, fontSize: "9px", color: GOLD, lineHeight: 1.6, textTransform: "uppercase" }}>
+                                                    <div>Vendor access is scoped strictly to vendor-related pages (/vendors, /vendors/dashboard, /vendors/register).</div>
+                                                    <div style={{ marginTop: "4px" }}>
+                                                        Demo Vendor: <strong>vendor@founderhq.com</strong> / <strong>Vendor@123</strong>
+                                                    </div>
+                                                </div>
                                             </div>
                                         )}
 
@@ -646,11 +682,11 @@ export default function LoginPage() {
                                                 justifyContent: "center",
                                                 gap: "8px",
                                                 backgroundColor: accentColor,
-                                                border: `1px solid ${accentColor}`,
+                                                border: `1px solid ${accentColor}`, borderRadius: 12,
                                                 padding: "12px",
                                                 fontSize: "11px",
                                                 fontWeight: 700,
-                                                color: "#000000",
+                                                color: "var(--accent-contrast, #FFFFFF)",
                                                 cursor: loading ? "not-allowed" : "pointer",
                                                 opacity: loading ? 0.6 : 1,
                                                 transition: "all 0.15s",
@@ -659,11 +695,11 @@ export default function LoginPage() {
                                                 fontFamily: T.mono,
                                             }}
                                             onMouseEnter={e => { if (!loading) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = accentColor; } }}
-                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = accentColor; e.currentTarget.style.color = "#000000"; } }}
+                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = accentColor; e.currentTarget.style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                         >
                                             {loading ? "Signing in…" : (
                                                 <>
-                                                    {isAdminMode ? "Access Admin Console" : "Sign In"}
+                                                    {isVendorMode ? "Access Vendor Portal" : "Sign In"}
                                                     <ArrowRight size={12} />
                                                 </>
                                             )}
@@ -704,10 +740,21 @@ export default function LoginPage() {
                                         fontSize: "12px", color: MUTED, textAlign: "center",
                                         fontFamily: T.mono
                                     }}>
-                                        NO ACCOUNT?{" "}
-                                        <Link href="/register" style={{ color: GOLD, fontWeight: 600, textDecoration: "none" }}>
-                                            REQUEST ACCESS
-                                        </Link>
+                                        {isVendorMode ? (
+                                            <>
+                                                NEW VENDOR PARTNER?{" "}
+                                                <Link href="/vendors/register" style={{ color: GOLD, fontWeight: 600, textDecoration: "none" }}>
+                                                    REGISTER VENDOR ACCOUNT
+                                                </Link>
+                                            </>
+                                        ) : (
+                                            <>
+                                                NO ACCOUNT?{" "}
+                                                <Link href="/register" style={{ color: GOLD, fontWeight: 600, textDecoration: "none" }}>
+                                                    REQUEST ACCESS
+                                                </Link>
+                                            </>
+                                        )}
                                     </p>
                                 </motion.div>
                             ) : (
@@ -726,7 +773,7 @@ export default function LoginPage() {
                                         <div style={{
                                             width: "48px", height: "48px",
                                             backgroundColor: GOLD_DIM,
-                                            border: `1px solid ${GOLD}`,
+                                            border: `1px solid ${GOLD}`, borderRadius: 12,
                                             display: "flex", alignItems: "center", justifyContent: "center",
                                             marginBottom: "16px",
                                         }}>
@@ -750,7 +797,7 @@ export default function LoginPage() {
                                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                                             style={{
                                                 width: "100%",
-                                                borderRadius: "0px",
+                                                borderRadius: "12px",
                                                 textAlign: "center",
                                                 fontSize: "28px",
                                                 fontWeight: 700,
@@ -776,11 +823,11 @@ export default function LoginPage() {
                                                 justifyContent: "center",
                                                 gap: "8px",
                                                 backgroundColor: GOLD,
-                                                border: `1px solid ${GOLD}`,
+                                                border: `1px solid ${GOLD}`, borderRadius: 12,
                                                 padding: "12px",
                                                 fontSize: "11px",
                                                 fontWeight: 700,
-                                                color: "#000000",
+                                                color: "var(--accent-contrast, #FFFFFF)",
                                                 cursor: (otpLoading || otp.length < 6) ? "not-allowed" : "pointer",
                                                 opacity: (otpLoading || otp.length < 6) ? 0.5 : 1,
                                                 transition: "all 0.15s",
@@ -789,7 +836,7 @@ export default function LoginPage() {
                                                 letterSpacing: "0.08em"
                                             }}
                                             onMouseEnter={e => { if (otp.length >= 6) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = GOLD; } }}
-                                            onMouseLeave={e => { if (otp.length >= 6) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "#000000"; } }}
+                                            onMouseLeave={e => { if (otp.length >= 6) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                         >
                                             {otpLoading ? "Verifying…" : "Verify and sign in"}
                                         </button>
@@ -831,7 +878,7 @@ export default function LoginPage() {
                             transition={{ duration: 0.18 }}
                             style={{
                                 width: "100%", maxWidth: "400px",
-                                border: `1px solid ${BORDER_MED}`,
+                                border: `1px solid ${BORDER_MED}`, borderRadius: 14,
                                 backgroundColor: BG_CARD,
                                 padding: "32px",
                             }}
@@ -855,7 +902,7 @@ export default function LoginPage() {
                                                     display: "flex", alignItems: "center",
                                                     justifyContent: "space-between",
                                                     padding: "12px 14px",
-                                                    border: `1px solid ${BORDER}`,
+                                                    border: `1px solid ${BORDER}`, borderRadius: 12,
                                                     backgroundColor: BG,
                                                     cursor: "pointer",
                                                     textAlign: "left",
@@ -877,7 +924,7 @@ export default function LoginPage() {
                                                         letterSpacing: "0.08em", textTransform: "uppercase",
                                                         color: GOLD, backgroundColor: GOLD_DIM,
                                                         padding: "2px 6px",
-                                                        border: `1px solid ${GOLD}`,
+                                                        border: `1px solid ${GOLD}`, borderRadius: 8,
                                                         flexShrink: 0,
                                                     }}>
                                                         New
@@ -905,7 +952,7 @@ export default function LoginPage() {
                                     <div style={{ textAlign: "center" }}>
                                         <div style={{
                                             width: "40px", height: "40px",
-                                            backgroundColor: GOLD_DIM, border: `1px solid ${GOLD}`,
+                                            backgroundColor: GOLD_DIM, border: `1px solid ${GOLD}`, borderRadius: 12,
                                             display: "flex", alignItems: "center", justifyContent: "center",
                                             margin: "0 auto 12px",
                                         }}>
@@ -926,9 +973,9 @@ export default function LoginPage() {
                                         <div style={{
                                             display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "6px",
                                             padding: "4px", backgroundColor: BG,
-                                            border: `1px solid ${BORDER}`,
+                                            border: `1px solid ${BORDER}`, borderRadius: 8,
                                         }}>
-                                            {["founder", "mentor", "investor", "incubator"].map((r) => (
+                                            {(isVendorMode ? ["vendor"] : ["founder", "mentor", "investor", "incubator"]).map((r) => (
                                                 <button
                                                     key={r}
                                                     type="button"
@@ -940,7 +987,7 @@ export default function LoginPage() {
                                                         transition: "all 0.15s",
                                                         textTransform: "uppercase",
                                                         backgroundColor: googleRole === r ? GOLD : "transparent",
-                                                        color: googleRole === r ? "#000000" : MUTED,
+                                                        color: googleRole === r ? "var(--accent-contrast, #FFFFFF)" : MUTED,
                                                         fontFamily: T.mono,
                                                     }}
                                                 >
@@ -982,7 +1029,7 @@ export default function LoginPage() {
                                                             fontFamily: T.mono,
                                                             backgroundColor: isSel ? GOLD : "transparent",
                                                             color: isSel ? "#000" : MUTED,
-                                                            border: `1px solid ${isSel ? GOLD : BORDER_MED}`,
+                                                            border: `1px solid ${isSel ? GOLD : BORDER_MED}`, borderRadius: 8,
                                                             cursor: "pointer",
                                                             transition: "all 0.15s"
                                                         }}
@@ -1016,7 +1063,7 @@ export default function LoginPage() {
                                                              fontFamily: T.mono,
                                                              backgroundColor: isSel ? GOLD : "transparent",
                                                              color: isSel ? "#000" : MUTED,
-                                                             border: `1px solid ${isSel ? GOLD : BORDER_MED}`,
+                                                             border: `1px solid ${isSel ? GOLD : BORDER_MED}`, borderRadius: 8,
                                                              cursor: "pointer",
                                                              transition: "all 0.15s"
                                                          }}
@@ -1035,7 +1082,7 @@ export default function LoginPage() {
                                             style={{
                                                 flex: 1,
                                                 fontSize: "11px", fontWeight: 600, color: MUTED,
-                                                border: `1px solid ${BORDER_MED}`,
+                                                border: `1px solid ${BORDER_MED}`, borderRadius: 12,
                                                 backgroundColor: "transparent",
                                                 padding: "11px", cursor: "pointer",
                                                 fontFamily: T.mono,
@@ -1049,8 +1096,8 @@ export default function LoginPage() {
                                             disabled={loading}
                                             style={{
                                                 flex: 1,
-                                                fontSize: "11px", fontWeight: 700, color: "#000000",
-                                                backgroundColor: GOLD, border: `1px solid ${GOLD}`,
+                                                fontSize: "11px", fontWeight: 700, color: "var(--accent-contrast, #FFFFFF)",
+                                                backgroundColor: GOLD, border: `1px solid ${GOLD}`, borderRadius: 12,
                                                 padding: "11px",
                                                 cursor: loading ? "not-allowed" : "pointer",
                                                 opacity: loading ? 0.6 : 1,
@@ -1059,7 +1106,7 @@ export default function LoginPage() {
                                                 textTransform: "uppercase"
                                             }}
                                             onMouseEnter={e => { if (!loading) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = GOLD; } }}
-                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "#000000"; } }}
+                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                         >
                                             {loading ? "Saving…" : "Save"}
                                         </button>

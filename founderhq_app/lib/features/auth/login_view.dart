@@ -32,7 +32,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please enter your email and password.'),
           backgroundColor: AppTheme.darkCard,
         ),
@@ -177,10 +177,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                 width: 34,
                                 height: 34,
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: AppTheme.gold,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(Icons.shield_outlined, color: Colors.black, size: 18),
+                                child: const Icon(Icons.shield_outlined, color: Colors.white, size: 18),
                               ),
                               const SizedBox(width: 12),
                               Text(
@@ -206,7 +206,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 30,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                                    color: AppTheme.textPrimary,
                                     letterSpacing: -0.6,
                                   ),
                                 ),
@@ -259,26 +259,26 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                   child: ElevatedButton(
                                     onPressed: authState.isLoading ? null : _handleLogin,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: Colors.black,
-                                      disabledBackgroundColor: Colors.white54,
+                                      backgroundColor: AppTheme.gold,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor: AppTheme.textSecondary,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(14),
                                       ),
                                     ),
                                     child: authState.isLoading
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             height: 20,
                                             width: 20,
-                                            child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
+                                            child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
                                           )
                                         : Text(
                                             'Sign In',
                                             style: GoogleFonts.inter(
                                               fontSize: 14.5,
                                               fontWeight: FontWeight.w700,
-                                              color: Colors.black,
+                                              color: AppTheme.darkCard,
                                             ),
                                           ),
                                   ),
@@ -289,7 +289,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                 // Divider
                                 Row(
                                   children: [
-                                    const Expanded(child: Divider(color: AppTheme.darkBorder, height: 1)),
+                                    Expanded(child: Divider(color: AppTheme.darkBorder, height: 1)),
                                     Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 14),
                                       child: Text(
@@ -301,7 +301,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                         ),
                                       ),
                                     ),
-                                    const Expanded(child: Divider(color: AppTheme.darkBorder, height: 1)),
+                                    Expanded(child: Divider(color: AppTheme.darkBorder, height: 1)),
                                   ],
                                 ),
 
@@ -314,16 +314,16 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                     onPressed: (_googleLoading || authState.isLoading) ? null : _handleGoogleSignIn,
                                     style: OutlinedButton.styleFrom(
                                       backgroundColor: AppTheme.darkCard,
-                                      side: const BorderSide(color: AppTheme.darkBorder),
+                                      side: BorderSide(color: AppTheme.darkBorder),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(14),
                                       ),
                                     ),
                                     child: _googleLoading
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             height: 18,
                                             width: 18,
-                                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                            child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
                                           )
                                         : Row(
                                             mainAxisAlignment: MainAxisAlignment.center,
@@ -332,9 +332,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                                 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1024px-Google_%22G%22_logo.svg.png',
                                                 height: 18,
                                                 width: 18,
-                                                errorBuilder: (_, __, ___) => const Icon(
+                                                errorBuilder: (_, __, ___) => Icon(
                                                   Icons.g_mobiledata,
-                                                  color: Colors.white,
+                                                  color: AppTheme.textPrimary,
                                                   size: 22,
                                                 ),
                                               ),
@@ -358,7 +358,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                           // Bottom Footer: Request Access
                           Column(
                             children: [
-                              const Divider(color: AppTheme.darkBorder, height: 1),
+                              Divider(color: AppTheme.darkBorder, height: 1),
                               const SizedBox(height: 16),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -375,7 +375,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                     child: Text(
                                       'Request Access',
                                       style: GoogleFonts.inter(
-                                        color: Colors.white,
+                                        color: AppTheme.textPrimary,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
@@ -432,8 +432,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
         keyboardType: keyboardType,
         textInputAction: textInputAction,
         onSubmitted: onSubmitted,
-        style: GoogleFonts.inter(color: Colors.white, fontSize: 14.5),
-        cursorColor: Colors.white,
+        style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 14.5),
+        cursorColor: AppTheme.gold,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 14),

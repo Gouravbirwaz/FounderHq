@@ -10,12 +10,12 @@ import { toast, ToastProvider } from "@/components/ui/Toast";
 
 // ─── Design Tokens (matches prospects/[id] and news/[id]) ────────────────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    goldDim:      "#B8892A",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    goldDim:      "var(--text-secondary, #A1A1AA)",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
     down:         "#F43F5E",
     text:         "var(--text-primary)",
     textMuted:    "var(--text-secondary)",
@@ -164,7 +164,7 @@ export default function BillingPage() {
 
                         <button
                             onClick={() => router.push("/dashboard")}
-                            style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 16px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0, flexShrink: 0 }}
+                            style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 16px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 12, flexShrink: 0 }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = T.borderStrong; (e.currentTarget as HTMLElement).style.color = T.text; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = T.border; (e.currentTarget as HTMLElement).style.color = T.textMuted; }}
                         >
@@ -184,14 +184,14 @@ export default function BillingPage() {
                         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
 
                             {/* ── Active Plan Banner ────────────────────── */}
-                            <div style={{ border: borderLine, borderLeft: `3px solid ${T.gold}`, padding: 20, background: T.card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+                            <div style={{ border: borderLine, borderRadius: 14, borderLeft: `3px solid ${T.gold}`, padding: 20, background: T.card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
                                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.goldDim, border: `1px solid ${T.goldBorder}`, padding: "2px 8px" }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.goldDim, border: `1px solid ${T.goldBorder}`, borderRadius: 8, padding: "2px 8px" }}>
                                             Active Tier
                                         </span>
                                         {subStatus.status === "active" && (
-                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.up, border: "1px solid rgba(91,175,133,0.3)", background: "rgba(91,175,133,0.08)", padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                            <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.up, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 8, background: "rgba(16, 185, 129,0.08)", padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
                                                 <Shield size={9} /> Verified
                                             </span>
                                         )}
@@ -215,7 +215,7 @@ export default function BillingPage() {
                                     <button
                                         onClick={() => setShowCancelConfirm(true)}
                                         disabled={!!processing}
-                                        style={{ padding: "7px 16px", background: "transparent", border: borderLine, color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0, opacity: processing ? 0.5 : 1 }}
+                                        style={{ padding: "7px 16px", background: "transparent", border: borderLine, color: T.textDim, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 12, opacity: processing ? 0.5 : 1 }}
                                         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#F43F5E50"; (e.currentTarget as HTMLElement).style.color = T.down; }}
                                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = T.border; (e.currentTarget as HTMLElement).style.color = T.textDim; }}
                                     >
@@ -248,7 +248,7 @@ export default function BillingPage() {
                                                     Tier {plan.tier}
                                                 </span>
                                                 {plan.popular && (
-                                                    <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.goldDim, border: `1px solid ${T.goldBorder}`, padding: "2px 8px" }}>
+                                                    <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.goldDim, border: `1px solid ${T.goldBorder}`, borderRadius: 8, padding: "2px 8px" }}>
                                                         Recommended
                                                     </span>
                                                 )}
@@ -301,17 +301,16 @@ export default function BillingPage() {
                                                         fontWeight: 700,
                                                         letterSpacing: "0.14em",
                                                         textTransform: "uppercase",
-                                                        borderRadius: 0,
                                                         cursor: isCurrent || plan.id === "free" ? "default" : "pointer",
                                                         transition: "all 0.15s",
                                                         opacity: processing ? 0.5 : 1,
                                                         ...(isCurrent
-                                                            ? { background: "transparent", border: borderLine, color: T.textDim }
+                                                            ? { background: "transparent", border: borderLine, borderRadius: 12, color: T.textDim }
                                                             : plan.id === "free"
-                                                            ? { background: "transparent", border: borderLine, color: T.textDim }
+                                                            ? { background: "transparent", border: borderLine, borderRadius: 12, color: T.textDim }
                                                             : plan.popular
-                                                            ? { background: T.gold, border: `1px solid ${T.gold}`, color: "#000" }
-                                                            : { background: "transparent", border: `1px solid ${T.goldBorder}`, color: T.goldDim }),
+                                                            ? { background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000" }
+                                                            : { background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.goldDim }),
                                                     }}
                                                     onMouseEnter={e => {
                                                         if (!isCurrent && plan.id !== "free") {
@@ -344,7 +343,7 @@ export default function BillingPage() {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 20 }}>
                                     {FAQ.map((item, i) => (
-                                        <div key={i} style={{ border: borderLine, borderLeft: `2px solid ${T.goldBorder}`, padding: "16px 20px", background: T.card, display: "flex", flexDirection: "column", gap: 8 }}>
+                                        <div key={i} style={{ border: borderLine, borderRadius: 12, borderLeft: `2px solid ${T.goldBorder}`, padding: "16px 20px", background: T.card, display: "flex", flexDirection: "column", gap: 8 }}>
                                             <h3 style={{ fontSize: 13, fontWeight: 600, color: T.text, margin: 0, lineHeight: 1.4 }}>
                                                 {item.q}
                                             </h3>
@@ -367,7 +366,7 @@ export default function BillingPage() {
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: 8 }}
                                     transition={{ duration: 0.18 }}
-                                    style={{ width: "100%", maxWidth: 440, background: T.card, border: borderLine, borderTop: "2px solid #F43F5E" }}
+                                    style={{ width: "100%", maxWidth: 440, background: T.card, border: borderLine, borderRadius: 12, borderTop: "2px solid #F43F5E" }}
                                 >
                                     <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
                                         {/* Header */}
@@ -387,7 +386,7 @@ export default function BillingPage() {
                                             <button
                                                 onClick={() => setShowCancelConfirm(false)}
                                                 disabled={!!processing}
-                                                style={{ padding: "8px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0 }}
+                                                style={{ padding: "8px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 12 }}
                                                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = T.text; (e.currentTarget as HTMLElement).style.borderColor = T.borderStrong; }}
                                                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = T.textMuted; (e.currentTarget as HTMLElement).style.borderColor = T.border; }}
                                             >
@@ -396,7 +395,7 @@ export default function BillingPage() {
                                             <button
                                                 onClick={handleCancel}
                                                 disabled={!!processing}
-                                                style={{ padding: "8px 18px", background: T.down, border: `1px solid ${T.down}`, color: "#fff", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0, display: "flex", alignItems: "center", gap: 6, opacity: processing ? 0.6 : 1 }}
+                                                style={{ padding: "8px 18px", background: T.down, border: `1px solid ${T.down}`, color: "#fff", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 12, display: "flex", alignItems: "center", gap: 6, opacity: processing ? 0.6 : 1 }}
                                             >
                                                 {processing === "cancel" && <RefreshCw size={12} className="animate-spin" />}
                                                 {processing === "cancel" ? "Processing…" : "Confirm Cancellation"}

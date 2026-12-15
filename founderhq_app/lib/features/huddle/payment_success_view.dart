@@ -23,7 +23,7 @@ class PaymentSuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -58,7 +58,7 @@ class PaymentSuccessView extends StatelessWidget {
                     child: Text(
                       'Payment Successful',
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppTheme.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5,
@@ -83,7 +83,7 @@ class PaymentSuccessView extends StatelessWidget {
                   Text(
                     'Your vault balance has been debited. The signaling session and room records have been provisioned in the startup registry.',
                     style: GoogleFonts.inter(
-                      color: const Color(0xFFA1A1AA),
+                      color: AppTheme.textSecondary,
                       fontSize: 11,
                       height: 1.4,
                     ),
@@ -95,9 +95,9 @@ class PaymentSuccessView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.02),
+                      color: AppTheme.darkSurface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.04)),
+                      border: Border.all(color: AppTheme.darkBorder),
                     ),
                     child: Column(
                       children: [
@@ -106,21 +106,21 @@ class PaymentSuccessView extends StatelessWidget {
                           value: partnerName,
                           bold: true,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Session Duration:',
                           value: '$duration Minutes',
                           valueColor: Colors.cyanAccent,
                           icon: Icons.timer_outlined,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Deducted Amount:',
                           value: '₹${cost.toStringAsFixed(0)}',
                           valueColor: AppTheme.successGreen,
                           bold: true,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Meeting Code:',
                           value: roomCode,
@@ -135,8 +135,8 @@ class PaymentSuccessView extends StatelessWidget {
                   // Actions
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -166,7 +166,7 @@ class PaymentSuccessView extends StatelessWidget {
                   const SizedBox(height: 10),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Colors.white.withOpacity(0.12)),
+                      side: BorderSide(color: AppTheme.darkBorder),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -176,11 +176,11 @@ class PaymentSuccessView extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.arrow_back, color: Colors.white70, size: 16),
+                        Icon(Icons.arrow_back, color: AppTheme.textSecondary, size: 16),
                         const SizedBox(width: 8),
                         Text(
                           'BACK TO HUDDLES',
-                          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white70),
+                          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -197,18 +197,19 @@ class PaymentSuccessView extends StatelessWidget {
   Widget _buildReceiptRow({
     required String label,
     required String value,
-    Color valueColor = Colors.white,
+    Color? valueColor,
     bool bold = false,
     IconData? icon,
     String? fontFamily,
   }) {
+    final resolvedColor = valueColor ?? AppTheme.textPrimary;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label.toUpperCase(),
           style: GoogleFonts.inter(
-            color: const Color(0xFFA1A1AA),
+            color: AppTheme.textSecondary,
             fontSize: 9,
             fontWeight: FontWeight.bold,
           ),
@@ -217,19 +218,19 @@ class PaymentSuccessView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, color: valueColor, size: 12),
+              Icon(icon, color: resolvedColor, size: 12),
               const SizedBox(width: 4),
             ],
             Text(
               value,
               style: fontFamily == 'monospace'
                   ? GoogleFonts.robotoMono(
-                      color: valueColor,
+                      color: resolvedColor,
                       fontSize: 12,
                       fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                     )
                   : GoogleFonts.inter(
-                      color: valueColor,
+                      color: resolvedColor,
                       fontSize: 12,
                       fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                     ),

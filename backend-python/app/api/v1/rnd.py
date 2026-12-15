@@ -41,6 +41,7 @@ class RndDossierResponse(BaseModel):
     pre_mortem: List[Dict[str, str]]
     recommended_wedge: Dict[str, str]
     financial_tam: Dict[str, str]
+    live_sources: List[Dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -100,8 +101,50 @@ def _serialize_dossier(d: RndDossier) -> RndDossierResponse:
         pre_mortem=d.pre_mortem,
         recommended_wedge=d.recommended_wedge,
         financial_tam=d.financial_tam,
+        live_sources=getattr(d, "live_sources", []) or [],
         created_at=d.created_at
     )
+
+
+async def _call_agentic_scraper(endpoint: str, payload: Dict[str, Any], timeout: float = 12.0) -> Optional[Dict[str, Any]]:
+    """Call the shared live web scraper on agentic-service (used by both Agent & R&D)."""
+    base = os.getenv("AGENTIC_SERVICE_URL", "http://127.0.0.1:8004").rstrip("/")
+    candidates = [base.replace("localhost", "127.0.0.1"), base, "http://127.0.0.1:8004"]
+    seen = set()
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        for host in candidates:
+            if host in seen:
+                continue
+            seen.add(host)
+            try:
+                resp = await client.post(f"{host}/api/v1/tools{endpoint}", json=payload)
+                if resp.status_code < 400:
+                    return resp.json()
+            except Exception:
+                continue
+    return None
+
+
+class RndScrapeRequest(BaseModel):
+    url: Optional[str] = Field(default=None, description="Public URL to scrape for live R&D intel")
+    query: Optional[str] = Field(default=None, description="Live web/news search query for R&D")
+    max_results: int = Field(default=5, ge=1, le=10)
+
+
+@router.post("/scrape")
+async def rnd_live_scrape(payload: RndScrapeRequest):
+    """Run live web scraping or live web search for R&D intelligence via the shared Agent scraper."""
+    if payload.url:
+        res = await _call_agentic_scraper("/scrape", {"url": payload.url})
+        if res is None:
+            raise HTTPException(status_code=503, detail="Live scraper service unavailable or target blocked.")
+        return res
+    if payload.query:
+        res = await _call_agentic_scraper("/search", {"query": payload.query, "max_results": payload.max_results})
+        if res is None:
+            raise HTTPException(status_code=503, detail="Live web search service unavailable.")
+        return res
+    raise HTTPException(status_code=400, detail="Provide either 'url' or 'query'.")
 
 
 @router.get("/templates")
@@ -200,12 +243,44 @@ async def analyze_market_thesis(
         "payback_period": "5 - 7 Months"
     }
 
+    # Pull live web intelligence using the shared Agentic live scraper
+    live_sources: List[Dict[str, Any]] = []
+    live_bundle = await _call_agentic_scraper(
+        "/research-bundle",
+        {
+            "topic": f"{sector} {title}",
+            "competitors": incumbents[:3],
+            "max_results": 4,
+            "scrape_top_pages": 1,
+        },
+        timeout=10.0,
+    )
+    if live_bundle:
+        for item in (live_bundle.get("results") or [])[:4]:
+            live_sources.append({
+                "title": item.get("title"),
+                "url": item.get("url"),
+                "source": item.get("source"),
+                "snippet": item.get("snippet"),
+                "published_at": item.get("published_at"),
+            })
+        if live_sources:
+            top_signal = live_sources[0]
+            market_gaps.append({
+                "gap_title": f"Live Market Signal: {(top_signal.get('title') or sector)[:80]}",
+                "incumbent_blindspot": (top_signal.get("snippet") or "Recent market shift detected via live web scrape.")[:220],
+                "pain_severity": "Live Web Signal",
+                "validation_metric": f"Source: {top_signal.get('source') or 'Web'} ({top_signal.get('url') or ''})",
+            })
+
     thesis_text = (
         f"{title} represents an asymmetric venture opportunity within {sector}. "
         f"By addressing critical operational bottlenecks for {target_audience}, "
         f"the platform exploits clear incumbent inertia across {', '.join(incumbents[:3])}. "
         f"Our diligence engine scores this thesis at {composite}/100 ({tier}) with immediate syndicate appeal."
     )
+    if live_sources:
+        thesis_text += f" Grounded with {len(live_sources)} live scraped market source(s)."
 
     user_id_str = str(user.id) if user else None
 
@@ -223,7 +298,8 @@ async def analyze_market_thesis(
         moat_matrix=moat_matrix,
         pre_mortem=pre_mortem,
         recommended_wedge=recommended_wedge,
-        financial_tam=financial_tam
+        financial_tam=financial_tam,
+        live_sources=live_sources,
     )
     await dossier.insert()
 
@@ -643,7 +719,7 @@ async def stream_research_job_events(
     founder_id = _get_founder_id(user)
     await _get_job_owned_by(job_id, founder_id)
 
-    terminal_states = {"completed", "failed", "cancelled"}
+    terminal_states = {"completed", "partial", "failed", "cancelled"}
 
     async def event_generator():
         try:
@@ -761,11 +837,25 @@ async def resume_research_job(
     founder_id = _get_founder_id(user)
     job = await _get_job_owned_by(job_id, founder_id)
 
-    if job.status not in {"failed", "cancelled"}:
+    has_failed_agents = any(
+        (st or {}).get("status") == "failed"
+        for st in (job.agent_statuses or {}).values()
+    )
+    if job.status not in {"failed", "cancelled", "partial"} and not (job.status == "completed" and has_failed_agents):
         raise HTTPException(
             status_code=400,
-            detail=f"Cannot resume a job with status '{job.status}'. Only failed or cancelled jobs can be resumed."
+            detail=f"Cannot resume a job with status '{job.status}'. Only failed, partial, or cancelled jobs can be resumed."
         )
+
+    completed_agents = set((job.intermediate_results or {}).keys())
+    job.errors = [
+        err for err in (job.errors or [])
+        if isinstance(err, dict) and err.get("agent_id") in completed_agents
+    ]
+    for aid, st in (job.agent_statuses or {}).items():
+        if aid not in completed_agents and isinstance(st, dict) and st.get("status") == "failed":
+            st["status"] = "pending"
+            st["error"] = None
 
     job.status = "pending"
     job.current_stage = "resuming"

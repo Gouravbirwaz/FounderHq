@@ -28,7 +28,7 @@ function TradeSuccessContent() {
                     <CheckCircle2 size={36} className="animate-pulse" />
                 </div>
 
-                <h1 className="text-2xl font-black text-white tracking-tight">Order Executed</h1>
+                <h1 className="text-2xl font-black text-[var(--text-primary)] tracking-tight">Order Executed</h1>
                 <p className={`text-xs font-black uppercase tracking-wider mt-1.5 ${isBuy ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {type} Order Filled
                 </p>
@@ -40,18 +40,18 @@ function TradeSuccessContent() {
                 <div className="mt-8 p-4 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl text-left space-y-3.5 text-xs">
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Asset / Ticker:</span>
-                        <span className="font-bold text-white flex items-center gap-1.5 font-mono">
+                        <span className="font-bold text-[var(--text-primary)] flex items-center gap-1.5 font-mono">
                             <span className={`w-1.5 h-1.5 rounded-full ${isBuy ? 'bg-emerald-400' : 'bg-rose-400'}`} />
                             {ticker}
                         </span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Quantity:</span>
-                        <span className="font-bold text-white">{parseFloat(shares).toLocaleString()} Shares</span>
+                        <span className="font-bold text-[var(--text-primary)]">{parseFloat(shares).toLocaleString()} Shares</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Execution Price:</span>
-                        <span className="font-bold text-white font-mono">₹{parseFloat(price).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                        <span className="font-bold text-[var(--text-primary)] font-mono">₹{parseFloat(price).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">{isBuy ? "Total Debited:" : "Total Credited:"}</span>
@@ -94,7 +94,7 @@ export default function TradeSuccessPage() {
         <DashboardLayout>
             <Suspense fallback={
                 <div className="flex items-center justify-center py-32">
-                    <span className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                    <span className="w-8 h-8 border-2 border-[var(--border-default)] border-t-[var(--accent-primary)] rounded-full animate-spin" />
                 </div>
             }>
                 <TradeSuccessContent />

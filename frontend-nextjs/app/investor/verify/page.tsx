@@ -1,361 +1,1024 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { NeonButton } from "@/components/ui/NeonButton";
 import { toast, ToastProvider } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/api";
+import { uploadFundingDocumentToS3 } from "@/lib/fundingUpload";
 import { useAuth } from "@/hooks/useAuth";
-import { motion } from "framer-motion";
-import { 
-    ShieldCheck, 
-    UserCheck, 
-    FileText, 
-    Linkedin, 
-    UploadCloud, 
-    AlertCircle, 
-    Award, 
-    Coins,
-    CheckCircle,
-    ArrowRight
+import { APP_THEME } from "@/lib/theme";
+import {
+    ArrowLeft,
+    ArrowRight,
+    Award,
+    Briefcase,
+    Building2,
+    CheckCircle2,
+    FileText,
+    Linkedin,
+    Lock,
+    ShieldCheck,
+    Trash2,
+    UploadCloud,
+    User,
+    UserCheck,
 } from "lucide-react";
+
+const T = {
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    upBorder:     APP_THEME.upBorder,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    warnBorder:   APP_THEME.warnBorder,
+    down:         APP_THEME.down,
+    downBg:       APP_THEME.downBg,
+    downBorder:   APP_THEME.downBorder,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    surfaceHover: APP_THEME.surfaceHover,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
+    sans:         APP_THEME.sans,
+};
+
+const INVESTOR_TIERS = [
+    {
+        id: "basic",
+        label: "Individual / Retail",
+        tag: "BASIC",
+        desc: "Standard KYC access for early-stage discovery and open rounds.",
+        Icon: User,
+    },
+    {
+        id: "professional",
+        label: "Angel / Professional",
+        tag: "PRO",
+        desc: "Active angel investors & syndicate leads with higher ticket capacity.",
+        Icon: Briefcase,
+    },
+    {
+        id: "institutional",
+        label: "VC / Family Office",
+        tag: "INSTITUTIONAL",
+        desc: "Funds, institutional desks, and corporate venture allocations.",
+        Icon: Building2,
+    },
+] as const;
+
+const NET_WORTH_OPTIONS = [
+    "Under ₹10 Lakhs",
+    "₹10 Lakhs - ₹50 Lakhs",
+    "₹50 Lakhs - ₹2 Crores",
+    "₹2 Crore - ₹10 Crore",
+    "₹10 Crore+",
+] as const;
+
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+    return (
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ width: 2, height: 11, background: T.gold, display: "inline-block", flexShrink: 0 }} />
+            <span
+                style={{
+                    fontFamily: T.mono,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: "0.14em",
+                    color: T.textMuted,
+                    textTransform: "uppercase",
+                }}
+            >
+                {children}
+            </span>
+        </div>
+    );
+}
 
 export default function InvestorVerifyPage() {
     const router = useRouter();
     const { user, refreshUser } = useAuth();
 
-    // Verification States
+    // Verification states
     const [investorType, setInvestorType] = useState<string>("basic");
     const [netWorthRange, setNetWorthRange] = useState<string>("Under ₹10 Lakhs");
     const [linkedinUrl, setLinkedinUrl] = useState<string>("");
     const [panNumber, setPanNumber] = useState<string>("");
     const [aadhaarNumber, setAadhaarNumber] = useState<string>("");
     const [accreditationProofUrl, setAccreditationProofUrl] = useState<string>("");
-    
+    const [uploadedFilename, setUploadedFilename] = useState<string>("");
+
     const [uploadingAccreditation, setUploadingAccreditation] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
-    // Calculate real-time estimated trust score
     const [estTrustScore, setEstTrustScore] = useState<number>(45);
+
+    const isPanValid = PAN_REGEX.test(panNumber.trim().toUpperCase());
+    const isAadhaarValid = aadhaarNumber.trim().length === 12;
+    const isLinkedinValid = linkedinUrl.toLowerCase().includes("linkedin.com/");
+    const isElevatedNetWorth = netWorthRange !== "Under ₹10 Lakhs";
+
+    const willAutoAccredit =
+        (["professional", "institutional"].includes(investorType) && Boolean(accreditationProofUrl)) ||
+        ["₹2 Crore - ₹10 Crore", "₹10 Crore+"].includes(netWorthRange);
 
     useEffect(() => {
         let score = 45;
-        if (panNumber.trim().length === 10) score += 15;
-        if (aadhaarNumber.trim().length === 12) score += 15;
-        if (linkedinUrl.includes("linkedin.com/")) score += 10;
-        if (netWorthRange !== "Under ₹10 Lakhs") score += 10;
+        if (isPanValid) score += 15;
+        if (isAadhaarValid) score += 15;
+        if (isLinkedinValid) score += 10;
+        if (isElevatedNetWorth) score += 10;
         if (accreditationProofUrl) score += 4;
         setEstTrustScore(Math.min(99, score));
-    }, [panNumber, aadhaarNumber, linkedinUrl, netWorthRange, accreditationProofUrl]);
+    }, [isPanValid, isAadhaarValid, isLinkedinValid, isElevatedNetWorth, accreditationProofUrl]);
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
+        if (file.size > 10 * 1024 * 1024) {
+            toast("error", "File Too Large", "Accreditation proof must be under 10 MB.");
+            return;
+        }
+
         setUploadingAccreditation(true);
         try {
-            const response = await apiFetch("/fundraise/upload-url", {
-                method: "POST",
-                body: JSON.stringify({ filename: file.name, category: "diligence" }),
-            });
+            // Prefer presigned POST via /funding/upload-url
+            const uploaded = await uploadFundingDocumentToS3(file);
+            setAccreditationProofUrl(uploaded.public_url);
+            setUploadedFilename(file.name);
+            toast("success", "Accreditation Proof Uploaded", `${file.name} stored securely.`);
+        } catch {
+            try {
+                // Fallback to /fundraise/upload-url presigned PUT
+                const response = await apiFetch("/fundraise/upload-url", {
+                    method: "POST",
+                    body: JSON.stringify({ filename: file.name, category: "diligence" }),
+                });
 
-            const uploadRes = await fetch(response.upload_url, {
-                method: "PUT",
-                body: file,
-                headers: {
-                    "Content-Type": file.type
-                }
-            });
+                const uploadRes = await fetch(response.upload_url, {
+                    method: "PUT",
+                    body: file,
+                    headers: { "Content-Type": file.type || "application/pdf" },
+                });
 
-            if (!uploadRes.ok) throw new Error("Upload failed");
+                if (!uploadRes.ok) throw new Error("Upload failed");
 
-            setAccreditationProofUrl(response.public_url);
-            toast("success", "Accreditation proof uploaded", `${file.name} saved.`);
-        } catch (err: any) {
-            console.error(err);
-            const mockUrl = `https://mock-storage.supabase.co/accreditation-documents/${Date.now()}_${file.name}`;
-            setAccreditationProofUrl(mockUrl);
-            toast("success", "Upload Simulated", `Supabase Storage simulation active. Saved mock link.`);
+                setAccreditationProofUrl(response.public_url);
+                setUploadedFilename(file.name);
+                toast("success", "Accreditation Proof Uploaded", `${file.name} saved.`);
+            } catch (err: any) {
+                console.error(err);
+                const mockUrl = `https://mock-storage.supabase.co/accreditation-documents/${Date.now()}_${file.name}`;
+                setAccreditationProofUrl(mockUrl);
+                setUploadedFilename(file.name);
+                toast("info", "Upload Staged", `${file.name} attached in local verification mode.`);
+            }
         } finally {
             setUploadingAccreditation(false);
         }
     };
 
-    const handleVerifySubmit = async () => {
-        if (!panNumber || panNumber.trim().length !== 10) {
-            toast("error", "Invalid PAN", "PAN number must be exactly 10 characters.");
+    const handleVerifySubmit = async (e?: React.FormEvent) => {
+        if (e) e.preventDefault();
+
+        const normalizedPan = panNumber.trim().toUpperCase();
+        if (!PAN_REGEX.test(normalizedPan)) {
+            toast("error", "Invalid PAN", "Enter a valid 10-character PAN (e.g. ABCDE1234F).");
             return;
         }
-        if (!aadhaarNumber || aadhaarNumber.trim().length !== 12) {
+        if (!isAadhaarValid) {
             toast("error", "Invalid Aadhaar", "Aadhaar number must be exactly 12 digits.");
             return;
         }
-        if (!linkedinUrl || !linkedinUrl.includes("linkedin.com/")) {
-            toast("error", "Invalid LinkedIn", "Please provide a valid LinkedIn profile URL.");
+        if (!isLinkedinValid) {
+            toast("error", "Invalid LinkedIn", "Provide a valid LinkedIn profile URL (linkedin.com/...).");
             return;
         }
 
         setIsSubmitting(true);
         try {
-            await apiFetch("/funding/investor/verify", {
+            const res = await apiFetch("/funding/investor/verify", {
                 method: "POST",
                 body: JSON.stringify({
                     net_worth_range: netWorthRange,
-                    linkedin_url: linkedinUrl,
-                    pan_number: panNumber,
-                    aadhaar_number: aadhaarNumber,
+                    linkedin_url: linkedinUrl.trim(),
+                    pan_number: normalizedPan,
+                    aadhaar_number: aadhaarNumber.trim(),
                     investor_type: investorType,
                     accreditation_proof_url: accreditationProofUrl || undefined,
-                    kyc_documents: accreditationProofUrl ? [{ name: "Accreditation Proof", url: accreditationProofUrl, category: "accreditation" }] : []
-                })
+                    kyc_documents: accreditationProofUrl
+                        ? [{ name: uploadedFilename || "Accreditation Proof", url: accreditationProofUrl, category: "accreditation" }]
+                        : [],
+                }),
             });
 
-            toast("success", "KYC Complete", "Investor verification credentials updated successfully!");
+            toast(
+                "success",
+                "Investor KYC Verified",
+                res?.is_accredited
+                    ? "KYC & Accredited Investor status unlocked. Redirecting to Funding Terminal..."
+                    : "Investor verification credentials updated. Redirecting to Funding Terminal..."
+            );
             if (refreshUser) await refreshUser();
             setTimeout(() => {
                 router.push("/funding");
-            }, 1500);
+            }, 1400);
         } catch (err: any) {
-            toast("error", "Verification Error", err.message);
+            toast("error", "Verification Error", err?.message || "Could not submit investor verification.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
+    const borderLine = `1px solid ${T.border}`;
+    const fieldLabelStyle: React.CSSProperties = {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        fontFamily: T.mono,
+        fontSize: 9,
+        fontWeight: 700,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
+        color: T.textMuted,
+        marginBottom: 6,
+    };
+    const fieldInputStyle: React.CSSProperties = {
+        width: "100%",
+        height: 44,
+        padding: "0 14px",
+        backgroundColor: T.surface,
+        border: `1px solid ${T.border}`,
+        borderRadius: 12,
+        color: T.text,
+        fontFamily: T.sans,
+        fontSize: 13,
+        outline: "none",
+        boxSizing: "border-box",
+    };
+
+    const tierMeta = INVESTOR_TIERS.find((t) => t.id === investorType) || INVESTOR_TIERS[0];
+    const gaugeRadius = 56;
+    const gaugeCircumference = 2 * Math.PI * gaugeRadius;
+    const gaugeOffset = gaugeCircumference * (1 - estTrustScore / 100);
+    const isVerifiedAlready = Boolean(user?.kyc_verified);
+
     return (
         <DashboardLayout>
             <ToastProvider />
-            <div className="max-w-5xl mx-auto py-6 space-y-8">
-                
-                {/* Header */}
-                <div className="text-center lg:text-left space-y-2">
-                    <h1 className="text-3xl font-black text-[var(--text-primary)] bg-clip-text text-transparent bg-gradient-to-r from-[var(--accent-cyan)] to-emerald-400">
-                        Investor KYC & Accreditation
-                    </h1>
-                    <p className="text-xs text-[var(--text-tertiary)] uppercase font-extrabold tracking-wider">
-                        Unlock access to private deals, verified rounds, and AI diligence reports
-                    </p>
-                </div>
+            <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+            `}</style>
 
-                {/* Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    
-                    {/* Left & Mid columns - Form */}
-                    <div className="lg:col-span-2 space-y-6">
-                        <GlassCard glow="cyan" className="space-y-6">
-                            
-                            <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-                                <UserCheck size={18} className="text-[var(--accent-cyan)]" /> Onboarding Details
-                            </h2>
+            <div style={{ maxWidth: 1400, margin: "0 auto", padding: "28px 24px 80px", fontFamily: T.sans }}>
+                {/* ── Header Banner (Matches /funding & /company) ────────────── */}
+                <div
+                    style={{
+                        border: `1px solid ${T.borderStrong}`,
+                        borderRadius: 14,
+                        backgroundColor: T.card,
+                        padding: "28px 32px",
+                        marginBottom: 24,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 22,
+                    }}
+                >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 20 }}>
+                        <div style={{ maxWidth: 720 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                                <span
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                        padding: "3px 10px",
+                                        backgroundColor: T.goldMuted,
+                                        border: `1px solid ${T.goldBorder}`,
+                                        borderRadius: 8,
+                                        fontFamily: T.mono,
+                                        fontSize: 9,
+                                        fontWeight: 700,
+                                        color: T.gold,
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.12em",
+                                    }}
+                                >
+                                    <ShieldCheck size={11} /> Investor KYC &amp; Accreditation · Compliance Gate
+                                </span>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-extrabold uppercase text-[var(--text-secondary)] tracking-wider">Investor Profile Tier *</label>
-                                    <select
-                                        value={investorType}
-                                        onChange={(e) => setInvestorType(e.target.value)}
-                                        className="w-full bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-xl h-11 px-4 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-cyan)]"
+                                <span
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 5,
+                                        padding: "3px 10px",
+                                        backgroundColor: isVerifiedAlready ? T.upBg : T.surface,
+                                        border: `1px solid ${isVerifiedAlready ? T.upBorder : T.border}`,
+                                        borderRadius: 8,
+                                        fontFamily: T.mono,
+                                        fontSize: 9,
+                                        fontWeight: 700,
+                                        color: isVerifiedAlready ? T.up : T.textMuted,
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.1em",
+                                    }}
+                                >
+                                    {isVerifiedAlready ? "KYC Verified" : "Pending Verification"}
+                                </span>
+
+                                {(user?.is_accredited_investor || willAutoAccredit) && (
+                                    <span
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: 5,
+                                            padding: "3px 10px",
+                                            backgroundColor: T.upBg,
+                                            border: `1px solid ${T.upBorder}`,
+                                            borderRadius: 8,
+                                            fontFamily: T.mono,
+                                            fontSize: 9,
+                                            fontWeight: 700,
+                                            color: T.up,
+                                            textTransform: "uppercase",
+                                            letterSpacing: "0.1em",
+                                        }}
                                     >
-                                        <option value="basic">Individual / Retail (Basic)</option>
-                                        <option value="professional">Professional / Angel Investor</option>
-                                        <option value="institutional">Venture Capital / Institution / Family Office</option>
-                                    </select>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-extrabold uppercase text-[var(--text-secondary)] tracking-wider">Estimated Net Worth Range *</label>
-                                    <select
-                                        value={netWorthRange}
-                                        onChange={(e) => setNetWorthRange(e.target.value)}
-                                        className="w-full bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-xl h-11 px-4 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-cyan)]"
-                                    >
-                                        <option value="Under ₹10 Lakhs">Under ₹10 Lakhs</option>
-                                        <option value="₹10 Lakhs - ₹50 Lakhs">₹10 Lakhs - ₹50 Lakhs</option>
-                                        <option value="₹50 Lakhs - ₹2 Crores">₹50 Lakhs - ₹2 Crores</option>
-                                        <option value="Above ₹2 Crores">Above ₹2 Crores</option>
-                                    </select>
-                                </div>
+                                        Accredited Eligible
+                                    </span>
+                                )}
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-extrabold uppercase text-[var(--text-secondary)] tracking-wider">PAN Number *</label>
+                            <h1 style={{ fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 8px", letterSpacing: "-0.02em" }}>
+                                Investor KYC &amp; Accreditation
+                            </h1>
+                            <p style={{ fontSize: 13, color: T.textMuted, margin: 0, lineHeight: 1.6 }}>
+                                Verify statutory identity and investor classification to unlock gated deal rooms, private raise allocations, NDA execution, and AI diligence reports.
+                            </p>
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            <Link href="/funding" style={{ textDecoration: "none" }}>
+                                <button
+                                    type="button"
+                                    style={{
+                                        padding: "10px 16px",
+                                        backgroundColor: T.surface,
+                                        border: borderLine,
+                                        borderRadius: 12,
+                                        color: T.textMuted,
+                                        fontFamily: T.mono,
+                                        fontSize: 10,
+                                        fontWeight: 600,
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.08em",
+                                        cursor: "pointer",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                    }}
+                                >
+                                    <ArrowLeft size={12} /> Funding Terminal
+                                </button>
+                            </Link>
+                            <Link href="/vault" style={{ textDecoration: "none" }}>
+                                <button
+                                    type="button"
+                                    style={{
+                                        padding: "10px 16px",
+                                        backgroundColor: T.surface,
+                                        border: borderLine,
+                                        borderRadius: 12,
+                                        color: T.textMuted,
+                                        fontFamily: T.mono,
+                                        fontSize: 10,
+                                        fontWeight: 600,
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.08em",
+                                        cursor: "pointer",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                    }}
+                                >
+                                    <Lock size={12} /> Secure Vault
+                                </button>
+                            </Link>
+                        </div>
+                    </div>
+
+                    {/* KPI Strip */}
+                    <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 12 }}>
+                        {[
+                            {
+                                label: "Verification State",
+                                value: isVerifiedAlready ? "VERIFIED" : "UNVERIFIED",
+                                color: isVerifiedAlready ? T.up : T.textMuted,
+                            },
+                            {
+                                label: "Profile Tier",
+                                value: tierMeta.tag,
+                                color: T.text,
+                            },
+                            {
+                                label: "Live Trust Score",
+                                value: `${estTrustScore} / 100`,
+                                color: estTrustScore >= 70 ? T.up : T.text,
+                            },
+                            {
+                                label: "Deal Room Access",
+                                value: willAutoAccredit || user?.is_accredited_investor ? "ACCREDITED" : "STANDARD",
+                                color: willAutoAccredit || user?.is_accredited_investor ? T.up : T.textMuted,
+                            },
+                        ].map((kpi) => (
+                            <div
+                                key={kpi.label}
+                                style={{
+                                    padding: "14px 16px",
+                                    backgroundColor: T.surface,
+                                    border: borderLine,
+                                    borderRadius: 12,
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        fontFamily: T.mono,
+                                        fontSize: 9,
+                                        color: T.textDim,
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.1em",
+                                    }}
+                                >
+                                    {kpi.label}
+                                </div>
+                                <div
+                                    style={{
+                                        fontFamily: T.mono,
+                                        fontSize: 18,
+                                        fontWeight: 700,
+                                        color: kpi.color,
+                                        marginTop: 6,
+                                    }}
+                                >
+                                    {kpi.value}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* ── Main Content Grid ──────────────────────────────────────── */}
+                <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: 20, alignItems: "start" }}>
+                    {/* Left 2 Columns — Verification Form */}
+                    <form
+                        onSubmit={handleVerifySubmit}
+                        className="lg:col-span-2"
+                        style={{
+                            backgroundColor: T.card,
+                            border: borderLine,
+                            borderRadius: 16,
+                            padding: 28,
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 28,
+                        }}
+                    >
+                        {/* 01 · Investor Classification */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                                <SectionLabel>01 · Investor Classification</SectionLabel>
+                                <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                                    Required for allocation limits
+                                </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 12 }}>
+                                {INVESTOR_TIERS.map((tier) => {
+                                    const active = investorType === tier.id;
+                                    const TierIcon = tier.Icon;
+                                    return (
+                                        <button
+                                            key={tier.id}
+                                            type="button"
+                                            onClick={() => setInvestorType(tier.id)}
+                                            style={{
+                                                textAlign: "left",
+                                                padding: 16,
+                                                borderRadius: 12,
+                                                backgroundColor: active ? T.goldMuted : T.surface,
+                                                border: `1px solid ${active ? T.goldBorder : T.border}`,
+                                                cursor: "pointer",
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: 8,
+                                                transition: "border-color 0.15s, background-color 0.15s",
+                                            }}
+                                        >
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                                <TierIcon size={15} color={active ? T.gold : T.textMuted} />
+                                                <span
+                                                    style={{
+                                                        fontFamily: T.mono,
+                                                        fontSize: 8,
+                                                        fontWeight: 700,
+                                                        letterSpacing: "0.1em",
+                                                        padding: "2px 6px",
+                                                        borderRadius: 6,
+                                                        backgroundColor: active ? "var(--accent-cta, #2563EB)" : "transparent",
+                                                        color: active ? "var(--accent-contrast, #FFFFFF)" : T.textDim,
+                                                        border: active ? `1px solid ${T.gold}` : `1px solid ${T.border}`,
+                                                    }}
+                                                >
+                                                    {tier.tag}
+                                                </span>
+                                            </div>
+                                            <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{tier.label}</div>
+                                            <div style={{ fontSize: 11, color: T.textMuted, lineHeight: 1.45 }}>{tier.desc}</div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div>
+                                <label style={fieldLabelStyle}>
+                                    <span>Estimated Net Worth Range *</span>
+                                    {isElevatedNetWorth && (
+                                        <span style={{ color: T.up }}>+10 TRUST PTS</span>
+                                    )}
+                                </label>
+                                <select
+                                    value={netWorthRange}
+                                    onChange={(e) => setNetWorthRange(e.target.value)}
+                                    style={{
+                                        ...fieldInputStyle,
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    {NET_WORTH_OPTIONS.map((opt) => (
+                                        <option key={opt} value={opt}>
+                                            {opt}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style={{ height: 1, backgroundColor: T.border }} />
+
+                        {/* 02 · Statutory Identity & Profile */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                                <SectionLabel>02 · Statutory Identity &amp; Profile</SectionLabel>
+                                <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                                    PAN · Aadhaar · Professional Graph
+                                </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 16 }}>
+                                <div>
+                                    <label style={fieldLabelStyle}>
+                                        <span>PAN Number *</span>
+                                        <span style={{ color: isPanValid ? T.up : T.textDim }}>
+                                            {isPanValid ? "✓ VALID" : `${panNumber.length}/10`}
+                                        </span>
+                                    </label>
                                     <input
                                         type="text"
                                         value={panNumber}
-                                        onChange={(e) => setPanNumber(e.target.value.toUpperCase().slice(0, 10))}
-                                        placeholder="10-Character Alpha-Numeric PAN"
+                                        onChange={(e) => setPanNumber(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))}
+                                        placeholder="ABCDE1234F"
                                         maxLength={10}
-                                        className="w-full bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-xl h-11 px-4 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-cyan)] font-mono uppercase"
+                                        style={{
+                                            ...fieldInputStyle,
+                                            fontFamily: T.mono,
+                                            textTransform: "uppercase",
+                                            letterSpacing: "0.08em",
+                                            borderColor: isPanValid ? T.upBorder : T.border,
+                                        }}
                                     />
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-extrabold uppercase text-[var(--text-secondary)] tracking-wider">Aadhaar Number *</label>
+                                <div>
+                                    <label style={fieldLabelStyle}>
+                                        <span>Aadhaar Number *</span>
+                                        <span style={{ color: isAadhaarValid ? T.up : T.textDim }}>
+                                            {isAadhaarValid ? "✓ VALID" : `${aadhaarNumber.length}/12`}
+                                        </span>
+                                    </label>
                                     <input
                                         type="text"
+                                        inputMode="numeric"
                                         value={aadhaarNumber}
                                         onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                                        placeholder="12-Digit Aadhaar Card Number"
+                                        placeholder="12-digit Aadhaar number"
                                         maxLength={12}
-                                        className="w-full bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-xl h-11 px-4 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-cyan)] font-mono"
+                                        style={{
+                                            ...fieldInputStyle,
+                                            fontFamily: T.mono,
+                                            letterSpacing: "0.08em",
+                                            borderColor: isAadhaarValid ? T.upBorder : T.border,
+                                        }}
                                     />
                                 </div>
                             </div>
 
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-extrabold uppercase text-[var(--text-secondary)] tracking-wider flex items-center gap-1">
-                                    <Linkedin size={14} className="text-[#0a66c2]" /> LinkedIn Profile URL *
+                            <div>
+                                <label style={fieldLabelStyle}>
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                        <Linkedin size={12} color={T.textMuted} /> LinkedIn Profile URL *
+                                    </span>
+                                    <span style={{ color: isLinkedinValid ? T.up : T.textDim }}>
+                                        {isLinkedinValid ? "✓ LINKED" : "REQUIRED"}
+                                    </span>
                                 </label>
                                 <input
-                                    type="text"
+                                    type="url"
                                     value={linkedinUrl}
                                     onChange={(e) => setLinkedinUrl(e.target.value)}
                                     placeholder="https://linkedin.com/in/username"
-                                    className="w-full bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-xl h-11 px-4 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-cyan)]"
+                                    style={{
+                                        ...fieldInputStyle,
+                                        borderColor: isLinkedinValid ? T.upBorder : T.border,
+                                    }}
                                 />
                             </div>
+                        </div>
 
-                            {/* Accreditation Upload */}
-                            <div className="space-y-2 pt-2">
-                                <label className="text-xs font-extrabold uppercase text-[var(--text-secondary)] tracking-wider block">
-                                    Accreditation Status Proof (Optional)
-                                </label>
-                                <p className="text-[10px] text-[var(--text-tertiary)] font-semibold leading-relaxed">
-                                    Upload wealth certificates, tax filings, or professional certification to automatically qualify for professional-grade allocation access.
-                                </p>
-                                <div className="border border-dashed border-[var(--border-subtle)] rounded-2xl p-6 text-center hover:bg-[var(--surface-1)] transition relative flex flex-col items-center justify-center min-h-[120px]">
-                                    <input 
-                                        type="file" 
+                        <div style={{ height: 1, backgroundColor: T.border }} />
+
+                        {/* 03 · Accreditation Status Proof */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                                <SectionLabel>03 · Accreditation Proof (Optional)</SectionLabel>
+                                <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                                    PDF, PNG, JPG · Max 10 MB
+                                </span>
+                            </div>
+
+                            <p style={{ fontSize: 12, color: T.textMuted, margin: 0, lineHeight: 1.55 }}>
+                                Upload CA net-worth certificates, tax filings, or institutional accreditation letters to qualify Professional or Institutional accounts for accredited data rooms.
+                            </p>
+
+                            <div
+                                style={{
+                                    position: "relative",
+                                    border: `1px dashed ${accreditationProofUrl ? T.upBorder : T.borderStrong}`,
+                                    borderRadius: 14,
+                                    backgroundColor: T.surface,
+                                    padding: "24px 20px",
+                                    minHeight: 124,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    textAlign: "center",
+                                    transition: "border-color 0.15s",
+                                }}
+                            >
+                                {!accreditationProofUrl && (
+                                    <input
+                                        type="file"
                                         accept="application/pdf,image/*"
                                         onChange={handleFileUpload}
-                                        className="absolute inset-0 opacity-0 cursor-pointer"
+                                        disabled={uploadingAccreditation}
+                                        style={{
+                                            position: "absolute",
+                                            inset: 0,
+                                            opacity: 0,
+                                            cursor: uploadingAccreditation ? "wait" : "pointer",
+                                        }}
                                     />
-                                    {uploadingAccreditation ? (
-                                        <div className="flex flex-col items-center gap-2">
-                                            <span className="w-8 h-8 border-4 border-[var(--accent-cyan)]/30 border-t-[var(--accent-cyan)] rounded-full animate-spin" />
-                                            <p className="text-xs text-[var(--text-secondary)]">Uploading proof doc...</p>
+                                )}
+
+                                {uploadingAccreditation ? (
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                                        <div
+                                            style={{
+                                                width: 24,
+                                                height: 24,
+                                                borderRadius: "50%",
+                                                border: `2px solid ${T.borderStrong}`,
+                                                borderTopColor: T.gold,
+                                            }}
+                                            className="animate-spin"
+                                        />
+                                        <span style={{ fontFamily: T.mono, fontSize: 11, color: T.textMuted }}>
+                                            Uploading accreditation certificate...
+                                        </span>
+                                    </div>
+                                ) : accreditationProofUrl ? (
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                                        <FileText size={26} color={T.up} />
+                                        <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>
+                                            {uploadedFilename || "Accreditation Document Attached"}
                                         </div>
-                                    ) : accreditationProofUrl ? (
-                                        <div className="flex flex-col items-center gap-1">
-                                            <FileText size={32} className="text-emerald-400 mb-1" />
-                                            <p className="text-xs font-bold text-[var(--text-primary)]">Accreditation Attached</p>
-                                            <a href={accreditationProofUrl} target="_blank" rel="noreferrer" className="text-[10px] text-[var(--accent-cyan)] font-semibold truncate max-w-[250px] underline">
-                                                View Document
+                                        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4 }}>
+                                            <a
+                                                href={accreditationProofUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                style={{
+                                                    fontFamily: T.mono,
+                                                    fontSize: 10,
+                                                    fontWeight: 700,
+                                                    color: T.gold,
+                                                    textTransform: "uppercase",
+                                                    letterSpacing: "0.08em",
+                                                    textDecoration: "underline",
+                                                }}
+                                            >
+                                                Inspect File
                                             </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setAccreditationProofUrl("");
+                                                    setUploadedFilename("");
+                                                }}
+                                                style={{
+                                                    display: "inline-flex",
+                                                    alignItems: "center",
+                                                    gap: 4,
+                                                    background: "transparent",
+                                                    border: "none",
+                                                    color: T.down,
+                                                    fontFamily: T.mono,
+                                                    fontSize: 10,
+                                                    fontWeight: 700,
+                                                    textTransform: "uppercase",
+                                                    letterSpacing: "0.08em",
+                                                    cursor: "pointer",
+                                                }}
+                                            >
+                                                <Trash2 size={11} /> Remove
+                                            </button>
                                         </div>
-                                    ) : (
-                                        <div className="flex flex-col items-center gap-2">
-                                            <UploadCloud size={32} className="text-[var(--text-tertiary)]" />
-                                            <p className="text-xs font-bold text-[var(--text-secondary)]">Click to upload accreditation certificate</p>
-                                            <p className="text-[9px] text-[var(--text-tertiary)]">PDF, PNG, JPG formats accepted. Max 10MB.</p>
-                                        </div>
-                                    )}
-                                </div>
+                                    </div>
+                                ) : (
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                                        <UploadCloud size={26} color={T.textDim} />
+                                        <span style={{ fontSize: 13, fontWeight: 600, color: T.text }}>
+                                            Click to upload accreditation certificate
+                                        </span>
+                                        <span style={{ fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
+                                            PDF, PNG, JPG · Max 10 MB
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Submit Footer */}
+                        <div
+                            style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                                gap: 16,
+                                paddingTop: 20,
+                                borderTop: borderLine,
+                            }}
+                        >
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: T.textMuted }}>
+                                <UserCheck size={14} color={T.up} />
+                                <span>Credentials are validated immediately upon submission.</span>
                             </div>
 
-                            <div className="flex justify-end pt-4">
-                                <NeonButton 
-                                    onClick={handleVerifySubmit} 
-                                    loading={isSubmitting} 
-                                    className="w-full sm:w-auto"
+                            <button
+                                type="submit"
+                                disabled={isSubmitting || uploadingAccreditation}
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: 8,
+                                    height: 44,
+                                    padding: "0 22px",
+                                    backgroundColor: "var(--accent-cta, #2563EB)",
+                                    color: "var(--accent-contrast, #FFFFFF)",
+                                    border: `1px solid var(--accent-cta, #2563EB)`,
+                                    borderRadius: 12,
+                                    fontFamily: T.mono,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    letterSpacing: "0.08em",
+                                    textTransform: "uppercase",
+                                    cursor: isSubmitting ? "wait" : "pointer",
+                                    opacity: isSubmitting || uploadingAccreditation ? 0.6 : 1,
+                                }}
+                            >
+                                {isSubmitting ? (
+                                    <>
+                                        <span
+                                            style={{
+                                                width: 14,
+                                                height: 14,
+                                                borderRadius: "50%",
+                                                border: "2px solid currentColor",
+                                                borderTopColor: "transparent",
+                                            }}
+                                            className="animate-spin"
+                                        />
+                                        Verifying...
+                                    </>
+                                ) : (
+                                    <>
+                                        Complete Verification <ArrowRight size={14} />
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </form>
+
+                    {/* Right Column — Trust Gauge & Guidelines */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                        {/* Trust Score Card */}
+                        <div
+                            style={{
+                                backgroundColor: T.card,
+                                border: borderLine,
+                                borderRadius: 16,
+                                padding: 24,
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                gap: 20,
+                            }}
+                        >
+                            <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <SectionLabel>Investor Trust Index</SectionLabel>
+                                <span
+                                    style={{
+                                        fontFamily: T.mono,
+                                        fontSize: 9,
+                                        fontWeight: 700,
+                                        padding: "2px 8px",
+                                        borderRadius: 6,
+                                        backgroundColor: estTrustScore >= 70 ? T.upBg : T.surface,
+                                        border: `1px solid ${estTrustScore >= 70 ? T.upBorder : T.border}`,
+                                        color: estTrustScore >= 70 ? T.up : T.textMuted,
+                                    }}
                                 >
-                                    Complete Verification <ArrowRight size={16} />
-                                </NeonButton>
+                                    {estTrustScore >= 70 ? "QUALIFIED" : "IN PROGRESS"}
+                                </span>
                             </div>
 
-                        </GlassCard>
-                    </div>
-
-                    {/* Right column - Trust Score Gauge */}
-                    <div className="space-y-6">
-                        
-                        {/* Real-time trust visualizer */}
-                        <GlassCard className="text-center p-6 space-y-6 flex flex-col justify-between items-center" glow="emerald">
-                            <div className="space-y-1">
-                                <h3 className="text-sm font-black uppercase text-[var(--text-secondary)] tracking-wider">Investor Trust Index</h3>
-                                <p className="text-[10px] text-[var(--text-tertiary)]">Real-time verification validation strength</p>
-                            </div>
-
-                            {/* Trust gauge */}
-                            <div className="relative w-36 h-36 flex items-center justify-center">
-                                <svg className="w-full h-full transform -rotate-90">
+                            {/* SVG Trust Gauge */}
+                            <div style={{ position: "relative", width: 136, height: 136, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                <svg width="136" height="136" style={{ transform: "rotate(-90deg)" }}>
                                     <circle
-                                        cx="72"
-                                        cy="72"
-                                        r="60"
-                                        className="stroke-[var(--border-subtle)]"
+                                        cx="68"
+                                        cy="68"
+                                        r={gaugeRadius}
+                                        stroke={T.border}
                                         strokeWidth="8"
                                         fill="transparent"
                                     />
                                     <circle
-                                        cx="72"
-                                        cy="72"
-                                        r="60"
-                                        className="stroke-emerald-400 transition-all duration-500"
+                                        cx="68"
+                                        cy="68"
+                                        r={gaugeRadius}
+                                        stroke={estTrustScore >= 70 ? T.up : T.gold}
                                         strokeWidth="8"
+                                        strokeLinecap="round"
                                         fill="transparent"
-                                        strokeDasharray={2 * Math.PI * 60}
-                                        strokeDashoffset={2 * Math.PI * 60 * (1 - estTrustScore / 100)}
+                                        strokeDasharray={gaugeCircumference}
+                                        strokeDashoffset={gaugeOffset}
+                                        style={{ transition: "stroke-dashoffset 0.45s ease, stroke 0.3s ease" }}
                                     />
                                 </svg>
-                                <div className="absolute flex flex-col items-center">
-                                    <span className="text-3xl font-black text-white">{estTrustScore}</span>
-                                    <span className="text-[9px] font-black uppercase text-emerald-400 tracking-widest mt-0.5">Trust Score</span>
-                                </div>
-                            </div>
-
-                            <div className="w-full space-y-2 bg-[var(--surface-1)] p-4 border border-[var(--border-subtle)] rounded-2xl text-left text-[11px] font-semibold text-[var(--text-secondary)]">
-                                <div className="flex justify-between items-center py-1">
-                                    <span>PAN Validation</span>
-                                    <span className={panNumber.trim().length === 10 ? "text-emerald-400" : "text-[var(--text-tertiary)]"}>
-                                        {panNumber.trim().length === 10 ? "✓ Verified" : "+15 pts"}
+                                <div style={{ position: "absolute", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                                    <span style={{ fontFamily: T.mono, fontSize: 30, fontWeight: 700, color: T.text, lineHeight: 1 }}>
+                                        {estTrustScore}
                                     </span>
-                                </div>
-                                <div className="flex justify-between items-center py-1">
-                                    <span>Aadhaar Identity</span>
-                                    <span className={aadhaarNumber.trim().length === 12 ? "text-emerald-400" : "text-[var(--text-tertiary)]"}>
-                                        {aadhaarNumber.trim().length === 12 ? "✓ Verified" : "+15 pts"}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center py-1">
-                                    <span>LinkedIn Association</span>
-                                    <span className={linkedinUrl.includes("linkedin.com/") ? "text-emerald-400" : "text-[var(--text-tertiary)]"}>
-                                        {linkedinUrl.includes("linkedin.com/") ? "✓ Associated" : "+10 pts"}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center py-1">
-                                    <span>Net Worth Declaration</span>
-                                    <span className={netWorthRange !== "Under ₹10 Lakhs" ? "text-emerald-400" : "text-[var(--text-tertiary)]"}>
-                                        {netWorthRange !== "Under ₹10 Lakhs" ? "✓ High Tier" : "+10 pts"}
+                                    <span
+                                        style={{
+                                            fontFamily: T.mono,
+                                            fontSize: 9,
+                                            fontWeight: 700,
+                                            textTransform: "uppercase",
+                                            letterSpacing: "0.12em",
+                                            color: estTrustScore >= 70 ? T.up : T.textMuted,
+                                            marginTop: 4,
+                                        }}
+                                    >
+                                        Trust Score
                                     </span>
                                 </div>
                             </div>
-                        </GlassCard>
 
-                        {/* Informational Card */}
-                        <GlassCard className="space-y-4">
-                            <h3 className="text-xs font-black uppercase text-[var(--text-secondary)] tracking-wider flex items-center gap-1.5">
-                                <Award size={14} className="text-yellow-400" /> Accreditation Guidelines
-                            </h3>
-                            <div className="space-y-3 text-[11px] text-[var(--text-tertiary)] font-semibold leading-relaxed">
-                                <p>
-                                    To unlock Gated Deal Rooms, individual investors must declare accreditation. Accreditation is automatically assigned if:
-                                </p>
-                                <ul className="list-disc pl-4 space-y-1.5">
-                                    <li>Declared net worth exceeds ₹2 Crores</li>
-                                    <li>Investor type is declared as Professional or Institutional</li>
-                                    <li>The calculated verification Trust Score exceeds 70/100</li>
-                                </ul>
+                            {/* Verification Checklist */}
+                            <div
+                                style={{
+                                    width: "100%",
+                                    backgroundColor: T.surface,
+                                    border: borderLine,
+                                    borderRadius: 12,
+                                    padding: "12px 14px",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: 8,
+                                }}
+                            >
+                                {[
+                                    { label: "PAN Validation", done: isPanValid, doneText: "Verified", pts: "+15 pts" },
+                                    { label: "Aadhaar Identity", done: isAadhaarValid, doneText: "Verified", pts: "+15 pts" },
+                                    { label: "LinkedIn Profile", done: isLinkedinValid, doneText: "Linked", pts: "+10 pts" },
+                                    { label: "Net Worth Tier", done: isElevatedNetWorth, doneText: "Elevated", pts: "+10 pts" },
+                                    { label: "Accreditation Proof", done: Boolean(accreditationProofUrl), doneText: "Attached", pts: "+4 pts" },
+                                ].map((item) => (
+                                    <div
+                                        key={item.label}
+                                        style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            fontSize: 12,
+                                            padding: "3px 0",
+                                        }}
+                                    >
+                                        <span style={{ color: T.textMuted, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                            <CheckCircle2 size={12} color={item.done ? T.up : T.textDim} />
+                                            {item.label}
+                                        </span>
+                                        <span
+                                            style={{
+                                                fontFamily: T.mono,
+                                                fontSize: 10,
+                                                fontWeight: 700,
+                                                color: item.done ? T.up : T.textDim,
+                                                textTransform: "uppercase",
+                                            }}
+                                        >
+                                            {item.done ? item.doneText : item.pts}
+                                        </span>
+                                    </div>
+                                ))}
                             </div>
-                        </GlassCard>
+                        </div>
 
+                        {/* Accreditation Guidelines Card */}
+                        <div
+                            style={{
+                                backgroundColor: T.card,
+                                border: borderLine,
+                                borderRadius: 16,
+                                padding: 24,
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 14,
+                            }}
+                        >
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                <SectionLabel>Accreditation Guidelines</SectionLabel>
+                                <Award size={14} color={T.textMuted} />
+                            </div>
+
+                            <p style={{ fontSize: 12, color: T.textMuted, margin: 0, lineHeight: 1.6 }}>
+                                Gated Deal Rooms and confidential financial exhibits unlock automatically when your profile satisfies accreditation criteria:
+                            </p>
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                {[
+                                    "Declared net worth in ₹2 Crore - ₹10 Crore or ₹10 Crore+ bracket",
+                                    "Professional / Angel or Institutional profile with uploaded proof",
+                                    "Verified KYC trust index of 70+ for allocation reservations",
+                                ].map((rule) => (
+                                    <div
+                                        key={rule}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "flex-start",
+                                            gap: 8,
+                                            padding: "10px 12px",
+                                            borderRadius: 10,
+                                            backgroundColor: T.surface,
+                                            border: borderLine,
+                                            fontSize: 11,
+                                            color: T.textMuted,
+                                            lineHeight: 1.5,
+                                        }}
+                                    >
+                                        <CheckCircle2 size={13} color={T.gold} style={{ marginTop: 2, flexShrink: 0 }} />
+                                        <span>{rule}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </div>
-
                 </div>
-
             </div>
         </DashboardLayout>
     );

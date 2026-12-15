@@ -139,12 +139,12 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                   style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
-                Text(title, style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                Text(title, style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 14),
                 if (isLoading)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                    child: Center(child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2)),
                   )
                 else if (memo == null)
                   Text(
@@ -163,7 +163,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                         ),
                         child: Text(
                           'SCORE ${memo['composite_score'] ?? 0}/100',
-                          style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                          style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -207,14 +207,14 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                                   const SizedBox(height: 2),
                                   Text(
                                     (m['benchmark'] ?? '').toString(),
-                                    style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
+                                    style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
                                   ),
                                 ],
                               ),
                             ),
                             Text(
                               '${m['score'] ?? '-'}',
-                              style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                              style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -253,8 +253,8 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
               ),
               if (demoUrl.isNotEmpty)
                 ListTile(
-                  leading: const Icon(Icons.play_circle_outline, color: Colors.white),
-                  title: Text('Open Fullscreen Demo', style: GoogleFonts.inter(color: Colors.white, fontSize: 14)),
+                  leading: Icon(Icons.play_circle_outline, color: AppTheme.textPrimary),
+                  title: Text('Open Fullscreen Demo', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 14)),
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.push(
@@ -267,8 +267,8 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                 ),
               if (githubUrl.isNotEmpty)
                 ListTile(
-                  leading: const Icon(Icons.code, color: Colors.white),
-                  title: Text('Open Repository', style: GoogleFonts.inter(color: Colors.white, fontSize: 14)),
+                  leading: Icon(Icons.code, color: AppTheme.textPrimary),
+                  title: Text('Open Repository', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 14)),
                   onTap: () async {
                     Navigator.pop(ctx);
                     final uri = Uri.tryParse(githubUrl);
@@ -276,8 +276,8 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                   },
                 ),
               ListTile(
-                leading: const Icon(Icons.description_outlined, color: Colors.white),
-                title: Text('View Deal Memo', style: GoogleFonts.inter(color: Colors.white, fontSize: 14)),
+                leading: Icon(Icons.description_outlined, color: AppTheme.textPrimary),
+                title: Text('View Deal Memo', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 14)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showDealMemoSheet(poc);
@@ -309,16 +309,16 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF0C0C0E),
+              backgroundColor: AppTheme.darkCard,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: Color(0xFF1E1E22)),
+                side: BorderSide(color: AppTheme.darkBorder),
               ),
               title: Row(
-                children: const [
-                  Icon(Icons.video_call_outlined, color: Colors.white),
+                children: [
+                  Icon(Icons.video_call_outlined, color: AppTheme.textPrimary),
                   SizedBox(width: 8),
-                  Text('Post Product Reel', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
+                  Text('Post Product Reel', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 17)),
                 ],
               ),
               content: SingleChildScrollView(
@@ -328,22 +328,22 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       TextFormField(
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Title',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
+                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
                         ),
                         validator: (val) => (val == null || val.trim().isEmpty) ? 'Title is required' : null,
                         onChanged: (val) => _newTitle = val,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Caption / Pitch',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
+                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
                         ),
                         maxLines: 3,
                         validator: (val) => (val == null || val.trim().isEmpty) ? 'Caption is required' : null,
@@ -352,55 +352,55 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: _newStage,
-                        dropdownColor: const Color(0xFF0C0C0E),
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        dropdownColor: AppTheme.darkCard,
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Stage',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 'idea', child: Text('Idea Draft', style: TextStyle(color: Colors.white))),
-                          DropdownMenuItem(value: 'prototype', child: Text('Working Prototype', style: TextStyle(color: Colors.white))),
-                          DropdownMenuItem(value: 'mvp', child: Text('Live MVP', style: TextStyle(color: Colors.white))),
-                          DropdownMenuItem(value: 'funded', child: Text('Seed Funded', style: TextStyle(color: Colors.white))),
+                        items: [
+                          DropdownMenuItem(value: 'idea', child: Text('Idea Draft', style: TextStyle(color: AppTheme.textPrimary))),
+                          DropdownMenuItem(value: 'prototype', child: Text('Working Prototype', style: TextStyle(color: AppTheme.textPrimary))),
+                          DropdownMenuItem(value: 'mvp', child: Text('Live MVP', style: TextStyle(color: AppTheme.textPrimary))),
+                          DropdownMenuItem(value: 'funded', child: Text('Seed Funded', style: TextStyle(color: AppTheme.textPrimary))),
                         ],
                         onChanged: (val) => setStateDialog(() => _newStage = val ?? 'idea'),
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: _newSeeking,
-                        dropdownColor: const Color(0xFF0C0C0E),
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        dropdownColor: AppTheme.darkCard,
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Seeking',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 'investment', child: Text('Investment Pool', style: TextStyle(color: Colors.white))),
-                          DropdownMenuItem(value: 'co-founder', child: Text('Technical Co-founder', style: TextStyle(color: Colors.white))),
-                          DropdownMenuItem(value: 'mentorship', child: Text('Mentorship', style: TextStyle(color: Colors.white))),
-                          DropdownMenuItem(value: 'partnerships', child: Text('B2B Partnerships', style: TextStyle(color: Colors.white))),
+                        items: [
+                          DropdownMenuItem(value: 'investment', child: Text('Investment Pool', style: TextStyle(color: AppTheme.textPrimary))),
+                          DropdownMenuItem(value: 'co-founder', child: Text('Technical Co-founder', style: TextStyle(color: AppTheme.textPrimary))),
+                          DropdownMenuItem(value: 'mentorship', child: Text('Mentorship', style: TextStyle(color: AppTheme.textPrimary))),
+                          DropdownMenuItem(value: 'partnerships', child: Text('B2B Partnerships', style: TextStyle(color: AppTheme.textPrimary))),
                         ],
                         onChanged: (val) => setStateDialog(() => _newSeeking = val ?? 'investment'),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Tags (comma separated)',
                           hintText: 'AI, FinTech, B2B',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
+                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
                         ),
                         onChanged: (val) => _newTags = val,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Demo / Video URL (Optional)',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
+                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
                         ),
                         onChanged: (val) => _newDemo = val,
                       ),
@@ -412,13 +412,13 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                               _selectedDemoPath == null
                                   ? 'Attach video or image'
                                   : _selectedDemoPath!.split('/').last,
-                              style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12),
+                              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.image_outlined, color: Colors.white),
+                            icon: Icon(Icons.image_outlined, color: AppTheme.textPrimary),
                             onPressed: () async {
                               final picker = ImagePicker();
                               final image = await picker.pickImage(source: ImageSource.gallery);
@@ -428,7 +428,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                             },
                           ),
                           IconButton(
-                            icon: const Icon(Icons.videocam_outlined, color: Colors.white),
+                            icon: Icon(Icons.videocam_outlined, color: AppTheme.textPrimary),
                             onPressed: () async {
                               final picker = ImagePicker();
                               final video = await picker.pickVideo(source: ImageSource.gallery);
@@ -441,11 +441,11 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: AppTheme.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'GitHub Repo URL (Optional)',
-                          labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
+                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
                         ),
                         onChanged: (val) => _newGithub = val,
                       ),
@@ -459,7 +459,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                     _selectedDemoPath = null;
                     Navigator.pop(context);
                   },
-                  child: const Text('Cancel', style: TextStyle(color: Color(0xFFA1A1AA))),
+                  child: Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -526,7 +526,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                         _selectedDemoPath = null;
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(backgroundColor: Colors.white, content: Text('Reel published!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold))),
+                            SnackBar(backgroundColor: AppTheme.gold, content: Text('Reel published!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                           );
                           Navigator.pop(context);
                         }
@@ -537,7 +537,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       }
                     }
                   },
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.white),
                   child: const Text('Share', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
@@ -915,11 +915,11 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(7),
-                                        border: Border.all(color: Colors.white54, width: 1),
+                                        border: Border.all(color: AppTheme.textSecondary, width: 1),
                                       ),
                                       child: Text(
                                         'Deal Memo',
-                                        style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                                        style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w600),
                                       ),
                                     ),
                                   ),
@@ -935,7 +935,7 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                                       title,
                                       maxLines: _expandedCaption ? 3 : 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                                      style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
                                     ),
                                     if (desc.isNotEmpty) ...[
                                       const SizedBox(height: 3),
@@ -943,7 +943,7 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                                         desc,
                                         maxLines: _expandedCaption ? 6 : 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.inter(color: Colors.white70, fontSize: 12.5, height: 1.35),
+                                        style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12.5, height: 1.35),
                                       ),
                                     ],
                                   ],
@@ -955,21 +955,21 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                                   tags.take(4).map((t) => '#$t').join('  '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(color: Colors.white60, fontSize: 12, fontWeight: FontWeight.w500),
+                                  style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
                                 ),
                               ],
                               const SizedBox(height: 10),
                               // Audio / Stage Ticker Pill
                               Row(
                                 children: [
-                                  const Icon(Icons.graphic_eq, color: Colors.white, size: 14),
+                                  Icon(Icons.graphic_eq, color: AppTheme.textPrimary, size: 14),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       '$stage · Seeking $seeking',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(color: Colors.white, fontSize: 11.5),
+                                      style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 11.5),
                                     ),
                                   ),
                                 ],
@@ -1005,7 +1005,7 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                             const SizedBox(height: 16),
                             IconButton(
                               onPressed: widget.onMoreTap,
-                              icon: const Icon(Icons.more_horiz, color: Colors.white, size: 24),
+                              icon: Icon(Icons.more_horiz, color: AppTheme.textPrimary, size: 24),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                             ),
@@ -1023,10 +1023,10 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                                   height: 30,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: Colors.white, width: 1.5),
+                                    border: Border.all(color: AppTheme.textPrimary, width: 1.5),
                                     color: AppTheme.darkSurface,
                                   ),
-                                  child: const Icon(Icons.open_in_new, color: Colors.white, size: 14),
+                                  child: Icon(Icons.open_in_new, color: AppTheme.textPrimary, size: 14),
                                 ),
                               ),
                             ],
@@ -1041,8 +1041,8 @@ class _InstaReelSlideState extends State<_InstaReelSlide> with SingleTickerProvi
                       child: LinearProgressIndicator(
                         value: widget.isActive ? 1.0 : 0.0,
                         minHeight: 1.5,
-                        color: Colors.white54,
-                        backgroundColor: Colors.white12,
+                        color: AppTheme.textSecondary,
+                        backgroundColor: AppTheme.darkBorder,
                       ),
                     ),
                   ],
@@ -1103,11 +1103,11 @@ class _FallbackPitchBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF141418), Color(0xFF000000)],
+          colors: [AppTheme.darkCard, AppTheme.darkBg],
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -1118,13 +1118,13 @@ class _FallbackPitchBackdrop extends StatelessWidget {
             width: 68,
             height: 68,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.06),
+              color: AppTheme.darkSurface,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: AppTheme.darkBorder),
             ),
             child: Icon(
               demoUrl.isNotEmpty ? Icons.play_arrow_rounded : Icons.layers_outlined,
-              color: Colors.white,
+              color: AppTheme.textPrimary,
               size: 34,
             ),
           ),
@@ -1134,7 +1134,7 @@ class _FallbackPitchBackdrop extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
+            style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
           ),
           if (demoUrl.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -1145,11 +1145,11 @@ class _FallbackPitchBackdrop extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => PocWebViewView(url: demoUrl, title: title)),
                 );
               },
-              icon: const Icon(Icons.open_in_new, size: 15, color: Colors.black),
+              icon: const Icon(Icons.open_in_new, size: 15, color: Colors.white),
               label: Text('LAUNCH DEMO', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
+                backgroundColor: AppTheme.gold,
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               ),

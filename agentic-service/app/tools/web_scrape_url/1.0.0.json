@@ -1,0 +1,18 @@
+{
+  "name": "web_scrape_url",
+  "description": "Fetch and extract clean readable text, headings, and metadata from a public web URL for live product, pricing, or documentation research.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "Public http:// or https:// URL to scrape."
+      },
+      "max_chars": {
+        "type": "integer",
+        "description": "Maximum characters of clean extracted text to return (default 5000)."
+      }
+    },
+    "required": ["url"]
+  }
+}

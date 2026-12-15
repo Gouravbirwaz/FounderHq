@@ -1,388 +1,291 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pie_chart/pie_chart.dart' as pie;
+import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
-import '../../core/providers/market_provider.dart';
+import '../../core/providers/company_provider.dart';
+import '../../core/providers/vault_provider.dart';
 import '../../shared/glass_card.dart';
-import '../terminal/stock_detail_view.dart';
+import 'campaign_detail_view.dart';
+
+final _portfolioAllocationsProvider = FutureProvider<List<dynamic>>((ref) async {
+  try {
+    final client = ref.watch(apiClientProvider);
+    final response = await client.dio.get('/api/v1/funding/my-allocations');
+    return (response.data as List?) ?? [];
+  } catch (_) {
+    return [];
+  }
+});
+
+final _portfolioSafesProvider = FutureProvider<List<dynamic>>((ref) async {
+  try {
+    final client = ref.watch(apiClientProvider);
+    final response = await client.dio.get('/api/v1/safe');
+    return (response.data as List?) ?? [];
+  } catch (_) {
+    return [];
+  }
+});
+
+String _formatInr(double amount) {
+  if (amount >= 10000000) return '₹${(amount / 10000000).toStringAsFixed(2)} Cr';
+  if (amount >= 100000) return '₹${(amount / 100000).toStringAsFixed(2)} L';
+  return '₹${amount.toStringAsFixed(0)}';
+}
 
 class PortfolioView extends ConsumerStatefulWidget {
-  const PortfolioView({Key? key}) : super(key: key);
+  const PortfolioView({super.key});
 
   @override
   ConsumerState<PortfolioView> createState() => _PortfolioViewState();
 }
 
 class _PortfolioViewState extends ConsumerState<PortfolioView> {
+  Future<void> _refreshAll() async {
+    ref.invalidate(vaultBalanceProvider);
+    ref.invalidate(campaignsListProvider);
+    ref.invalidate(_portfolioAllocationsProvider);
+    ref.invalidate(_portfolioSafesProvider);
+    ref.invalidate(myCompaniesProvider);
+    await Future.wait<dynamic>([
+      ref.read(vaultBalanceProvider.future).catchError((_) => VaultState(cashBalance: 0, transactions: [])),
+      ref.read(campaignsListProvider.future).catchError((_) => <dynamic>[]),
+      ref.read(_portfolioAllocationsProvider.future).catchError((_) => <dynamic>[]),
+      ref.read(_portfolioSafesProvider.future).catchError((_) => <dynamic>[]),
+      ref.read(myCompaniesProvider.future).catchError((_) => <String, dynamic>{}),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final user = authState.user;
     final userId = user?['id']?.toString() ?? user?['_id']?.toString() ?? '';
-    final userName = user?['name'] ?? 'Founder';
 
-    final portfolioAsync = ref.watch(userHoldingsProvider);
-    final liveSnapshot = ref.watch(marketLiveSnapshotProvider);
+    final vaultAsync = ref.watch(vaultBalanceProvider);
     final campaignsAsync = ref.watch(campaignsListProvider);
+    final allocsAsync = ref.watch(_portfolioAllocationsProvider);
+    final safesAsync = ref.watch(_portfolioSafesProvider);
+    final companiesAsync = ref.watch(myCompaniesProvider);
 
-    if (portfolioAsync.isLoading || campaignsAsync.isLoading) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
-      );
-    }
+    final bgCol = AppTheme.bg(context);
+    final cardCol = AppTheme.card(context);
+    final accentCol = AppTheme.accent(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final emeraldCol = AppTheme.isDark(context) ? AppTheme.emerald : AppTheme.emeraldLight;
 
-    if (portfolioAsync.hasError) {
+    final isLoading = vaultAsync.isLoading && campaignsAsync.isLoading;
+    if (isLoading) {
       return Scaffold(
-        backgroundColor: Colors.black,
-        body: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(userHoldingsProvider);
-            ref.invalidate(campaignsListProvider);
-            await ref.read(userHoldingsProvider.future).catchError((_){});
-            await ref.read(campaignsListProvider.future).catchError((_){});
-          },
-          color: Colors.white,
-          backgroundColor: const Color(0xFF0C0C0E),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.8,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Error loading portfolio: ${portfolioAsync.error}', style: const TextStyle(color: Colors.redAccent)),
-                        const SizedBox(height: 12),
-                        const Text('Pull down to retry', style: TextStyle(color: Colors.white30, fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        backgroundColor: bgCol,
+        body: Center(child: CircularProgressIndicator(color: accentCol)),
       );
     }
 
-    final portfolio = portfolioAsync.value!;
-    final holdings = portfolio.holdings;
+    final vaultState = vaultAsync.value ?? VaultState(cashBalance: 0.0, transactions: []);
+    final double vaultCash = vaultState.cashBalance;
+    final List<VaultTransaction> transactions = vaultState.transactions;
 
-    // 1. Stock price helper
-    double getStockPrice(String ticker) {
-      if (liveSnapshot.hasValue) {
-        final List stocks = liveSnapshot.value?['stocks'] ?? [];
-        Map<String, dynamic>? found;
-        for (final s in stocks) {
-          if (s is Map && s['ticker'] == ticker) {
-            found = s as Map<String, dynamic>;
-            break;
-          }
-        }
-        if (found != null) return (found['price'] ?? 0.0).toDouble();
-      }
-      final bases = {
-        "PAYTM": 520.0,
-        "ZOMATO": 205.0,
-        "SWIGGY": 420.0,
-        "NYKAA": 170.0,
-        "POLICYBAZAAR": 890.0,
-        "DELHIVERY": 390.0,
-        "MAPMYINDIA": 1750.0,
-        "IDEAFORGE": 680.0,
-      };
-      return bases[ticker] ?? 100.0;
-    }
+    final List<dynamic> campaigns = campaignsAsync.value ?? [];
+    final List<dynamic> myRounds = campaigns.where((c) => c is Map && c['owner_id']?.toString() == userId).toList();
+    final List<dynamic> allocations = allocsAsync.value ?? [];
+    final List<dynamic> safes = safesAsync.value ?? [];
+    final List<dynamic> companies = (companiesAsync.value?['companies'] as List?) ?? [];
 
-    // 2. Calculations
-    double totalStockCost = 0.0;
-    double totalStockValue = 0.0;
-    
-    final stockHoldingsList = <Map<String, dynamic>>[];
-    holdings.forEach((ticker, h) {
-      final currentPrice = getStockPrice(ticker);
-      final cost = h.shares * h.avgBuyPrice;
-      final val = h.shares * currentPrice;
-      totalStockCost += cost;
-      totalStockValue += val;
-      
-      stockHoldingsList.add({
-        'ticker': ticker,
-        'shares': h.shares,
-        'avgBuyPrice': h.avgBuyPrice,
-        'currentPrice': currentPrice,
-        'cost': cost,
-        'value': val,
-        'pl': val - cost,
-        'plPct': cost > 0 ? ((val - cost) / cost) * 100.0 : 0.0,
-      });
+    final double totalRaised = myRounds.fold(0.0, (sum, c) {
+      final summary = c['allocation_summary'] as Map?;
+      final settled = (summary?['settled_amount'] as num?)?.toDouble() ?? 0.0;
+      final amtRaised = (c['amount_raised'] as num?)?.toDouble() ?? 0.0;
+      return sum + (amtRaised > settled ? amtRaised : settled);
     });
 
+    final double totalCommitted = allocations.fold(0.0, (sum, a) {
+      return sum + ((a['amount'] as num?)?.toDouble() ?? 0.0);
+    });
+
+    final double totalSafeAmount = safes.fold(0.0, (sum, s) {
+      return sum + ((s['purchase_amount'] as num?)?.toDouble() ?? 0.0);
+    });
+
+    final double totalCapital = vaultCash + totalRaised + totalCommitted + totalSafeAmount;
+
+    final dataMap = <String, double>{
+      if (vaultCash > 0) 'Vault Cash': vaultCash,
+      if (totalRaised > 0) 'Raised Capital': totalRaised,
+      if (totalCommitted > 0) 'Escrow Bids': totalCommitted,
+      if (totalSafeAmount > 0) 'SAFE Notes': totalSafeAmount,
+    };
+
+    final colorList = <Color>[
+      accentCol,
+      emeraldCol,
+      AppTheme.warnAmber,
+      const Color(0xFF6366F1),
+    ];
+
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
+      backgroundColor: bgCol,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: titleCol),
         automaticallyImplyLeading: false,
         leadingWidth: MediaQuery.of(context).size.width < 800 ? 56 : 0,
         leading: MediaQuery.of(context).size.width < 800 ? const SizedBox.shrink() : null,
         titleSpacing: MediaQuery.of(context).size.width < 800 ? 4 : 20,
         centerTitle: false,
         title: Text(
-          'My Portfolio',
-          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 21),
+          'Portfolio',
+          style: GoogleFonts.outfit(color: titleCol, fontWeight: FontWeight.w700, fontSize: 21),
         ),
       ),
       body: GlowingBackground(
-        child: campaignsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.techBlue)),
-          error: (err, stack) => Center(child: Text('Error loading portfolio: $err', style: const TextStyle(color: Colors.redAccent))),
-          data: (campaigns) {
-            // Filter campaigns where user has invested
-            final myInvestments = campaigns.where((c) {
-              final List investmentsList = c['investments'] as List? ?? [];
-              return investmentsList.any((inv) => inv['investor_id']?.toString() == userId);
-            }).toList();
+        child: RefreshIndicator(
+          onRefresh: _refreshAll,
+          color: accentCol,
+          backgroundColor: cardCol,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── Capital Overview ──
+                _buildKpiCard(
+                  context: context,
+                  title: 'TOTAL PORTFOLIO CAPITAL',
+                  value: _formatInr(totalCapital),
+                  subtitle: 'Vault balance, fundraising escrow & SAFE commitments',
+                  icon: Icons.account_balance_wallet_outlined,
+                  iconColor: accentCol,
+                ),
+                const SizedBox(height: 12),
 
-            double totalCampaignInvested = 0.0;
-            final campaignInvestmentsList = <Map<String, dynamic>>[];
-            for (final c in myInvestments) {
-              final totalInvested = (c['investments'] as List)
-                  .where((inv) => inv['investor_id']?.toString() == userId)
-                  .fold(0.0, (sum, inv) => sum + (inv['amount'] ?? 0.0).toDouble());
-              totalCampaignInvested += totalInvested;
-              campaignInvestmentsList.add({
-                'title': c['title'] ?? 'Venture',
-                'status': c['status'] ?? 'active',
-                'amount': totalInvested,
-                'campaign': c,
-              });
-            }
-
-            // Filter campaigns where user is founder/shareholder
-            final myCompanies = campaigns.where((c) {
-              final isOwner = c['owner_id']?.toString() == userId;
-              final List shareholdersList = c['shareholders'] as List? ?? [];
-              final isShareholder = shareholdersList.any((sh) => sh['name']?.toString() == userName);
-              return isOwner || isShareholder;
-            }).toList();
-
-            double totalShareholdingValue = 0.0;
-            final companyShareholdingsList = <Map<String, dynamic>>[];
-            for (final c in myCompanies) {
-              final isOwner = c['owner_id']?.toString() == userId;
-              final List shareholdersList = c['shareholders'] as List? ?? [];
-              Map<String, dynamic>? shEntry;
-              for (final sh in shareholdersList) {
-                if (sh is Map && sh['name']?.toString() == userName) {
-                  shEntry = sh as Map<String, dynamic>;
-                  break;
-                }
-              }
-              
-              double equityPct = 100.0 - (c['equity_offered'] ?? 0.0);
-              if (shEntry != null) {
-                equityPct = (shEntry['equity'] ?? 0.0).toDouble();
-              } else if (!isOwner) {
-                equityPct = 0.0;
-              }
-
-              double equityOffered = (c['equity_offered'] ?? 0.0).toDouble();
-              double goal = (c['funding_goal'] ?? 10000000.0).toDouble();
-              double valuation = equityOffered > 0 ? (goal / (equityOffered / 100.0)) : 100000000.0;
-              double estimatedValue = valuation * (equityPct / 100.0);
-              totalShareholdingValue += estimatedValue;
-
-              companyShareholdingsList.add({
-                'title': c['title'] ?? 'My Startup',
-                'role': isOwner ? 'Founder / Owner' : (shEntry?['role'] ?? 'Shareholder'),
-                'equity': equityPct,
-                'valuation': estimatedValue,
-              });
-            }
-
-            // KPIs
-            final double netPortfolioValue = totalStockValue + totalCampaignInvested + totalShareholdingValue + portfolio.cashBalance;
-            final double totalInvestedCapital = totalStockCost + totalCampaignInvested;
-            final double totalGainLoss = (totalStockValue - totalStockCost) + portfolio.realizedPnL;
-            final double totalGainLossPct = totalStockCost > 0 
-                ? (totalGainLoss / totalStockCost) * 100.0 
-                : (portfolio.realizedPnL / 1000000.0) * 100.0;
-
-            // Pie chart data
-            final dataMap = <String, double>{
-              if (totalStockValue > 0) "Stocks": totalStockValue,
-              if (totalCampaignInvested > 0) "Escrow Bids": totalCampaignInvested,
-              if (totalShareholdingValue > 0) "Org Equity": totalShareholdingValue,
-              "Cash Balance": portfolio.cashBalance,
-            };
-            
-            if (dataMap.isEmpty) {
-              dataMap["Empty Portfolio"] = 1.0;
-            }
-
-            final colorList = <Color>[
-              AppTheme.techBlue,
-              AppTheme.successGreen,
-              Colors.purpleAccent,
-              Colors.white24,
-              Colors.grey[700]!,
-            ];
-
-            return RefreshIndicator(
-              onRefresh: () async {
-                ref.invalidate(userHoldingsProvider);
-                ref.invalidate(marketLiveSnapshotProvider);
-                ref.invalidate(campaignsListProvider);
-                await ref.read(userHoldingsProvider.future).catchError((_){});
-                await ref.read(marketLiveSnapshotProvider.future).catchError((_){});
-                await ref.read(campaignsListProvider.future).catchError((_){});
-              },
-              color: Colors.white,
-              backgroundColor: const Color(0xFF0C0C0E),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                Row(
                   children: [
-                  // ── BENTO GRID 1: Portfolio value large card ──
-                  _buildKPICard(
-                    title: 'NET PORTFOLIO VALUE',
-                    value: '₹${netPortfolioValue.toStringAsFixed(0)}',
-                    subtitle: 'Est. Equity + Liquid Assets',
-                    icon: Icons.account_balance_wallet,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // ── BENTO GRID 2: Invested Capital & P&L Side by Side ──
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildKPICard(
-                          title: 'INVESTED CAPITAL',
-                          value: '₹${totalInvestedCapital.toStringAsFixed(0)}',
-                          subtitle: 'Stocks + Escrow Bids',
-                          icon: Icons.payments_outlined,
-                        ),
+                    Expanded(
+                      child: _buildKpiCard(
+                        context: context,
+                        title: 'VAULT CASH',
+                        value: _formatInr(vaultCash),
+                        subtitle: '${transactions.length} ledger entries',
+                        icon: Icons.account_balance_outlined,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: _buildKPICard(
-                          title: 'STOCK P&L',
-                          value: '${totalGainLoss >= 0 ? '+' : ''}₹${totalGainLoss.toStringAsFixed(0)}',
-                          subtitle: '${totalGainLossPct >= 0 ? '+' : ''}${totalGainLossPct.toStringAsFixed(1)}%',
-                          icon: Icons.trending_up,
-                          iconColor: totalGainLoss >= 0 ? AppTheme.successGreen : Colors.redAccent,
-                          valueColor: totalGainLoss >= 0 ? AppTheme.successGreen : Colors.redAccent,
-                        ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildKpiCard(
+                        context: context,
+                        title: myRounds.isNotEmpty ? 'CAPITAL RAISED' : 'COMMITTED',
+                        value: _formatInr(myRounds.isNotEmpty ? totalRaised : (totalCommitted + totalSafeAmount)),
+                        subtitle: myRounds.isNotEmpty
+                            ? '${myRounds.length} round(s)'
+                            : '${allocations.length + safes.length} active position(s)',
+                        icon: Icons.trending_up,
+                        iconColor: emeraldCol,
+                        valueColor: emeraldCol,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
+                    ),
+                  ],
+                ),
 
-                  // ── BENTO GRID 3: Asset Allocation Pie Chart ──
+                if (dataMap.isNotEmpty) ...[
+                  const SizedBox(height: 14),
                   GlassCard(
                     padding: 20,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Asset Allocation',
-                          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                          'Capital Breakdown',
+                          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: titleCol),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 18),
                         pie.PieChart(
                           dataMap: dataMap,
-                          animationDuration: const Duration(milliseconds: 500),
-                          chartRadius: MediaQuery.of(context).size.width / 3.2,
+                          animationDuration: const Duration(milliseconds: 450),
+                          chartRadius: MediaQuery.of(context).size.width / 3.4,
                           colorList: colorList,
                           initialAngleInDegree: 0,
                           chartType: pie.ChartType.ring,
                           ringStrokeWidth: 14,
-                          legendOptions: const pie.LegendOptions(
+                          legendOptions: pie.LegendOptions(
                             showLegendsInRow: true,
                             legendPosition: pie.LegendPosition.bottom,
                             showLegends: true,
-                            legendTextStyle: TextStyle(fontWeight: FontWeight.bold, color: const Color(0xFFA1A1AA), fontSize: 10),
+                            legendTextStyle: TextStyle(fontWeight: FontWeight.w600, color: bodyCol, fontSize: 11),
                           ),
-                          chartValuesOptions: const pie.ChartValuesOptions(
+                          chartValuesOptions: pie.ChartValuesOptions(
                             showChartValueBackground: false,
                             showChartValues: true,
                             showChartValuesInPercentage: true,
                             showChartValuesOutside: true,
                             decimalPlaces: 1,
-                            chartValueStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 9),
+                            chartValueStyle: TextStyle(color: titleCol, fontWeight: FontWeight.bold, fontSize: 10),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // ── BENTO GRID 4: Stocks Portfolio Section ──
-                  _buildSectionTitle(title: 'Bought Stocks', count: stockHoldingsList.length),
-
-                  if (stockHoldingsList.isEmpty)
-                    _buildEmptyState('No stocks owned. Buy stocks from the Terminal Desk.')
-                  else
-                    ...stockHoldingsList.map((s) {
-                      final ticker = s['ticker'].toString();
-                      Map<String, dynamic>? foundStock;
-                      if (liveSnapshot.hasValue) {
-                        final List stocks = liveSnapshot.value?['stocks'] ?? [];
-                        for (final st in stocks) {
-                          if (st is Map && st['ticker'] == ticker) {
-                            foundStock = Map<String, dynamic>.from(st);
-                            break;
-                          }
-                        }
-                      }
-                      final stockObj = foundStock ?? {
-                        'ticker': ticker,
-                        'name': ticker,
-                        'price': getStockPrice(ticker),
-                        'change': 0.0,
-                        'change_pct': 0.0,
-                      };
-                      return _buildStockCard(context, s, stockObj);
-                    }),
-                  const SizedBox(height: 24),
-
-                  // ── BENTO GRID 5: Escrow Investments Section ──
-                  _buildSectionTitle(title: 'Venture Escrow Investments', count: campaignInvestmentsList.length),
-                  if (campaignInvestmentsList.isEmpty)
-                    _buildEmptyState('No startup investments. Lock Escrow Bids from the Funding Vault.')
-                  else
-                    ...campaignInvestmentsList.map((i) => _buildInvestmentCard(i)),
-                  const SizedBox(height: 24),
-
-                  // ── BENTO GRID 6: Internal Corporate Shareholdings ──
-                  _buildSectionTitle(title: 'My Corporate Shareholdings', count: companyShareholdingsList.length),
-                  if (companyShareholdingsList.isEmpty)
-                    _buildEmptyState('No corporate equity registered in the MCA directory.')
-                  else
-                    ...companyShareholdingsList.map((c) => _buildShareholdingCard(c)),
                 ],
-              ),
+                const SizedBox(height: 22),
+
+                // ── My Fundraising Rounds ──
+                _buildSectionTitle(context, title: 'Fundraising Rounds', count: myRounds.length),
+                if (myRounds.isEmpty)
+                  _buildEmptyState(context, 'No active fundraising rounds yet.')
+                else
+                  ...myRounds.map((c) => _buildRoundCard(context, Map<String, dynamic>.from(c as Map))),
+                const SizedBox(height: 22),
+
+                // ── Escrow Commitments ──
+                _buildSectionTitle(context, title: 'Escrow Commitments', count: allocations.length),
+                if (allocations.isEmpty)
+                  _buildEmptyState(context, 'No escrow commitments placed yet.')
+                else
+                  ...allocations.map((a) => _buildAllocationCard(context, Map<String, dynamic>.from(a as Map))),
+                const SizedBox(height: 22),
+
+                // ── SAFE Agreements ──
+                _buildSectionTitle(context, title: 'SAFE Agreements', count: safes.length),
+                if (safes.isEmpty)
+                  _buildEmptyState(context, 'No SAFE agreements issued or signed.')
+                else
+                  ...safes.map((s) => _buildSafeCard(context, Map<String, dynamic>.from(s as Map))),
+                const SizedBox(height: 22),
+
+                // ── Registered Companies ──
+                _buildSectionTitle(context, title: 'Registered Entities', count: companies.length),
+                if (companies.isEmpty)
+                  _buildEmptyState(context, 'No companies registered in My Company.')
+                else
+                  ...companies.map((c) => _buildCompanyCard(context, Map<String, dynamic>.from(c as Map))),
+
+                if (transactions.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  _buildSectionTitle(context, title: 'Recent Vault Ledger', count: transactions.length),
+                  ...transactions.take(5).map((tx) => _buildTransactionCard(context, tx)),
+                ],
+                const SizedBox(height: 24),
+              ],
             ),
-            );
-          },
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionTitle({required String title, required int count}) {
+  Widget _buildSectionTitle(BuildContext context, {required String title, required int count}) {
+    final titleCol = AppTheme.titleColor(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final mutedCol = AppTheme.mutedColor(context);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 10.0),
       child: Row(
@@ -390,17 +293,18 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
         children: [
           Text(
             title,
-            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700, color: titleCol),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: surfaceCol,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderCol),
             ),
             child: Text(
               '$count',
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFA1A1AA)),
+              style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: mutedCol),
             ),
           ),
         ],
@@ -408,20 +312,21 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
     );
   }
 
-  Widget _buildEmptyState(String text) {
+  Widget _buildEmptyState(BuildContext context, String text) {
     return GlassCard(
       padding: 16,
       child: Center(
         child: Text(
           text,
-          style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 11),
+          style: TextStyle(color: AppTheme.mutedColor(context), fontSize: 12),
           textAlign: TextAlign.center,
         ),
       ),
     );
   }
 
-  Widget _buildKPICard({
+  Widget _buildKpiCard({
+    required BuildContext context,
     required String title,
     required String value,
     required String subtitle,
@@ -429,6 +334,10 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
     Color? iconColor,
     Color? valueColor,
   }) {
+    final mutedCol = AppTheme.mutedColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final titleCol = AppTheme.titleColor(context);
+
     return GlassCard(
       padding: 16,
       child: Column(
@@ -437,118 +346,114 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.inter(
-                  color: const Color(0xFFA1A1AA),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.0,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.jetBrainsMono(
+                    color: mutedCol,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
-              Icon(
-                icon,
-                color: iconColor ?? Colors.white38,
-                size: 16,
-              ),
+              Icon(icon, color: iconColor ?? mutedCol, size: 16),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.outfit(
-              color: valueColor ?? Colors.white,
+              color: valueColor ?? titleCol,
               fontSize: 20,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: const Color(0xFF94A3B8),
-              fontSize: 10,
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: bodyCol, fontSize: 11),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStockCard(BuildContext context, Map<String, dynamic> s, Map<String, dynamic> stockObj) {
-    final double pl = s['pl'];
-    final double plPct = s['plPct'];
-    final bool isUp = pl >= 0;
+  Widget _buildRoundCard(BuildContext context, Map<String, dynamic> c) {
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final accentCol = AppTheme.accent(context);
+    final emeraldCol = AppTheme.isDark(context) ? AppTheme.emerald : AppTheme.emeraldLight;
+
+    final double raised = (c['amount_raised'] as num?)?.toDouble() ?? 0.0;
+    final double goal = (c['funding_goal'] as num?)?.toDouble() ?? 0.0;
+    final double equity = (c['equity_offered'] as num?)?.toDouble() ?? 0.0;
+    final int investors = ((c['allocation_summary'] as Map?)?['investor_count'] as num?)?.toInt() ?? 0;
+    final String status = (c['status'] ?? 'active').toString().toUpperCase();
+    final double pct = goal > 0 ? (raised / goal).clamp(0.0, 1.0) : 0.0;
 
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => StockDetailView(stock: stockObj)),
-        );
-      },
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CampaignDetailView(campaign: c))),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.darkCard,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppTheme.darkBorder),
+          color: cardCol,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderCol),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Colors.white.withOpacity(0.1),
-                    child: Text(
-                      s['ticker'].toString().substring(0, min(3, s['ticker'].toString().length)),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 9),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s['ticker'],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
-                        ),
-                        Text(
-                          '${s['shares']} shares · Avg ₹${s['avgBuyPrice'].toStringAsFixed(1)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Row(
               children: [
-                Text(
-                  '₹${s['value'].toStringAsFixed(1)}',
-                  style: GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white),
+                Expanded(
+                  child: Text(
+                    c['title']?.toString() ?? 'Fundraising Round',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 14, color: titleCol),
+                  ),
                 ),
-                Text(
-                  '${isUp ? '+' : ''}₹${pl.toStringAsFixed(1)} (${isUp ? '+' : ''}${plPct.toStringAsFixed(1)}%)',
-                  style: TextStyle(
-                    color: isUp ? AppTheme.successGreen : Colors.redAccent,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: status == 'ACTIVE' ? emeraldCol.withValues(alpha: 0.14) : AppTheme.accentSoft(context),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    status,
+                    style: GoogleFonts.jetBrainsMono(
+                      color: status == 'ACTIVE' ? emeraldCol : accentCol,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 9,
+                    ),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${_formatInr(raised)} of ${_formatInr(goal)} · ${equity.toStringAsFixed(1)}% equity · $investors investor(s)',
+              style: TextStyle(color: bodyCol, fontSize: 11.5),
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: pct,
+                minHeight: 5,
+                backgroundColor: borderCol,
+                valueColor: AlwaysStoppedAnimation<Color>(accentCol),
+              ),
             ),
           ],
         ),
@@ -556,51 +461,53 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
     );
   }
 
-  Widget _buildInvestmentCard(Map<String, dynamic> i) {
-    final status = i['status'].toString().toUpperCase();
-    
+  Widget _buildAllocationCard(BuildContext context, Map<String, dynamic> a) {
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final accentCol = AppTheme.accent(context);
+    final emeraldCol = AppTheme.isDark(context) ? AppTheme.emerald : AppTheme.emeraldLight;
+
+    final double amount = (a['amount'] as num?)?.toDouble() ?? 0.0;
+    final String status = (a['status'] ?? 'reserved').toString().toUpperCase();
+    final bool settled = status == 'COMPLETED';
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.darkCard,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.darkBorder),
+        color: cardCol,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderCol),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: (settled ? emeraldCol : accentCol).withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.verified_user_outlined, color: settled ? emeraldCol : accentCol, size: 17),
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppTheme.successGreen.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.shield, color: AppTheme.successGreen, size: 16),
+                Text(
+                  a['campaign_title']?.toString() ?? 'Venture Round',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 13.5, color: titleCol),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        i['title']?.toString() ?? 'Venture Round',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
-                      ),
-                      const Text(
-                        'Escrow Segregated Ledger',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                      ),
-                    ],
-                  ),
+                Text(
+                  'Escrow Allocation · ${a['payment_method']?.toString().toUpperCase() ?? 'WIRE'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: bodyCol, fontSize: 11),
                 ),
               ],
             ),
@@ -610,23 +517,16 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '₹${i['amount'].toStringAsFixed(0)}',
-                style: GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white),
+                _formatInr(amount),
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 14, color: titleCol),
               ),
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: status == 'ACTIVE' ? AppTheme.successGreen.withOpacity(0.15) : Colors.amber.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    color: status == 'ACTIVE' ? Colors.greenAccent : Colors.amberAccent,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 8,
-                  ),
+              const SizedBox(height: 3),
+              Text(
+                status,
+                style: GoogleFonts.jetBrainsMono(
+                  color: settled ? emeraldCol : AppTheme.warnAmber,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 9,
                 ),
               ),
             ],
@@ -636,49 +536,54 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
     );
   }
 
-  Widget _buildShareholdingCard(Map<String, dynamic> c) {
+  Widget _buildSafeCard(BuildContext context, Map<String, dynamic> s) {
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final accentCol = AppTheme.accent(context);
+    final emeraldCol = AppTheme.isDark(context) ? AppTheme.emerald : AppTheme.emeraldLight;
+
+    final double amount = (s['purchase_amount'] as num?)?.toDouble() ?? 0.0;
+    final String currency = (s['currency'] ?? 'USD').toString();
+    final String status = (s['status'] ?? 'draft').toString().toUpperCase();
+    final bool executed = status == 'EXECUTED' || status == 'SIGNED';
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.darkCard,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.darkBorder),
+        color: cardCol,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderCol),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppTheme.accentSoft(context),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.description_outlined, color: accentCol, size: 17),
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.business_center_outlined, color: Colors.white, size: 16),
+                Text(
+                  s['company_name']?.toString() ?? 'SAFE Note',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 13.5, color: titleCol),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c['title']?.toString() ?? 'Venture Holding',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
-                      ),
-                      Text(
-                        c['role']?.toString() ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
-                      ),
-                    ],
-                  ),
+                Text(
+                  '${s['investor_name'] ?? 'Investor'} · ${(s['safe_type'] ?? 'valuation_cap').toString().replaceAll('_', ' ')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: bodyCol, fontSize: 11),
                 ),
               ],
             ),
@@ -688,14 +593,131 @@ class _PortfolioViewState extends ConsumerState<PortfolioView> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${c['equity'].toStringAsFixed(1)}% equity',
-                style: GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white),
+                '$currency ${amount.toStringAsFixed(0)}',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 13.5, color: titleCol),
               ),
+              const SizedBox(height: 3),
               Text(
-                'Est. Value: ₹${(c['valuation'] / 100000.0).toStringAsFixed(1)} L',
-                style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                status,
+                style: GoogleFonts.jetBrainsMono(
+                  color: executed ? emeraldCol : accentCol,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 9,
+                ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompanyCard(BuildContext context, Map<String, dynamic> c) {
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final accentCol = AppTheme.accent(context);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardCol,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderCol),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppTheme.accentSoft(context),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.business_outlined, color: accentCol, size: 17),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c['company_name']?.toString() ?? 'Company',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 13.5, color: titleCol),
+                ),
+                Text(
+                  '${c['sector'] ?? 'Tech'} · ${c['stage'] ?? 'Seed'} · ${c['cin_or_ein'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: bodyCol, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          if (c['is_default'] == true)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppTheme.accentSoft(context),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'PRIMARY',
+                style: GoogleFonts.jetBrainsMono(color: accentCol, fontWeight: FontWeight.w700, fontSize: 9),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTransactionCard(BuildContext context, VaultTransaction tx) {
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final emeraldCol = AppTheme.isDark(context) ? AppTheme.emerald : AppTheme.emeraldLight;
+    final isCredit = tx.type.toLowerCase() == 'credit' || tx.type.toLowerCase() == 'recharge';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: cardCol,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderCol),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${tx.type.toUpperCase()} · ${tx.method.toUpperCase()}',
+                  style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700, color: titleCol),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  tx.receiptNumber.isNotEmpty ? tx.receiptNumber : tx.referenceId,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: bodyCol),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '${isCredit ? '+' : '-'}${_formatInr(tx.amount)}',
+            style: GoogleFonts.outfit(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: isCredit ? emeraldCol : titleCol,
+            ),
           ),
         ],
       ),

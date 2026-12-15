@@ -17,6 +17,7 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+    login_mode: Optional[str] = None
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None

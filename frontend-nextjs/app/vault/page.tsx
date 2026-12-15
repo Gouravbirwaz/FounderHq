@@ -37,26 +37,27 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DocSendDrawer } from "@/components/vault/DocSendDrawer";
+import { APP_THEME } from "@/lib/theme";
 
-// ─── Design Tokens (Matches prospects/page.tsx & market/page.tsx) ────────────
+// ─── Design Tokens (Matched with founderhq_app AppTheme) ──────────────────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
-    warnBg:       "rgba(196,160,58,0.08)",
-    neutral:      "#6B7280",
-    neutralBg:    "rgba(107,114,128,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
-    border:       "var(--border-default, rgba(255,255,255,0.08))",
-    borderStrong: "var(--border-hover, rgba(255,255,255,0.14))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
-    mono:         "'DM Mono', monospace",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    neutral:      APP_THEME.neutral,
+    neutralBg:    APP_THEME.neutralBg,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
 };
 
 interface VaultDocument {
@@ -387,14 +388,14 @@ export default function VaultPage() {
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <span style={{
                                     fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em",
-                                    textTransform: "uppercase", padding: "3px 8px", border: `1px solid ${T.up}40`,
+                                    textTransform: "uppercase", padding: "3px 8px", border: `1px solid color-mix(in srgb, ${T.up} 25%, transparent)`, borderRadius: 8,
                                     background: T.upBg, color: T.up
                                 }}>
                                     AES-256 ENCRYPTED
                                 </span>
                                 <span style={{
                                     fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.1em",
-                                    textTransform: "uppercase", padding: "3px 8px", border: `1px solid ${T.goldBorder}`,
+                                    textTransform: "uppercase", padding: "3px 8px", border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                     background: T.goldMuted, color: T.gold
                                 }}>
                                     SHA-256 VERIFIED
@@ -409,7 +410,7 @@ export default function VaultPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 7,
                                 padding: "7px 16px", background: "transparent",
-                                border: borderLine, color: T.textMuted,
+                                border: borderLine, borderRadius: 12, color: T.textMuted,
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: "pointer", transition: "all 0.15s",
@@ -425,7 +426,7 @@ export default function VaultPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 7,
                                 padding: "7px 16px", background: "transparent",
-                                border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: "pointer", transition: "all 0.15s",
@@ -441,7 +442,7 @@ export default function VaultPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 7,
                                 padding: "7px 16px", background: T.gold,
-                                border: `1px solid ${T.gold}`, color: "#000",
+                                border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000",
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: "pointer", transition: "all 0.15s",
@@ -459,7 +460,7 @@ export default function VaultPage() {
                 {stats && (
                     <div style={{
                         display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                        gap: 16, border: borderLine, background: T.card, padding: "16px 20px"
+                        gap: 16, border: borderLine, borderRadius: 12, background: T.card, padding: "16px 20px"
                     }}>
                         {/* Storage usage meter */}
                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -475,7 +476,7 @@ export default function VaultPage() {
                                 <div style={{
                                     position: "absolute", inset: 0,
                                     width: `${Math.max(stats.percent_used, 1)}%`,
-                                    background: stats.percent_used > 85 ? "#C46A6A" : T.gold,
+                                    background: stats.percent_used > 85 ? "#EF4444" : T.gold,
                                     transition: "width 0.4s ease"
                                 }} />
                             </div>
@@ -555,8 +556,8 @@ export default function VaultPage() {
                                     <span style={{
                                         fontFamily: T.mono, fontSize: 8,
                                         padding: "1px 5px",
-                                        background: active ? T.goldMuted : "rgba(255,255,255,0.04)",
-                                        border: `1px solid ${active ? T.goldBorder : T.border}`,
+                                        background: active ? T.goldMuted : "var(--surface-2)",
+                                        border: `1px solid ${active ? T.goldBorder : T.border}`, borderRadius: 8,
                                         color: active ? T.gold : T.textDim
                                     }}>
                                         {count}
@@ -570,7 +571,7 @@ export default function VaultPage() {
                 {/* ── Controls: Search, Sort & View Mode ─────────────────────────── */}
                 <div style={{
                     display: "flex", alignItems: "center", justifyContent: "space-between",
-                    flexWrap: "wrap", gap: 12, border: borderLine, background: T.card, padding: "12px 16px"
+                    flexWrap: "wrap", gap: 12, border: borderLine, borderRadius: 12, background: T.card, padding: "12px 16px"
                 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 260 }}>
                         <Search size={13} style={{ color: T.textDim }} />
@@ -600,7 +601,7 @@ export default function VaultPage() {
                                 value={sortBy}
                                 onChange={e => setSortBy(e.target.value)}
                                 style={{
-                                    background: "transparent", border: borderLine,
+                                    background: "transparent", border: borderLine, borderRadius: 8,
                                     color: T.textMuted, fontFamily: T.mono, fontSize: 9,
                                     padding: "4px 8px", outline: "none", cursor: "pointer"
                                 }}
@@ -614,7 +615,7 @@ export default function VaultPage() {
                         </div>
 
                         {/* View toggle */}
-                        <div style={{ display: "flex", border: borderLine }}>
+                        <div style={{ display: "flex", border: borderLine, borderRadius: 12 }}>
                             <button
                                 onClick={() => setViewMode("table")}
                                 style={{
@@ -640,7 +641,7 @@ export default function VaultPage() {
                         <button
                             onClick={() => { setRefreshing(true); loadData(); }}
                             style={{
-                                padding: "6px 8px", background: "transparent", border: borderLine,
+                                padding: "6px 8px", background: "transparent", border: borderLine, borderRadius: 12,
                                 color: T.textMuted, cursor: "pointer"
                             }}
                             title="Refresh Repository"
@@ -660,7 +661,7 @@ export default function VaultPage() {
                     </div>
                 ) : documents.length === 0 ? (
                     <div style={{
-                        border: borderLine, background: T.card, padding: "60px 24px",
+                        border: borderLine, borderRadius: 12, background: T.card, padding: "60px 24px",
                         display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12
                     }}>
                         <Shield size={32} style={{ color: T.gold }} />
@@ -677,7 +678,7 @@ export default function VaultPage() {
                                 onClick={() => setShowUploadModal(true)}
                                 style={{
                                     display: "flex", alignItems: "center", gap: 6,
-                                    padding: "7px 16px", background: T.gold, border: `1px solid ${T.gold}`,
+                                    padding: "7px 16px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                     color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                     letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                 }}
@@ -688,7 +689,7 @@ export default function VaultPage() {
                                 onClick={() => setShowNoteModal(true)}
                                 style={{
                                     display: "flex", alignItems: "center", gap: 6,
-                                    padding: "7px 16px", background: "transparent", border: borderLine,
+                                    padding: "7px 16px", background: "transparent", border: borderLine, borderRadius: 12,
                                     color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                     letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                 }}
@@ -699,10 +700,10 @@ export default function VaultPage() {
                     </div>
                 ) : viewMode === "table" ? (
                     /* ── Formal Table View ── */
-                    <div style={{ border: borderLine, background: T.card, overflowX: "auto" }}>
+                    <div style={{ border: borderLine, borderRadius: 12, background: T.card, overflowX: "auto" }}>
                         <table style={{ width: "100%", borderCollapse: "collapse" }}>
                             <thead>
-                                <tr style={{ background: "rgba(255,255,255,0.01)" }}>
+                                <tr style={{ background: "var(--surface-1)" }}>
                                     <ColHeader>Document Title & Reference</ColHeader>
                                     <ColHeader>Category</ColHeader>
                                     <ColHeader>Size</ColHeader>
@@ -717,7 +718,7 @@ export default function VaultPage() {
                                         <td style={{ padding: "12px 16px" }}>
                                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                                 <div style={{
-                                                    width: 28, height: 28, border: borderLine,
+                                                    width: 28, height: 28, border: borderLine, borderRadius: 12,
                                                     display: "flex", alignItems: "center", justifyContent: "center",
                                                     background: T.surface, flexShrink: 0
                                                 }}>
@@ -730,7 +731,7 @@ export default function VaultPage() {
                                                             fontSize: 12, fontWeight: 600, color: T.text,
                                                             cursor: "pointer"
                                                         }}
-                                                        className="hover:text-[#F5C563]"
+                                                        className="hover:text-[var(--accent-violet, #FFFFFF)]"
                                                     >
                                                         {doc.title}
                                                     </div>
@@ -744,7 +745,7 @@ export default function VaultPage() {
                                             <span style={{
                                                 fontFamily: T.mono, fontSize: 8, letterSpacing: "0.08em",
                                                 textTransform: "uppercase", padding: "2px 6px",
-                                                border: borderLine, color: T.textMuted
+                                                border: borderLine, borderRadius: 8, color: T.textMuted
                                             }}>
                                                 {doc.category.replace("_", " ")}
                                             </span>
@@ -778,7 +779,7 @@ export default function VaultPage() {
                                                 <button
                                                     onClick={() => handlePreview(doc)}
                                                     style={{
-                                                        padding: "4px 8px", background: "transparent", border: borderLine,
+                                                        padding: "4px 8px", background: "transparent", border: borderLine, borderRadius: 8,
                                                         color: T.textMuted, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
                                                         display: "inline-flex", alignItems: "center", gap: 4
                                                     }}
@@ -791,7 +792,7 @@ export default function VaultPage() {
                                                 <button
                                                     onClick={() => setSelectedDocForDocSend(doc)}
                                                     style={{
-                                                        padding: "4px 8px", background: "rgba(245, 197, 99, 0.08)", border: `1px solid ${T.goldBorder}`,
+                                                        padding: "4px 8px", background: "var(--border-subtle)", border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                                         color: T.gold, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
                                                         display: "inline-flex", alignItems: "center", gap: 4
                                                     }}
@@ -802,7 +803,7 @@ export default function VaultPage() {
                                                 <button
                                                     onClick={() => handleDownload(doc)}
                                                     style={{
-                                                        padding: "4px 8px", background: "transparent", border: borderLine,
+                                                        padding: "4px 8px", background: "transparent", border: borderLine, borderRadius: 8,
                                                         color: T.up, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
                                                         display: "inline-flex", alignItems: "center", gap: 4
                                                     }}
@@ -815,8 +816,8 @@ export default function VaultPage() {
                                                 <button
                                                     onClick={() => setDeleteConfirmDoc(doc)}
                                                     style={{
-                                                        padding: "4px 6px", background: "transparent", border: borderLine,
-                                                        color: "#C46A6A", cursor: "pointer"
+                                                        padding: "4px 6px", background: "transparent", border: borderLine, borderRadius: 8,
+                                                        color: "#EF4444", cursor: "pointer"
                                                     }}
                                                     title="Permanently Wipe"
                                                 >
@@ -836,7 +837,7 @@ export default function VaultPage() {
                             <div
                                 key={doc.id}
                                 style={{
-                                    border: borderLine, background: T.card, padding: 16,
+                                    border: borderLine, borderRadius: 12, background: T.card, padding: 16,
                                     display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14
                                 }}
                             >
@@ -844,7 +845,7 @@ export default function VaultPage() {
                                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                             <div style={{
-                                                width: 28, height: 28, border: borderLine,
+                                                width: 28, height: 28, border: borderLine, borderRadius: 12,
                                                 display: "flex", alignItems: "center", justifyContent: "center",
                                                 background: T.surface
                                             }}>
@@ -853,7 +854,7 @@ export default function VaultPage() {
                                             <span style={{
                                                 fontFamily: T.mono, fontSize: 8, letterSpacing: "0.08em",
                                                 textTransform: "uppercase", padding: "2px 6px",
-                                                border: borderLine, color: T.textMuted
+                                                border: borderLine, borderRadius: 8, color: T.textMuted
                                             }}>
                                                 {doc.category.replace("_", " ")}
                                             </span>
@@ -862,7 +863,7 @@ export default function VaultPage() {
                                             <button
                                                 onClick={() => copyToClipboard(doc.sha256_hash!, "SHA-256 Checksum")}
                                                 style={{
-                                                    background: "transparent", border: `1px solid ${T.up}40`,
+                                                    background: "transparent", border: `1px solid color-mix(in srgb, ${T.up} 25%, transparent)`, borderRadius: 8,
                                                     color: T.up, fontFamily: T.mono, fontSize: 8, padding: "2px 6px",
                                                     cursor: "pointer", display: "flex", alignItems: "center", gap: 3
                                                 }}
@@ -881,7 +882,7 @@ export default function VaultPage() {
                                                 fontSize: 13, fontWeight: 600, color: T.text,
                                                 cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
                                             }}
-                                            className="hover:text-[#F5C563]"
+                                            className="hover:text-[var(--accent-violet, #FFFFFF)]"
                                             title={doc.title}
                                         >
                                             {doc.title}
@@ -900,7 +901,7 @@ export default function VaultPage() {
                                     {doc.tags && doc.tags.length > 0 && (
                                         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
                                             {doc.tags.map((t, i) => (
-                                                <span key={i} style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, padding: "1px 5px", border: borderLine }}>
+                                                <span key={i} style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, padding: "1px 5px", border: borderLine, borderRadius: 8 }}>
                                                     #{t}
                                                 </span>
                                             ))}
@@ -920,7 +921,7 @@ export default function VaultPage() {
                                         <button
                                             onClick={() => handlePreview(doc)}
                                             style={{
-                                                padding: "4px 8px", background: "transparent", border: borderLine,
+                                                padding: "4px 8px", background: "transparent", border: borderLine, borderRadius: 8,
                                                 color: T.textMuted, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
                                                 display: "flex", alignItems: "center", gap: 4
                                             }}
@@ -931,7 +932,7 @@ export default function VaultPage() {
                                         <button
                                             onClick={() => setSelectedDocForDocSend(doc)}
                                             style={{
-                                                padding: "4px 8px", background: "rgba(245, 197, 99, 0.08)", border: `1px solid ${T.goldBorder}`,
+                                                padding: "4px 8px", background: "var(--border-subtle)", border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                                 color: T.gold, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
                                                 display: "flex", alignItems: "center", gap: 4
                                             }}
@@ -942,7 +943,7 @@ export default function VaultPage() {
                                         <button
                                             onClick={() => handleDownload(doc)}
                                             style={{
-                                                padding: "4px 8px", background: "transparent", border: borderLine,
+                                                padding: "4px 8px", background: "transparent", border: borderLine, borderRadius: 8,
                                                 color: T.up, fontFamily: T.mono, fontSize: 8, cursor: "pointer",
                                                 display: "flex", alignItems: "center", gap: 4
                                             }}
@@ -953,8 +954,8 @@ export default function VaultPage() {
                                         <button
                                             onClick={() => setDeleteConfirmDoc(doc)}
                                             style={{
-                                                padding: "4px 6px", background: "transparent", border: borderLine,
-                                                color: "#C46A6A", cursor: "pointer"
+                                                padding: "4px 6px", background: "transparent", border: borderLine, borderRadius: 8,
+                                                color: "#EF4444", cursor: "pointer"
                                             }}
                                             title="Wipe"
                                         >
@@ -981,7 +982,7 @@ export default function VaultPage() {
                                     initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
                                     style={{
                                         pointerEvents: "auto", width: "100%", maxWidth: 580,
-                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`,
+                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         boxShadow: "0 20px 50px rgba(0,0,0,0.8)", display: "flex", flexDirection: "column"
                                     }}
                                 >
@@ -1004,8 +1005,8 @@ export default function VaultPage() {
                                         <div
                                             onClick={() => fileInputRef.current?.click()}
                                             style={{
-                                                border: `1px dashed ${uploadFile ? T.up : T.border}`,
-                                                background: uploadFile ? T.upBg : "rgba(255,255,255,0.01)",
+                                                border: `1px dashed ${uploadFile ? T.up : T.border}`, borderRadius: 14,
+                                                background: uploadFile ? T.upBg : "var(--surface-1)",
                                                 padding: "24px 16px", textAlign: "center", cursor: "pointer", transition: "all 0.2s"
                                             }}
                                         >
@@ -1054,7 +1055,7 @@ export default function VaultPage() {
                                                 required
                                                 style={{
                                                     width: "100%", padding: "8px 10px", background: "transparent",
-                                                    border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                    border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                 }}
                                             />
                                         </div>
@@ -1069,7 +1070,7 @@ export default function VaultPage() {
                                                     onChange={e => setUploadCategory(e.target.value)}
                                                     style={{
                                                         width: "100%", padding: "7px 10px", background: "var(--card-bg)",
-                                                        border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", cursor: "pointer"
+                                                        border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", cursor: "pointer"
                                                     }}
                                                 >
                                                     <option value="pitch_deck">Pitch Deck</option>
@@ -1091,7 +1092,7 @@ export default function VaultPage() {
                                                     placeholder="series-a, legal, term-sheet"
                                                     style={{
                                                         width: "100%", padding: "8px 10px", background: "transparent",
-                                                        border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                     }}
                                                 />
                                             </div>
@@ -1108,13 +1109,13 @@ export default function VaultPage() {
                                                 rows={2}
                                                 style={{
                                                     width: "100%", padding: "8px 10px", background: "transparent",
-                                                    border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", resize: "none"
+                                                    border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", resize: "none"
                                                 }}
                                             />
                                         </div>
 
                                         {isUploading && (
-                                            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, background: T.surface }}>
+                                            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, borderRadius: 12, background: T.surface }}>
                                                 <Loader2 size={12} className="animate-spin" style={{ color: T.gold }} />
                                                 <span style={{ fontFamily: T.mono, fontSize: 9, color: T.gold }}>{uploadStatusMsg}</span>
                                             </div>
@@ -1126,7 +1127,7 @@ export default function VaultPage() {
                                                 disabled={isUploading}
                                                 onClick={() => setShowUploadModal(false)}
                                                 style={{
-                                                    padding: "7px 16px", background: "transparent", border: borderLine,
+                                                    padding: "7px 16px", background: "transparent", border: borderLine, borderRadius: 12,
                                                     color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                     letterSpacing: "0.1em", textTransform: "uppercase", cursor: isUploading ? "not-allowed" : "pointer"
                                                 }}
@@ -1138,7 +1139,7 @@ export default function VaultPage() {
                                                 disabled={isUploading || !uploadFile}
                                                 style={{
                                                     display: "flex", alignItems: "center", gap: 6,
-                                                    padding: "7px 20px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                    padding: "7px 20px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                     color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                     letterSpacing: "0.12em", textTransform: "uppercase",
                                                     cursor: isUploading || !uploadFile ? "not-allowed" : "pointer",
@@ -1170,7 +1171,7 @@ export default function VaultPage() {
                                     initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
                                     style={{
                                         pointerEvents: "auto", width: "100%", maxWidth: 580,
-                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`,
+                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         boxShadow: "0 20px 50px rgba(0,0,0,0.8)", display: "flex", flexDirection: "column"
                                     }}
                                 >
@@ -1201,7 +1202,7 @@ export default function VaultPage() {
                                                 required
                                                 style={{
                                                     width: "100%", padding: "8px 10px", background: "transparent",
-                                                    border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                    border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                 }}
                                             />
                                         </div>
@@ -1231,7 +1232,7 @@ export default function VaultPage() {
                                                 required
                                                 style={{
                                                     width: "100%", padding: "10px", background: "transparent",
-                                                    border: borderLine, color: T.gold, fontFamily: T.mono, fontSize: 10,
+                                                    border: borderLine, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 10,
                                                     outline: "none", resize: "none",
                                                     filter: !showSecretInForm ? "blur(3px)" : "none", transition: "filter 0.2s"
                                                 }}
@@ -1248,7 +1249,7 @@ export default function VaultPage() {
                                                     onChange={e => setNoteCategory(e.target.value)}
                                                     style={{
                                                         width: "100%", padding: "7px 10px", background: "var(--card-bg)",
-                                                        border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", cursor: "pointer"
+                                                        border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", cursor: "pointer"
                                                     }}
                                                 >
                                                     <option value="note">Confidential Note</option>
@@ -1268,7 +1269,7 @@ export default function VaultPage() {
                                                     placeholder="banking, credentials, internal"
                                                     style={{
                                                         width: "100%", padding: "8px 10px", background: "transparent",
-                                                        border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
+                                                        border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none"
                                                     }}
                                                 />
                                             </div>
@@ -1280,7 +1281,7 @@ export default function VaultPage() {
                                                 disabled={isSavingNote}
                                                 onClick={() => setShowNoteModal(false)}
                                                 style={{
-                                                    padding: "7px 16px", background: "transparent", border: borderLine,
+                                                    padding: "7px 16px", background: "transparent", border: borderLine, borderRadius: 12,
                                                     color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                     letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                                 }}
@@ -1292,7 +1293,7 @@ export default function VaultPage() {
                                                 disabled={isSavingNote || !noteTitle || !noteContent}
                                                 style={{
                                                     display: "flex", alignItems: "center", gap: 6,
-                                                    padding: "7px 20px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                    padding: "7px 20px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                     color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                     letterSpacing: "0.12em", textTransform: "uppercase",
                                                     cursor: isSavingNote ? "not-allowed" : "pointer"
@@ -1323,14 +1324,14 @@ export default function VaultPage() {
                                     initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
                                     style={{
                                         pointerEvents: "auto", width: "100%", maxWidth: 840, maxHeight: "90vh",
-                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`,
+                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         boxShadow: "0 20px 50px rgba(0,0,0,0.8)", display: "flex", flexDirection: "column"
                                     }}
                                 >
                                     <div style={{ padding: "16px 20px", borderBottom: borderLine, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                                             <div style={{
-                                                width: 26, height: 26, border: borderLine, background: T.surface,
+                                                width: 26, height: 26, border: borderLine, borderRadius: 12, background: T.surface,
                                                 display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0
                                             }}>
                                                 {getFileIcon(previewDoc)}
@@ -1349,7 +1350,7 @@ export default function VaultPage() {
                                                 onClick={() => handleDownload(previewDoc)}
                                                 style={{
                                                     display: "flex", alignItems: "center", gap: 6,
-                                                    padding: "5px 12px", background: "transparent", border: `1px solid ${T.up}50`,
+                                                    padding: "5px 12px", background: "transparent", border: `1px solid color-mix(in srgb, ${T.up} 31%, transparent)`, borderRadius: 8,
                                                     color: T.up, fontFamily: T.mono, fontSize: 8, fontWeight: 600,
                                                     letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                                 }}
@@ -1382,16 +1383,16 @@ export default function VaultPage() {
                                                 </div>
                                                 <pre style={{
                                                     fontFamily: T.mono, fontSize: 11, color: T.gold,
-                                                    background: T.surface, border: borderLine, padding: 14,
+                                                    background: T.surface, border: borderLine, borderRadius: 12, padding: 14,
                                                     whiteSpace: "pre-wrap", wordBreak: "break-all", margin: 0, userSelect: "all"
                                                 }}>
                                                     {previewDoc.decrypted_content || "No content"}
                                                 </pre>
                                             </div>
                                         ) : previewBlobUrl && previewDoc.mime_type.startsWith("image/") ? (
-                                            <img src={previewBlobUrl} alt={previewDoc.title} style={{ maxHeight: "60vh", maxWidth: "100%", border: borderLine }} />
+                                            <img src={previewBlobUrl} alt={previewDoc.title} style={{ maxHeight: "60vh", maxWidth: "100%", border: borderLine, borderRadius: 12 }} />
                                         ) : previewBlobUrl && previewDoc.mime_type === "application/pdf" ? (
-                                            <iframe src={previewBlobUrl} title={previewDoc.title} style={{ width: "100%", height: "65vh", border: borderLine }} />
+                                            <iframe src={previewBlobUrl} title={previewDoc.title} style={{ width: "100%", height: "65vh", border: borderLine, borderRadius: 12 }} />
                                         ) : (
                                             <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
                                                 <FileGeneric size={32} style={{ color: T.textDim }} />
@@ -1403,7 +1404,7 @@ export default function VaultPage() {
                                                     onClick={() => handleDownload(previewDoc)}
                                                     style={{
                                                         display: "flex", alignItems: "center", gap: 6,
-                                                        padding: "7px 16px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                        padding: "7px 16px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                         color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", marginTop: 4
                                                     }}
@@ -1457,7 +1458,7 @@ export default function VaultPage() {
                                     initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
                                     style={{
                                         pointerEvents: "auto", width: "100%", maxWidth: 680, maxHeight: "85vh",
-                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`,
+                                        background: "var(--card-bg)", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         boxShadow: "0 20px 50px rgba(0,0,0,0.8)", display: "flex", flexDirection: "column"
                                     }}
                                 >
@@ -1485,7 +1486,7 @@ export default function VaultPage() {
                                                 <div
                                                     key={log.id}
                                                     style={{
-                                                        padding: "10px 14px", border: borderLine, background: T.surface,
+                                                        padding: "10px 14px", border: borderLine, borderRadius: 12, background: T.surface,
                                                         display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10
                                                     }}
                                                 >
@@ -1495,8 +1496,8 @@ export default function VaultPage() {
                                                                 fontFamily: T.mono, fontSize: 7, fontWeight: 700,
                                                                 textTransform: "uppercase", letterSpacing: "0.1em",
                                                                 padding: "2px 5px",
-                                                                border: log.action === "upload" ? `1px solid ${T.up}50` : log.action === "download" ? `1px solid ${T.goldBorder}` : log.action === "delete" ? "1px solid #C46A6A" : borderLine,
-                                                                color: log.action === "upload" ? T.up : log.action === "download" ? T.gold : log.action === "delete" ? "#C46A6A" : T.textMuted
+                                                                border: log.action === "upload" ? `1px solid color-mix(in srgb, ${T.up} 31%, transparent)` : log.action === "download" ? `1px solid ${T.goldBorder}` : log.action === "delete" ? "1px solid #EF4444" : borderLine, borderRadius: 8,
+                                                                color: log.action === "upload" ? T.up : log.action === "download" ? T.gold : log.action === "delete" ? "#EF4444" : T.textMuted
                                                             }}>
                                                                 {log.action}
                                                             </span>
@@ -1542,12 +1543,12 @@ export default function VaultPage() {
                                     initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 12 }}
                                     style={{
                                         pointerEvents: "auto", width: "100%", maxWidth: 440,
-                                        background: "var(--card-bg)", border: "1px solid #C46A6A50",
+                                        background: "var(--card-bg)", border: "1px solid #C46A6A50", borderRadius: 14,
                                         boxShadow: "0 20px 50px rgba(0,0,0,0.8)", padding: 24, display: "flex", flexDirection: "column", gap: 14
                                     }}
                                 >
                                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                        <AlertTriangle size={18} style={{ color: "#C46A6A" }} />
+                                        <AlertTriangle size={18} style={{ color: "#EF4444" }} />
                                         <h3 style={{ fontSize: 14, fontWeight: 600, color: T.text, margin: 0 }}>
                                             Permanently Wipe Document?
                                         </h3>
@@ -1559,7 +1560,7 @@ export default function VaultPage() {
                                         <button
                                             onClick={() => setDeleteConfirmDoc(null)}
                                             style={{
-                                                padding: "7px 16px", background: "transparent", border: borderLine,
+                                                padding: "7px 16px", background: "transparent", border: borderLine, borderRadius: 12,
                                                 color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                 letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                             }}
@@ -1569,7 +1570,7 @@ export default function VaultPage() {
                                         <button
                                             onClick={handleDelete}
                                             style={{
-                                                padding: "7px 16px", background: "#C46A6A", border: "1px solid #C46A6A",
+                                                padding: "7px 16px", background: "#EF4444", border: "1px solid #EF4444", borderRadius: 12,
                                                 color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                 letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer"
                                             }}
@@ -1590,10 +1591,10 @@ export default function VaultPage() {
                         display: "flex", alignItems: "center", gap: 8,
                         padding: "10px 16px",
                         background: "var(--card-bg)",
-                        border: toastMessage.type === "error" ? "1px solid #C46A6A" : toastMessage.type === "info" ? `1px solid ${T.goldBorder}` : `1px solid ${T.up}60`,
+                        border: toastMessage.type === "error" ? "1px solid #EF4444" : toastMessage.type === "info" ? `1px solid ${T.goldBorder}` : `1px solid color-mix(in srgb, ${T.up} 38%, transparent)`, borderRadius: 12,
                         boxShadow: "0 10px 30px rgba(0,0,0,0.6)",
                         fontFamily: T.mono, fontSize: 10,
-                        color: toastMessage.type === "error" ? "#C46A6A" : toastMessage.type === "info" ? T.gold : T.up
+                        color: toastMessage.type === "error" ? "#EF4444" : toastMessage.type === "info" ? T.gold : T.up
                     }}>
                         {toastMessage.type === "error" ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
                         <span>{toastMessage.text}</span>

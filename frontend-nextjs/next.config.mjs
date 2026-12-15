@@ -18,6 +18,18 @@ const nextConfig = {
                 source: '/server/:path*',
                 destination: 'http://127.0.0.1:8000/server/:path*',
             },
+            {
+                source: '/api/v1/:path*',
+                destination: 'http://127.0.0.1:8000/api/v1/:path*',
+            },
+            {
+                source: '/rooms/:path*',
+                destination: 'http://127.0.0.1:5001/rooms/:path*',
+            },
+            {
+                source: '/messages/:path*',
+                destination: 'http://127.0.0.1:5001/messages/:path*',
+            },
         ];
     },
 };

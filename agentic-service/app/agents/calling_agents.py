@@ -6,20 +6,16 @@ Autonomous AI Calling Multi-Agent Pipeline:
 """
 import asyncio
 import json
-import os
 import random
 import string
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-import httpx
 import motor.motor_asyncio
 from bson import ObjectId
 
+from app import ai_gateway_client
 from app.config import MONGO_URL, DB_NAME
-
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"]
 
 _motor_client: Optional[motor.motor_asyncio.AsyncIOMotorClient] = None
 
@@ -36,29 +32,20 @@ def _utcnow() -> datetime:
 
 
 async def _call_gemini_json(prompt: str, temperature: float = 0.5, max_tokens: int = 1800) -> Optional[Dict[str, Any]]:
-    if not GEMINI_API_KEY:
-        return None
+    """Route calling agent structured JSON generation through the centralized AI Gateway."""
     try:
-        async with httpx.AsyncClient(timeout=45.0) as client:
-            for model in GEMINI_MODELS:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}"
-                resp = await client.post(
-                    url,
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
-                    },
-                )
-                if resp.status_code != 200:
-                    continue
-                data = resp.json()
-                text = data["candidates"][0]["content"]["parts"][0]["text"]
-                s = text.find("{")
-                e = text.rfind("}") + 1
-                if s >= 0 and e > s:
-                    return json.loads(text[s:e])
+        res = await ai_gateway_client.generate_json(
+            prompt=prompt,
+            task_name="calling_agent_json",
+            temperature=temperature,
+            max_tokens=max_tokens,
+            use_cache=False,
+        )
+        parsed = res.get("parsed_json")
+        if isinstance(parsed, dict):
+            return parsed
     except Exception as exc:
-        print(f"[CallingAgents] Gemini error: {exc}")
+        print(f"[CallingAgents] AI Gateway error: {exc}")
     return None
 
 

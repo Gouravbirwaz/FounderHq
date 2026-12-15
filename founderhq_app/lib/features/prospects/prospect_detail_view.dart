@@ -143,7 +143,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
     final Color scoreColor = leadScore >= 80
         ? AppTheme.emerald
         : leadScore >= 65
-            ? Colors.white
+            ? AppTheme.textPrimary
             : AppTheme.roseRed;
 
     return Scaffold(
@@ -151,24 +151,24 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
       appBar: AppBar(
         backgroundColor: AppTheme.darkBg,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         title: Text(
           name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
         ),
         actions: [
           if (website.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.open_in_new, size: 19, color: Colors.white),
+              icon: Icon(Icons.open_in_new, size: 19, color: AppTheme.textPrimary),
               onPressed: () => _openExternalUrl(website),
               tooltip: 'Open Website',
             ),
         ],
       ),
       body: RefreshIndicator(
-        color: Colors.white,
+        color: AppTheme.gold,
         backgroundColor: AppTheme.darkCard,
         onRefresh: _fetchLiveDetail,
         child: ListView(
@@ -198,7 +198,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                               children: [
                                 _TagChip(
                                   isPerson ? 'INDIVIDUAL' : 'ORGANIZATION',
-                                  Colors.white,
+                                  AppTheme.textPrimary,
                                   bg: AppTheme.goldSoft,
                                 ),
                                 _TagChip(industry.toUpperCase(), AppTheme.textSecondary),
@@ -208,7 +208,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                             Text(
                               name,
                               style: GoogleFonts.outfit(
-                                color: Colors.white,
+                                color: AppTheme.textPrimary,
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
                                 height: 1.15,
@@ -296,7 +296,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                   const SizedBox(height: 8),
                   Text(
                     description.isNotEmpty ? description : 'No detailed profile available.',
-                    style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5, height: 1.55),
+                    style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13.5, height: 1.55),
                   ),
                   if (fundingDetail.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -310,7 +310,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.account_balance_outlined, size: 15, color: Colors.white70),
+                          Icon(Icons.account_balance_outlined, size: 15, color: AppTheme.textSecondary),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -333,7 +333,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: needs
-                          .map((n) => _TagChip(n.toString(), Colors.white, bg: AppTheme.darkSurface))
+                          .map((n) => _TagChip(n.toString(), AppTheme.textPrimary, bg: AppTheme.darkSurface))
                           .toList(),
                     ),
                   ],
@@ -360,14 +360,14 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                       Expanded(
                         child: Row(
                           children: [
-                            const Icon(Icons.auto_awesome, color: Colors.white, size: 15),
+                            Icon(Icons.auto_awesome, color: AppTheme.textPrimary, size: 15),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'AI FIT BRIEF',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 1.1),
+                                style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 1.1),
                               ),
                             ),
                           ],
@@ -391,9 +391,9 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                   ),
                   const SizedBox(height: 10),
                   if (_loadingInsight)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                      child: Center(child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2)),
                     )
                   else
                     Text(
@@ -401,7 +401,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                           ? _aiInsight!
                           : 'Tap GENERATE to run an outreach and qualification brief for $name.',
                       style: GoogleFonts.inter(
-                        color: (_aiInsight ?? '').isNotEmpty ? Colors.white : AppTheme.textSecondary,
+                        color: (_aiInsight ?? '').isNotEmpty ? AppTheme.textPrimary : AppTheme.textSecondary,
                         fontSize: 13,
                         height: 1.5,
                       ),
@@ -431,10 +431,10 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                         style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.bold),
                       ),
                       if (_loadingDetail)
-                        const SizedBox(
+                        SizedBox(
                           width: 12,
                           height: 12,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 1.5),
+                          child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 1.5),
                         ),
                     ],
                   ),
@@ -494,7 +494,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                                     dmName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                                    style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w700),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -517,13 +517,13 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                             ),
                             if (dmEmail.isNotEmpty)
                               IconButton(
-                                icon: const Icon(Icons.email_outlined, color: Colors.white, size: 18),
+                                icon: Icon(Icons.email_outlined, color: AppTheme.textPrimary, size: 18),
                                 onPressed: () => _sendEmail(dmEmail, recipientName: dmName),
                                 tooltip: 'Email $dmName',
                               ),
                             if (dmLinkedin.isNotEmpty)
                               IconButton(
-                                icon: const Icon(Icons.open_in_new, color: AppTheme.textSecondary, size: 17),
+                                icon: Icon(Icons.open_in_new, color: AppTheme.textSecondary, size: 17),
                                 onPressed: () => _openExternalUrl(dmLinkedin),
                                 tooltip: 'LinkedIn',
                               ),
@@ -550,7 +550,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
           ? null
           : Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.darkCard,
           border: Border(top: BorderSide(color: AppTheme.darkBorder)),
         ),
@@ -564,10 +564,10 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                     height: 46,
                     child: OutlinedButton.icon(
                       onPressed: () => _openExternalUrl(website),
-                      icon: const Icon(Icons.language, size: 16, color: Colors.white),
-                      label: Text('WEBSITE', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                      icon: Icon(Icons.language, size: 16, color: AppTheme.textPrimary),
+                      label: Text('WEBSITE', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppTheme.darkBorder),
+                        side: BorderSide(color: AppTheme.darkBorder),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -582,11 +582,11 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                     height: 46,
                     child: ElevatedButton.icon(
                       onPressed: () => _sendEmail(contactEmail),
-                      icon: const Icon(Icons.mail_outline, size: 16, color: Colors.black),
-                      label: Text('CONTACT LEAD', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: Colors.black, fontWeight: FontWeight.bold)),
+                      icon: const Icon(Icons.mail_outline, size: 16, color: Colors.white),
+                      label: Text('CONTACT LEAD', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.black,
+                        backgroundColor: AppTheme.gold,
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -646,7 +646,7 @@ class _MetaItem extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+          style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -681,7 +681,7 @@ class _ContactRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: Colors.white70),
+            Icon(icon, size: 16, color: AppTheme.textSecondary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -692,13 +692,13 @@ class _ContactRow extends StatelessWidget {
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.copy, size: 15, color: AppTheme.textSecondary),
+              icon: Icon(Icons.copy, size: 15, color: AppTheme.textSecondary),
               onPressed: onCopy,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

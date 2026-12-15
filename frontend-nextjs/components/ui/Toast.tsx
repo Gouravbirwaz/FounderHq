@@ -52,9 +52,8 @@ export function ToastProvider() {
                             padding: "16px",
                             borderRadius: "var(--radius-lg)",
                             background: "var(--card-bg)",
-                            backdropFilter: "blur(28px) saturate(140%)",
-                            border: `1px solid ${t.type === "success" ? "rgba(110,156,122,0.35)" : t.type === "error" ? "rgba(198,111,115,0.35)" : "rgba(212,178,122,0.35)"}`,
-                            boxShadow: "0 12px 40px rgba(0,0,0,0.08)",
+                            border: `1px solid ${t.type === "success" ? "rgba(16,185,129,0.35)" : t.type === "error" ? "rgba(239,68,68,0.35)" : "var(--border-hover)"}`,
+                            boxShadow: "0 8px 24px rgba(0,0,0,0.28)",
                             display: "flex",
                             gap: 12,
                         }}

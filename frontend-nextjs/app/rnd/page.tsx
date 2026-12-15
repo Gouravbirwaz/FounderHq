@@ -11,9 +11,9 @@ import { toast, ToastProvider } from "@/components/ui/Toast";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-    gold: "#F5C563",
-    goldMuted: "rgba(245, 197, 99, 0.12)",
-    goldBorder: "rgba(245, 197, 99, 0.3)",
+    gold: "var(--accent-violet, #FFFFFF)",
+    goldMuted: "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldBorder: "var(--accent-border, rgba(59,130,246,0.34))",
     up: "#10b981",
     upBg: "rgba(16, 185, 129, 0.08)",
     cyan: "#06b6d4",
@@ -27,7 +27,7 @@ const T = {
     textDim: "var(--text-tertiary, #64748B)",
     border: "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.14))",
-    card: "var(--card-bg, #0E1219)",
+    card: "var(--card-bg, #0C0C0E)",
     surface: "var(--surface-1, #121622)",
     mono: "'DM Mono', monospace",
 };
@@ -163,8 +163,8 @@ export default function RndLabPage() {
                                 onClick={() => router.push("/advanced")}
                                 style={{
                                     padding: "6px 12px",
-                                    background: "rgba(255,255,255,0.03)",
-                                    border: borderLine,
+                                    background: "var(--surface-2)",
+                                    border: borderLine, borderRadius: 12,
                                     color: T.textMuted,
                                     fontFamily: T.mono,
                                     fontSize: 10,
@@ -182,8 +182,8 @@ export default function RndLabPage() {
                                 onClick={() => router.push("/rnd/history")}
                                 style={{
                                     padding: "6px 12px",
-                                    background: "rgba(255,255,255,0.03)",
-                                    border: borderLine,
+                                    background: "var(--surface-2)",
+                                    border: borderLine, borderRadius: 12,
                                     color: T.textMuted,
                                     fontFamily: T.mono,
                                     fontSize: 10,
@@ -200,7 +200,7 @@ export default function RndLabPage() {
                             <div style={{
                                 padding: "6px 12px",
                                 background: "rgba(16, 185, 129, 0.08)",
-                                border: "1px solid rgba(16, 185, 129, 0.25)",
+                                border: "1px solid rgba(16, 185, 129, 0.25)", borderRadius: 12,
                                 display: "flex",
                                 alignItems: "center",
                                 gap: 6
@@ -222,7 +222,7 @@ export default function RndLabPage() {
                         onSubmit={handleLaunchResearch}
                         style={{
                             background: T.card,
-                            border: borderLine,
+                            border: borderLine, borderRadius: 14,
                             padding: 24,
                             display: "flex",
                             flexDirection: "column",
@@ -255,7 +255,7 @@ export default function RndLabPage() {
                                         style={{
                                             padding: "4px 10px",
                                             background: T.surface,
-                                            border: borderLine,
+                                            border: borderLine, borderRadius: 8,
                                             color: T.textMuted,
                                             fontFamily: T.mono,
                                             fontSize: 9.5,
@@ -286,7 +286,7 @@ export default function RndLabPage() {
                                 style={{
                                     padding: "12px 14px",
                                     background: T.surface,
-                                    border: borderLine,
+                                    border: borderLine, borderRadius: 12,
                                     color: T.text,
                                     fontFamily: "inherit",
                                     fontSize: 13,
@@ -298,7 +298,7 @@ export default function RndLabPage() {
                         </div>
 
                         {/* Startup Context Overrides */}
-                        <div style={{ background: T.surface, border: borderLine, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ background: T.surface, border: borderLine, borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                 <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.gold, fontWeight: 700, textTransform: "uppercase" }}>
                                     Startup Context (Auto-Enriched from FounderHQ)
@@ -315,7 +315,7 @@ export default function RndLabPage() {
                                     onChange={e => setCtxIndustry(e.target.value)}
                                     placeholder="Industry (e.g. HR Tech)"
                                     style={{
-                                        padding: "7px 10px", background: T.card, border: borderLine,
+                                        padding: "7px 10px", background: T.card, border: borderLine, borderRadius: 12,
                                         color: T.text, fontSize: 11.5, outline: "none"
                                     }}
                                 />
@@ -324,7 +324,7 @@ export default function RndLabPage() {
                                     onChange={e => setCtxStage(e.target.value)}
                                     placeholder="Stage (e.g. Pre-Seed)"
                                     style={{
-                                        padding: "7px 10px", background: T.card, border: borderLine,
+                                        padding: "7px 10px", background: T.card, border: borderLine, borderRadius: 12,
                                         color: T.text, fontSize: 11.5, outline: "none"
                                     }}
                                 />
@@ -333,7 +333,7 @@ export default function RndLabPage() {
                                     onChange={e => setCtxGeography(e.target.value)}
                                     placeholder="Target Geography"
                                     style={{
-                                        padding: "7px 10px", background: T.card, border: borderLine,
+                                        padding: "7px 10px", background: T.card, border: borderLine, borderRadius: 12,
                                         color: T.text, fontSize: 11.5, outline: "none"
                                     }}
                                 />
@@ -346,7 +346,7 @@ export default function RndLabPage() {
                             style={{
                                 padding: "13px 18px",
                                 background: T.cyanBg,
-                                border: "1px solid rgba(6,182,212,0.5)",
+                                border: "1px solid rgba(6,182,212,0.5)", borderRadius: 12,
                                 color: T.cyan,
                                 fontFamily: T.mono,
                                 fontSize: 11,
@@ -377,7 +377,7 @@ export default function RndLabPage() {
                         {lastSubmittedJobId && (
                             <div style={{
                                 padding: "10px 12px", background: T.upBg,
-                                border: "1px solid rgba(16,185,129,0.3)",
+                                border: "1px solid rgba(16,185,129,0.3)", borderRadius: 12,
                                 display: "flex", alignItems: "center", justifyContent: "space-between"
                             }}>
                                 <span style={{ fontFamily: T.mono, fontSize: 10, color: T.up }}>
@@ -399,7 +399,7 @@ export default function RndLabPage() {
                     </form>
 
                     {/* Right: Active & Recent Async Research Jobs */}
-                    <div style={{ background: T.card, border: borderLine, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+                    <div style={{ background: T.card, border: borderLine, borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 10 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
                                 <Activity size={14} style={{ color: T.gold }} />
@@ -411,7 +411,7 @@ export default function RndLabPage() {
                                 type="button"
                                 onClick={loadResearchHistory}
                                 style={{
-                                    background: "transparent", border: borderLine, padding: "4px 8px",
+                                    background: "transparent", border: borderLine, borderRadius: 8, padding: "4px 8px",
                                     color: T.textMuted, fontFamily: T.mono, fontSize: 9, cursor: "pointer",
                                     display: "flex", alignItems: "center", gap: 4
                                 }}
@@ -444,7 +444,7 @@ export default function RndLabPage() {
                                             style={{
                                                 padding: "12px 14px",
                                                 background: T.surface,
-                                                border: borderLine,
+                                                border: borderLine, borderRadius: 12,
                                                 cursor: "pointer",
                                                 display: "flex",
                                                 flexDirection: "column",
@@ -468,7 +468,7 @@ export default function RndLabPage() {
                                             }}>
                                                 {job.interpreted_intent || job.original_request}
                                             </div>
-                                            <div style={{ height: 3, background: "rgba(255,255,255,0.06)", borderRadius: 2, overflow: "hidden" }}>
+                                            <div style={{ height: 3, background: "var(--border-subtle)", borderRadius: 2, overflow: "hidden" }}>
                                                 <div style={{ width: `${job.overall_progress}%`, height: "100%", background: color }} />
                                             </div>
                                         </div>
@@ -481,7 +481,7 @@ export default function RndLabPage() {
                             type="button"
                             onClick={() => router.push("/rnd/history")}
                             style={{
-                                padding: "8px 12px", background: "transparent", border: borderLine,
+                                padding: "8px 12px", background: "transparent", border: borderLine, borderRadius: 12,
                                 color: T.textMuted, fontFamily: T.mono, fontSize: 10, cursor: "pointer",
                                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6
                             }}

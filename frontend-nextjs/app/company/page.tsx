@@ -7,6 +7,7 @@ import VaultDocumentPicker, { VaultDocSummary } from "@/components/vault/VaultDo
 import { ToastProvider, toast } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { APP_THEME } from "@/lib/theme";
 import {
     AlertCircle,
     ArrowUpRight,
@@ -31,28 +32,28 @@ import {
 } from "lucide-react";
 
 const T = {
-    gold:         "#F5C563",
-    goldDim:      "#B8892A",
-    goldMuted:    "rgba(245, 197, 99, 0.10)",
-    goldBorder:   "rgba(245, 197, 99, 0.30)",
-    up:           "#5BAF85",
-    upBg:         "rgba(91, 175, 133, 0.10)",
-    upBorder:     "rgba(91, 175, 133, 0.32)",
-    warn:         "#C4A03A",
-    warnBg:       "rgba(196, 160, 58, 0.10)",
-    warnBorder:   "rgba(196, 160, 58, 0.32)",
-    down:         "#F43F5E",
-    downBg:       "rgba(244, 63, 94, 0.10)",
-    downBorder:   "rgba(244, 63, 94, 0.32)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #71717a)",
-    border:       "var(--border-default, rgba(255,255,255,0.08))",
-    borderStrong: "var(--border-hover, rgba(255,255,255,0.16))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
-    mono:         "'DM Mono', monospace",
-    sans:         "'Outfit', sans-serif",
+    gold:         APP_THEME.accent,
+    goldDim:      APP_THEME.textMuted,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    upBorder:     APP_THEME.upBorder,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    warnBorder:   APP_THEME.warnBorder,
+    down:         APP_THEME.down,
+    downBg:       APP_THEME.downBg,
+    downBorder:   APP_THEME.downBorder,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
+    sans:         APP_THEME.sans,
 };
 
 interface CompanyDocMeta {
@@ -224,12 +225,12 @@ function StatusPill({ label, value }: { label: string; value: string }) {
     const v = (value || "unverified").toLowerCase();
     const palette =
         v === "verified"
-            ? { color: T.up, bg: T.upBg, border: T.upBorder, Icon: CheckCircle2 }
+            ? { color: T.up, bg: T.upBg, border: T.upBorder, borderRadius: 12, Icon: CheckCircle2 }
             : v === "pending"
-            ? { color: T.warn, bg: T.warnBg, border: T.warnBorder, Icon: Clock }
+            ? { color: T.warn, bg: T.warnBg, border: T.warnBorder, borderRadius: 12, Icon: Clock }
             : v === "rejected"
-            ? { color: T.down, bg: T.downBg, border: T.downBorder, Icon: AlertCircle }
-            : { color: T.textDim, bg: T.surface, border: T.border, Icon: AlertCircle };
+            ? { color: T.down, bg: T.downBg, border: T.downBorder, borderRadius: 12, Icon: AlertCircle }
+            : { color: T.textDim, bg: T.surface, border: T.border, borderRadius: 12, Icon: AlertCircle };
 
     const { color, bg, border, Icon } = palette;
     return (
@@ -240,7 +241,7 @@ function StatusPill({ label, value }: { label: string; value: string }) {
                 gap: 5,
                 padding: "4px 10px",
                 backgroundColor: bg,
-                border: `1px solid ${border}`,
+                border: `1px solid ${border}`, borderRadius: 8,
                 fontFamily: T.mono,
                 fontSize: 9,
                 fontWeight: 700,
@@ -261,7 +262,7 @@ function DossierField({ label, value, mono = false }: { label: string; value?: s
             style={{
                 padding: "12px 14px",
                 backgroundColor: T.surface,
-                border: `1px solid ${T.border}`,
+                border: `1px solid ${T.border}`, borderRadius: 12,
             }}
         >
             <div
@@ -452,7 +453,7 @@ export default function MyCompanyPage() {
         width: "100%",
         padding: "10px 12px",
         backgroundColor: T.surface,
-        border: `1px solid ${T.borderStrong}`,
+        border: `1px solid ${T.borderStrong}`, borderRadius: 12,
         color: T.text,
         fontFamily: T.sans,
         fontSize: 13,
@@ -471,7 +472,7 @@ export default function MyCompanyPage() {
                 {/* ── Header Banner (Matches /funding & /vault) ───────────────── */}
                 <div
                     style={{
-                        border: `1px solid ${T.borderStrong}`,
+                        border: `1px solid ${T.borderStrong}`, borderRadius: 14,
                         backgroundColor: T.card,
                         padding: "28px 32px",
                         marginBottom: 20,
@@ -490,7 +491,7 @@ export default function MyCompanyPage() {
                                         gap: 6,
                                         padding: "3px 10px",
                                         backgroundColor: T.goldMuted,
-                                        border: `1px solid ${T.goldBorder}`,
+                                        border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                         fontFamily: T.mono,
                                         fontSize: 9,
                                         fontWeight: 700,
@@ -526,7 +527,7 @@ export default function MyCompanyPage() {
                                     style={{
                                         padding: "10px 16px",
                                         backgroundColor: "transparent",
-                                        border: `1px solid ${T.goldBorder}`,
+                                        border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         color: T.goldDim,
                                         fontFamily: T.mono,
                                         fontSize: 10,
@@ -548,8 +549,8 @@ export default function MyCompanyPage() {
                                 style={{
                                     padding: "10px 18px",
                                     backgroundColor: T.gold,
-                                    border: `1px solid ${T.gold}`,
-                                    color: "#09090b",
+                                    border: `1px solid ${T.gold}`, borderRadius: 12,
+                                    color: "var(--accent-contrast, #FFFFFF)",
                                     fontFamily: T.mono,
                                     fontSize: 10,
                                     fontWeight: 700,
@@ -569,7 +570,7 @@ export default function MyCompanyPage() {
                                     style={{
                                         padding: "10px 16px",
                                         backgroundColor: T.surface,
-                                        border: `1px solid ${T.border}`,
+                                        border: `1px solid ${T.border}`, borderRadius: 12,
                                         color: T.textMuted,
                                         fontFamily: T.mono,
                                         fontSize: 10,
@@ -597,7 +598,7 @@ export default function MyCompanyPage() {
                             { label: "Total Vault Links", value: `${linkedDocCount} / 8`, color: T.goldDim },
                             { label: "Entity KYB State", value: (activeCompany?.kyb_status || "unverified").toUpperCase(), color: activeCompany?.kyb_status === "verified" ? T.up : T.textMuted },
                         ].map((kpi) => (
-                            <div key={kpi.label} style={{ padding: "14px 16px", backgroundColor: T.surface, border: `1px solid ${T.border}` }}>
+                            <div key={kpi.label} style={{ padding: "14px 16px", backgroundColor: T.surface, border: `1px solid ${T.border}`, borderRadius: 12 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em" }}>
                                     {kpi.label}
                                 </div>
@@ -620,7 +621,7 @@ export default function MyCompanyPage() {
                             padding: "12px 16px",
                             marginBottom: 20,
                             backgroundColor: T.card,
-                            border: `1px solid ${T.border}`,
+                            border: `1px solid ${T.border}`, borderRadius: 12,
                         }}
                     >
                         <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: T.textDim, marginRight: 6 }}>
@@ -639,14 +640,14 @@ export default function MyCompanyPage() {
                                         gap: 8,
                                         padding: "7px 12px",
                                         backgroundColor: isSelected ? T.goldMuted : T.surface,
-                                        border: `1px solid ${isSelected ? T.gold : T.border}`,
+                                        border: `1px solid ${isSelected ? T.gold : T.border}`, borderRadius: 12,
                                         color: isSelected ? T.text : T.textMuted,
                                         fontSize: 12,
                                         fontWeight: isSelected ? 600 : 500,
                                         cursor: "pointer",
                                     }}
                                 >
-                                    {c.is_default && <Star size={11} color="#F5C563" fill="#F5C563" />}
+                                    {c.is_default && <Star size={11} color="var(--accent-violet, #FFFFFF)" fill="var(--accent-violet, #FFFFFF)" />}
                                     <span>{c.company_name}</span>
                                     <span style={{ fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
                                         {c.cin_or_ein}
@@ -659,7 +660,7 @@ export default function MyCompanyPage() {
                                 style={{
                                     padding: "7px 12px",
                                     backgroundColor: T.goldMuted,
-                                    border: `1px solid ${T.gold}`,
+                                    border: `1px solid ${T.gold}`, borderRadius: 12,
                                     fontFamily: T.mono,
                                     fontSize: 10,
                                     fontWeight: 700,
@@ -693,7 +694,7 @@ export default function MyCompanyPage() {
                                     gap: 7,
                                     padding: "10px 18px",
                                     backgroundColor: isActive ? T.card : "transparent",
-                                    border: `1px solid ${isActive ? T.borderStrong : T.border}`,
+                                    border: `1px solid ${isActive ? T.borderStrong : T.border}`, borderRadius: 12,
                                     borderBottom: isActive ? `2px solid ${T.gold}` : `1px solid ${T.border}`,
                                     color: isActive ? T.text : T.textMuted,
                                     fontFamily: T.mono,
@@ -713,7 +714,7 @@ export default function MyCompanyPage() {
 
                 {/* ── Content Area ──────────────────────────────────────────── */}
                 {loading ? (
-                    <div style={{ border: `1px solid ${T.border}`, backgroundColor: T.card, padding: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, color: T.textMuted, fontSize: 13 }}>
+                    <div style={{ border: `1px solid ${T.border}`, borderRadius: 14, backgroundColor: T.card, padding: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, color: T.textMuted, fontSize: 13 }}>
                         <Loader2 size={16} className="animate-spin" />
                         Loading your Company Registry...
                     </div>
@@ -721,7 +722,7 @@ export default function MyCompanyPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 20 }}>
                         {/* Left: Structured Corporate & Contact Dossier */}
                         <div className="lg:col-span-8" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                            <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 24 }}>
+                            <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 24 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
                                     <div>
                                         <div style={{ fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
@@ -740,7 +741,7 @@ export default function MyCompanyPage() {
                                             gap: 6,
                                             padding: "7px 14px",
                                             backgroundColor: T.surface,
-                                            border: `1px solid ${T.borderStrong}`,
+                                            border: `1px solid ${T.borderStrong}`, borderRadius: 12,
                                             color: T.text,
                                             fontFamily: T.mono,
                                             fontSize: 10,
@@ -766,13 +767,13 @@ export default function MyCompanyPage() {
                                 </div>
 
                                 {activeCompany.dpiit_recognized && (
-                                    <div style={{ marginTop: 12, padding: "10px 14px", backgroundColor: T.goldMuted, border: `1px solid ${T.goldBorder}`, fontFamily: T.mono, fontSize: 11, color: T.goldDim }}>
+                                    <div style={{ marginTop: 12, padding: "10px 14px", backgroundColor: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12, fontFamily: T.mono, fontSize: 11, color: T.goldDim }}>
                                         DPIIT Startup India Recognized {activeCompany.dpiit_number ? `· ${activeCompany.dpiit_number}` : ""}
                                     </div>
                                 )}
 
                                 {activeCompany.profile_summary && (
-                                    <div style={{ marginTop: 14, padding: 14, backgroundColor: T.surface, border: `1px solid ${T.border}` }}>
+                                    <div style={{ marginTop: 14, padding: 14, backgroundColor: T.surface, border: `1px solid ${T.border}`, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>
                                             Executive Summary
                                         </div>
@@ -784,14 +785,14 @@ export default function MyCompanyPage() {
 
                                 {(activeCompany.registered_address || activeCompany.website_url) && (
                                     <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 10, marginTop: 10 }}>
-                                        <div style={{ padding: "10px 14px", backgroundColor: T.surface, border: `1px solid ${T.border}`, display: "flex", alignItems: "flex-start", gap: 8 }}>
+                                        <div style={{ padding: "10px 14px", backgroundColor: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, display: "flex", alignItems: "flex-start", gap: 8 }}>
                                             <MapPin size={14} style={{ color: T.textDim, marginTop: 2, flexShrink: 0 }} />
                                             <div>
                                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>Registered Office</div>
                                                 <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2 }}>{activeCompany.registered_address || "Not provided"}</div>
                                             </div>
                                         </div>
-                                        <div style={{ padding: "10px 14px", backgroundColor: T.surface, border: `1px solid ${T.border}`, display: "flex", alignItems: "flex-start", gap: 8 }}>
+                                        <div style={{ padding: "10px 14px", backgroundColor: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, display: "flex", alignItems: "flex-start", gap: 8 }}>
                                             <Globe size={14} style={{ color: T.textDim, marginTop: 2, flexShrink: 0 }} />
                                             <div style={{ minWidth: 0 }}>
                                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>Website &amp; Demo</div>
@@ -805,7 +806,7 @@ export default function MyCompanyPage() {
                             </div>
 
                             {/* Primary Contact Card */}
-                            <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 24 }}>
+                            <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 24 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
                                     Authorized Signatory
                                 </div>
@@ -823,7 +824,7 @@ export default function MyCompanyPage() {
 
                         {/* Right: Verification Progress + Connected Workflows */}
                         <div className="lg:col-span-4" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                            <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 22 }}>
+                            <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 22 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                                     <div>
                                         <div style={{ fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
@@ -864,7 +865,7 @@ export default function MyCompanyPage() {
                                                     gap: 10,
                                                     padding: "10px 12px",
                                                     backgroundColor: T.surface,
-                                                    border: `1px solid ${linked?.vault_doc_id ? T.upBorder : T.border}`,
+                                                    border: `1px solid ${linked?.vault_doc_id ? T.upBorder : T.border}`, borderRadius: 12,
                                                 }}
                                             >
                                                 <div style={{ minWidth: 0 }}>
@@ -882,7 +883,7 @@ export default function MyCompanyPage() {
                                                         style={{
                                                             padding: "4px 8px",
                                                             backgroundColor: T.goldMuted,
-                                                            border: `1px solid ${T.goldBorder}`,
+                                                            border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                                             color: T.goldDim,
                                                             fontFamily: T.mono,
                                                             fontSize: 9,
@@ -901,7 +902,7 @@ export default function MyCompanyPage() {
                                 </div>
                             </div>
 
-                            <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 22 }}>
+                            <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 22 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
                                     Downstream Workflows
                                 </div>
@@ -940,7 +941,7 @@ export default function MyCompanyPage() {
                                                         gap: 12,
                                                         padding: "12px 14px",
                                                         backgroundColor: T.surface,
-                                                        border: `1px solid ${T.border}`,
+                                                        border: `1px solid ${T.border}`, borderRadius: 12,
                                                     }}
                                                 >
                                                     <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
@@ -960,7 +961,7 @@ export default function MyCompanyPage() {
                         </div>
                     </div>
                 ) : activeTab === "vault" && activeCompany ? (
-                    <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 24 }}>
+                    <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 24 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14, marginBottom: 20, paddingBottom: 16, borderBottom: `1px solid ${T.border}` }}>
                             <div>
                                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
@@ -1006,7 +1007,7 @@ export default function MyCompanyPage() {
                 ) : (
                     /* ── Legal & Primary Contact Registration / Edit Form ───── */
                     <form onSubmit={handleSubmitCompany} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                        <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 24 }}>
+                        <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 24 }}>
                             <div style={{ marginBottom: 18, paddingBottom: 12, borderBottom: `1px solid ${T.border}` }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
                                     Step 1 · Incorporation Details
@@ -1072,7 +1073,7 @@ export default function MyCompanyPage() {
                                 </div>
                                 <div>
                                     <label style={fieldLabelStyle}>DPIIT Startup Recognition</label>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 8, height: 41, padding: "0 12px", backgroundColor: T.surface, border: `1px solid ${T.borderStrong}` }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8, height: 41, padding: "0 12px", backgroundColor: T.surface, border: `1px solid ${T.borderStrong}`, borderRadius: 12 }}>
                                         <input type="checkbox" checked={form.dpiit_recognized} onChange={(e) => updateField("dpiit_recognized", e.target.checked)} style={{ accentColor: T.goldDim }} />
                                         <span style={{ fontSize: 12, color: T.text }}>DPIIT Recognized</span>
                                     </div>
@@ -1114,7 +1115,7 @@ export default function MyCompanyPage() {
                         </div>
 
                         {/* Section 2: Primary Contact */}
-                        <div style={{ border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, padding: 24 }}>
+                        <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, padding: 24 }}>
                             <div style={{ marginBottom: 18, paddingBottom: 12, borderBottom: `1px solid ${T.border}` }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.goldDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
                                     Step 2 · Authorized Signatory
@@ -1169,7 +1170,7 @@ export default function MyCompanyPage() {
                                             style={{
                                                 padding: "10px 18px",
                                                 backgroundColor: "transparent",
-                                                border: `1px solid ${T.borderStrong}`,
+                                                border: `1px solid ${T.borderStrong}`, borderRadius: 12,
                                                 color: T.textMuted,
                                                 fontFamily: T.mono,
                                                 fontSize: 10,
@@ -1190,8 +1191,8 @@ export default function MyCompanyPage() {
                                             gap: 7,
                                             padding: "11px 22px",
                                             backgroundColor: T.gold,
-                                            border: `1px solid ${T.gold}`,
-                                            color: "#09090b",
+                                            border: `1px solid ${T.gold}`, borderRadius: 12,
+                                            color: "var(--accent-contrast, #FFFFFF)",
                                             fontFamily: T.mono,
                                             fontSize: 10,
                                             fontWeight: 700,

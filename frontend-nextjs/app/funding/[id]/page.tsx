@@ -15,20 +15,20 @@ import {
 } from "lucide-react";
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -162,7 +162,7 @@ export default function FundingDetailPage() {
                     description: `Pledge Authorization for ${res.company_name}`,
                     order_id: res.order_id,
                     prefill: { name: user?.name || "", email: user?.email || "" },
-                    theme: { color: "#B8892A" },
+                    theme: { color: "var(--text-secondary, #A1A1AA)" },
                     modal: { ondismiss: () => setIsPledging(false) },
                     handler: async (response: any) => {
                         try {
@@ -211,10 +211,10 @@ export default function FundingDetailPage() {
     if (!campaign && !sessionDetails) {
         return (
             <DashboardLayout>
-                <div style={{ maxWidth: 420, margin: "80px auto", textAlign: "center", padding: 28, border: borderLine, background: T.card }}>
+                <div style={{ maxWidth: 420, margin: "80px auto", textAlign: "center", padding: 28, border: borderLine, borderRadius: 14, background: T.card }}>
                     <h2 style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 16 }}>Fundraising round not found</h2>
                     <Link href="/funding">
-                        <button style={{ padding: "8px 16px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 11, cursor: "pointer" }}>
+                        <button style={{ padding: "8px 16px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 11, cursor: "pointer" }}>
                             Return to Funding Terminal
                         </button>
                     </Link>
@@ -268,21 +268,21 @@ export default function FundingDetailPage() {
                     </div>
 
                     {/* Header */}
-                    <div style={{ padding: 28, background: T.card, border: `1px solid ${T.borderStrong}`, marginBottom: 24 }}>
+                    <div style={{ padding: 28, background: T.card, border: `1px solid ${T.borderStrong}`, borderRadius: 14, marginBottom: 24 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
                             <div style={{ maxWidth: 720 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
-                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold }}>
+                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8, color: T.gold }}>
                                         {(campaign.instrument_type || "safe").toUpperCase()}
                                     </span>
-                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, color: T.textMuted }}>
+                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, borderRadius: 8, color: T.textMuted }}>
                                         {campaign.sector || "Technology"} · {campaign.stage || "Seed"}
                                     </span>
-                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, color: campaign.status === "completed" ? T.up : campaign.status === "rolled_back" ? "#F43F5E" : T.gold }}>
+                                    <span style={{ padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", background: T.surface, border: borderLine, borderRadius: 8, color: campaign.status === "completed" ? T.up : campaign.status === "rolled_back" ? "#F43F5E" : T.gold }}>
                                         {windowLabel}
                                     </span>
                                     {campaign.kyb_verified && (
-                                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, background: T.upBg, color: T.up, border: "1px solid rgba(91,175,133,0.3)" }}>
+                                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", fontFamily: T.mono, fontSize: 9, fontWeight: 700, background: T.upBg, color: T.up, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 8 }}>
                                             <ShieldCheck size={10} /> KYB Verified {campaign.cin_or_ein ? `(${campaign.cin_or_ein})` : ""}
                                         </span>
                                     )}
@@ -299,7 +299,7 @@ export default function FundingDetailPage() {
                                     style={{
                                         padding: "11px 16px",
                                         background: campaign.is_watching ? T.goldMuted : T.surface,
-                                        border: `1px solid ${campaign.is_watching ? T.goldBorder : T.borderStrong}`,
+                                        border: `1px solid ${campaign.is_watching ? T.goldBorder : T.borderStrong}`, borderRadius: 12,
                                         color: campaign.is_watching ? T.gold : T.text,
                                         fontFamily: T.mono,
                                         fontSize: 10,
@@ -326,13 +326,13 @@ export default function FundingDetailPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: 24 }}>
                         <div className="lg:col-span-2" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                             {/* Use of Funds */}
-                            <div style={{ padding: 22, background: T.card, border: borderLine }}>
+                            <div style={{ padding: 22, background: T.card, border: borderLine, borderRadius: 14 }}>
                                 <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.gold, textTransform: "uppercase", margin: "0 0 14px" }}>
                                     Structured Use of Funds
                                 </h2>
                                 <div className="grid grid-cols-2 md:grid-cols-5" style={{ gap: 10 }}>
                                     {(campaign.use_of_funds || []).map((f: any, idx: number) => (
-                                        <div key={idx} style={{ padding: 12, background: T.surface, border: borderLine }}>
+                                        <div key={idx} style={{ padding: 12, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                             <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>{f.label}</div>
                                             <div style={{ fontFamily: T.mono, fontSize: 18, fontWeight: 700, color: T.text, marginTop: 4 }}>{f.pct}%</div>
                                         </div>
@@ -341,13 +341,13 @@ export default function FundingDetailPage() {
                             </div>
 
                             {/* Escrow Tranches */}
-                            <div style={{ padding: 22, background: T.card, border: borderLine }}>
+                            <div style={{ padding: 22, background: T.card, border: borderLine, borderRadius: 14 }}>
                                 <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.gold, textTransform: "uppercase", margin: "0 0 14px" }}>
                                     Milestone Escrow Release Schedule
                                 </h2>
                                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                                     {(campaign.tranches || []).map((t: any, idx: number) => (
-                                        <div key={idx} style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <div key={idx} style={{ padding: 14, background: T.surface, border: borderLine, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                             <div>
                                                 <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{t.label}</div>
                                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", marginTop: 2 }}>Status: {t.status}</div>
@@ -360,7 +360,7 @@ export default function FundingDetailPage() {
 
                             {/* Pitch Deck if attached */}
                             {campaign.pitch_deck_url && (
-                                <div style={{ padding: 22, background: T.card, border: borderLine }}>
+                                <div style={{ padding: 22, background: T.card, border: borderLine, borderRadius: 14 }}>
                                     <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.gold, textTransform: "uppercase", margin: "0 0 14px" }}>
                                         Investor Pitch Deck
                                     </h2>
@@ -373,7 +373,7 @@ export default function FundingDetailPage() {
 
                         {/* Sidebar Metrics */}
                         <div className="lg:col-span-1" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                            <div style={{ padding: 22, background: T.card, border: borderLine, display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div style={{ padding: 22, background: T.card, border: borderLine, borderRadius: 14, display: "flex", flexDirection: "column", gap: 14 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 10, color: T.textDim, textTransform: "uppercase" }}>Escrow Progress</div>
                                 <div style={{ fontFamily: T.mono, fontSize: 26, fontWeight: 700, color: T.up }}>{formatINR(campaign.amount_raised)}</div>
                                 <div style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted }}>
@@ -383,19 +383,19 @@ export default function FundingDetailPage() {
                                     <div style={{ height: "100%", width: `${settledPct}%`, background: T.up }} />
                                 </div>
                                 <div className="grid grid-cols-2" style={{ gap: 10, paddingTop: 6 }}>
-                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>VALUATION / CAP</div>
                                         <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.text }}>{formatINR(campaign.valuation)}</div>
                                     </div>
-                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>EQUITY OFFERED</div>
                                         <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.text }}>{campaign.equity_offered}%</div>
                                     </div>
-                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>MIN TICKET</div>
                                         <div style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 600, color: T.text }}>{formatINR(campaign.min_investment)}</div>
                                     </div>
-                                    <div style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                    <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim }}>MAX TICKET</div>
                                         <div style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 600, color: T.text }}>{formatINR(campaign.max_investment)}</div>
                                     </div>
@@ -436,14 +436,14 @@ export default function FundingDetailPage() {
                     </div>
                 </div>
 
-                <div style={{ padding: 28, border: `1px solid ${T.borderStrong}`, backgroundColor: T.card, marginBottom: 24 }}>
+                <div style={{ padding: 28, border: `1px solid ${T.borderStrong}`, borderRadius: 14, backgroundColor: T.card, marginBottom: 24 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
                         <div>
                             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                                <span style={{ padding: "2px 8px", fontSize: 9, fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, color: T.gold, border: `1px solid ${T.goldBorder}` }}>
+                                <span style={{ padding: "2px 8px", fontSize: 9, fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", background: T.goldMuted, color: T.gold, border: `1px solid ${T.goldBorder}`, borderRadius: 8 }}>
                                     {sessionDetails.sector}
                                 </span>
-                                <span style={{ padding: "2px 8px", fontSize: 9, fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", background: isLive ? "#EF4444" : T.surface, color: isLive ? "#FFF" : T.textMuted, border: borderLine }}>
+                                <span style={{ padding: "2px 8px", fontSize: 9, fontFamily: T.mono, fontWeight: 700, textTransform: "uppercase", background: isLive ? "#EF4444" : T.surface, color: isLive ? "#FFF" : T.textMuted, border: borderLine, borderRadius: 8 }}>
                                     {sessionStatus}
                                 </span>
                             </div>
@@ -451,7 +451,7 @@ export default function FundingDetailPage() {
                             <p style={{ fontSize: 13, color: T.textMuted, margin: 0 }}>{sessionDetails.company_description}</p>
                         </div>
                         {sessionStatus === "scheduled" && (
-                            <button onClick={handleWatchToggle} style={{ padding: "10px 18px", background: isWatching ? "transparent" : T.gold, color: isWatching ? T.gold : "#000", border: `1px solid ${T.goldBorder}`, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                            <button onClick={handleWatchToggle} style={{ padding: "10px 18px", background: isWatching ? "transparent" : T.gold, color: isWatching ? T.gold : "#000", border: `1px solid ${T.goldBorder}`, borderRadius: 12, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
                                 {isWatching ? <><BellOff size={12} /> Stop Alerts</> : <><Bell size={12} /> Notify Me When Live</>}
                             </button>
                         )}
@@ -461,7 +461,7 @@ export default function FundingDetailPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr]" style={{ gap: 24 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
                         {/* Pitch Deck / Live Huddle Stage */}
-                        <div style={{ padding: 24, border: borderLine, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 16 }}>
+                        <div style={{ padding: 24, border: borderLine, borderRadius: 14, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 16 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                 <h2 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
                                     <FileText size={16} style={{ color: T.gold }} /> Pitch Deck & Live Room
@@ -475,11 +475,11 @@ export default function FundingDetailPage() {
                                 )}
                             </div>
                             {sessionDetails.pitch_deck_url ? (
-                                <div style={{ border: borderLine, aspectRatio: "16/9", backgroundColor: T.surface }}>
+                                <div style={{ border: borderLine, borderRadius: 12, aspectRatio: "16/9", backgroundColor: T.surface }}>
                                     <iframe src={sessionDetails.pitch_deck_url} style={{ width: "100%", height: "100%", border: "none" }} title="Pitch Deck" />
                                 </div>
                             ) : (
-                                <div style={{ padding: 40, textAlign: "center", background: T.surface, border: borderLine, color: T.textDim, fontSize: 12 }}>
+                                <div style={{ padding: 40, textAlign: "center", background: T.surface, border: borderLine, borderRadius: 14, color: T.textDim, fontSize: 12 }}>
                                     No pitch deck PDF attached.
                                 </div>
                             )}
@@ -488,7 +488,7 @@ export default function FundingDetailPage() {
 
                     {/* Right Column: Live Orderbook */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                        <div style={{ padding: 24, border: `1px solid ${isLive ? T.gold : T.border}`, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
+                        <div style={{ padding: 24, border: `1px solid ${isLive ? T.gold : T.border}`, borderRadius: 14, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.mono, fontSize: 10, color: T.textMuted }}>
                                 <span>COMMITMENT ROUND</span>
                                 <span><Users size={11} style={{ display: "inline", marginRight: 4 }} />{investorCount} live</span>
@@ -506,13 +506,13 @@ export default function FundingDetailPage() {
                                     Authorize Pledge Hold (Razorpay)
                                 </button>
                             ) : (
-                                <div style={{ padding: 10, background: T.surface, border: borderLine, textAlign: "center", fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
+                                <div style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12, textAlign: "center", fontFamily: T.mono, fontSize: 10, color: T.textDim }}>
                                     {isOwner ? "Manage session from Pitch Desk" : `Session status: ${sessionStatus}`}
                                 </div>
                             )}
                         </div>
 
-                        <div style={{ padding: 20, border: borderLine, backgroundColor: T.card }}>
+                        <div style={{ padding: 20, border: borderLine, borderRadius: 14, backgroundColor: T.card }}>
                             <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", marginBottom: 12 }}>
                                 <TrendingUp size={12} style={{ display: "inline", marginRight: 6, color: T.gold }} />Verified Pledge Stream
                             </div>
@@ -523,7 +523,7 @@ export default function FundingDetailPage() {
                             ) : (
                                 <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 300, overflowY: "auto" }}>
                                     {pledges.map((p) => (
-                                        <div key={p.id} style={{ padding: 10, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <div key={p.id} style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                             <div>
                                                 <div style={{ fontSize: 12, fontWeight: 700, color: T.text }}>{p.user_name}</div>
                                                 <div style={{ fontSize: 9, fontFamily: T.mono, color: T.textDim }}>{new Date(p.created_at).toLocaleTimeString()}</div>
@@ -540,13 +540,13 @@ export default function FundingDetailPage() {
                 {/* Pledge Modal */}
                 {showPledgeModal && (
                     <div style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-                        <div style={{ width: "100%", maxWidth: 440, background: T.card, border: `1px solid ${T.borderStrong}`, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+                        <div style={{ width: "100%", maxWidth: 440, background: T.card, border: `1px solid ${T.borderStrong}`, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                 <h3 style={{ margin: 0, fontSize: 17, color: T.text }}>Back {sessionDetails.company_name}</h3>
                                 <button onClick={() => setShowPledgeModal(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer" }}><X size={16} /></button>
                             </div>
-                            <input type="number" value={pledgeAmount} onChange={(e) => setPledgeAmount(e.target.value)} placeholder="Pledge amount in INR (min ₹1,000)" style={{ padding: 11, background: T.surface, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 13 }} />
-                            <div style={{ padding: 12, background: T.surface, border: borderLine, fontSize: 11, color: T.textMuted, lineHeight: 1.5, display: "flex", gap: 8 }}>
+                            <input type="number" value={pledgeAmount} onChange={(e) => setPledgeAmount(e.target.value)} placeholder="Pledge amount in INR (min ₹1,000)" style={{ padding: 11, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 13 }} />
+                            <div style={{ padding: 12, background: T.surface, border: borderLine, borderRadius: 12, fontSize: 11, color: T.textMuted, lineHeight: 1.5, display: "flex", gap: 8 }}>
                                 <AlertCircle size={14} style={{ color: T.gold, flexShrink: 0 }} />
                                 <span>Pledges create a manual-capture Razorpay authorization hold and are only captured if the round meets its soft cap ({formatINR(softCap)}).</span>
                             </div>

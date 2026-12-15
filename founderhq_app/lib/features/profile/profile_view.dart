@@ -2,15 +2,18 @@ import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/providers/company_provider.dart';
+import '../../core/providers/theme_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/glass_card.dart';
 import '../../shared/flippable_card.dart';
 import 'visiting_card.dart';
 
 class ProfileView extends ConsumerStatefulWidget {
-  const ProfileView({Key? key}) : super(key: key);
+  const ProfileView({super.key});
 
   @override
   ConsumerState<ProfileView> createState() => _ProfileViewState();
@@ -20,9 +23,10 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  
+
   File? _localImage;
   bool _isSaving = false;
+  bool _inlineCardFlipped = false;
 
   @override
   void initState() {
@@ -80,9 +84,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     if (mounted) {
       if (successProfile) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile Updated Successfully', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)), 
-            backgroundColor: AppTheme.neonYellow
+          SnackBar(
+            content: const Text('Profile Updated Successfully', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            backgroundColor: AppTheme.accentCta(context),
           )
         );
       } else {
@@ -104,16 +108,16 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     return const NetworkImage('https://i.imgur.com/8QWv1xN.png'); 
   }
 
-  void _showVisitingCardDialog(BuildContext context, Map<String, dynamic> user) {
+  void _showVisitingCardDialog(BuildContext context, Map<String, dynamic> user, {String? companyName}) {
     bool dialogFlipped = false;
-    const Color brandYellow = AppTheme.neonYellow;
+    final Color brandAccent = AppTheme.accent(context);
 
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Visiting Card',
-      barrierColor: Colors.black.withOpacity(0.75),
-      transitionDuration: const Duration(milliseconds: 400),
+      barrierLabel: 'Founder Credential',
+      barrierColor: Colors.black.withValues(alpha: 0.78),
+      transitionDuration: const Duration(milliseconds: 350),
       transitionBuilder: (context, a1, a2, child) {
         final curve = CurvedAnimation(parent: a1, curve: Curves.easeOutBack);
         return Transform.scale(
@@ -133,7 +137,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
               builder: (context, setDialogState) {
                 return Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 20.0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -146,14 +150,16 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                           child: SizedBox(
                             width: double.infinity,
                             child: AspectRatio(
-                              aspectRatio: 1.75,
+                              aspectRatio: 1.48,
                               child: FlippableCard(
                                 front: VisitingCardFront(
                                   user: user,
                                   avatarImage: _getAvatarImage(user),
+                                  companyName: companyName,
                                 ),
                                 back: VisitingCardBack(
                                   user: user,
+                                  companyName: companyName,
                                 ),
                                 showBack: dialogFlipped,
                               ),
@@ -164,30 +170,30 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.flip, size: 14, color: brandYellow.withOpacity(0.7)),
+                            Icon(Icons.flip, size: 14, color: brandAccent),
                             const SizedBox(width: 6),
-                            const Text(
-                              'Tap card to flip in 3D',
+                            Text(
+                              'Tap card to flip',
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: AppTheme.textSecondary,
                                 fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.3,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 36),
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),
                           icon: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.1),
+                              color: AppTheme.darkSurface,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withOpacity(0.2)),
+                              border: Border.all(color: AppTheme.darkBorder),
                             ),
-                            child: const Icon(Icons.close, color: Colors.white, size: 24),
+                            child: Icon(Icons.close, color: AppTheme.textPrimary, size: 22),
                           ),
                         ),
                       ],
@@ -205,7 +211,17 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
-    const Color brandYellow = AppTheme.neonYellow;
+    final companiesAsync = ref.watch(myCompaniesProvider);
+    final activeCompany = companiesAsync.value?['active_company'] as Map?;
+    final String? primaryCompanyName = activeCompany?['company_name']?.toString();
+
+    final themeMode = ref.watch(themeModeProvider);
+    final isDarkMode = themeMode == ThemeMode.dark;
+    final Color brandAccent = AppTheme.accent(context);
+    final Color brandCta = AppTheme.accentCta(context);
+    final Color titleCol = AppTheme.titleColor(context);
+    final Color bodyCol = AppTheme.bodyColor(context);
+    final Color borderCol = AppTheme.border(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -217,61 +233,189 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         leadingWidth: Navigator.canPop(context) ? 56 : 64,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
+                icon: Icon(Icons.arrow_back_ios, color: titleCol, size: 20),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : const SizedBox.shrink(),
-        title: const Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        title: Text('Profile', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 20, color: titleCol)),
       ),
       body: GlowingBackground(
         child: RefreshIndicator(
           onRefresh: () async {
             await ref.read(authProvider.notifier).refreshUser();
+            ref.invalidate(myCompaniesProvider);
             _populateFields();
           },
-          color: Colors.white,
-          backgroundColor: const Color(0xFF0C0C0E),
+          color: brandAccent,
+          backgroundColor: AppTheme.card(context),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Avatar with Camera Badge
-              Center(
-                child: GestureDetector(
-                  onTap: _pickImage,
-                  child: Stack(
-                    children: [
-                      Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white.withOpacity(0.15), width: 3),
-                          image: DecorationImage(
-                            image: _getAvatarImage(user),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
+              // Large Interactive Founder Credential Card
+              if (user != null) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'FOUNDER CARD',
+                      style: GoogleFonts.jetBrainsMono(
+                        color: AppTheme.mutedColor(context),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
                       ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: brandYellow,
-                            shape: BoxShape.circle,
+                    ),
+                    GestureDetector(
+                      onTap: () => _showVisitingCardDialog(context, user, companyName: primaryCompanyName),
+                      child: Row(
+                        children: [
+                          Icon(Icons.open_in_full, size: 13, color: brandAccent),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Expand',
+                            style: GoogleFonts.inter(
+                              color: brandAccent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          child: const Icon(Icons.camera_alt, color: Colors.black, size: 18),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: () => setState(() => _inlineCardFlipped = !_inlineCardFlipped),
+                  child: AspectRatio(
+                    aspectRatio: 1.48,
+                    child: FlippableCard(
+                      front: VisitingCardFront(
+                        user: user,
+                        avatarImage: _getAvatarImage(user),
+                        companyName: primaryCompanyName,
+                      ),
+                      back: VisitingCardBack(
+                        user: user,
+                        companyName: primaryCompanyName,
+                      ),
+                      showBack: _inlineCardFlipped,
+                    ),
                   ),
                 ),
+                const SizedBox(height: 22),
+              ],
+
+              // Avatar Quick Change Row
+              GlassCard(
+                padding: 14,
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: borderCol, width: 2),
+                              image: DecorationImage(
+                                image: _getAvatarImage(user),
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: brandCta,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Icons.camera_alt, color: AppTheme.textPrimary, size: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user?['name']?.toString() ?? 'Founder',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(color: titleCol, fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Tap photo to update avatar',
+                            style: TextStyle(color: bodyCol, fontSize: 11.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 14),
+
+              // Dual-Theme Appearance Switch
+              GlassCard(
+                padding: 16,
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentSoft(context),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        isDarkMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                        color: brandAccent,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Theme',
+                            style: TextStyle(color: titleCol, fontSize: 14, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isDarkMode ? 'Obsidian Dark' : 'Executive Slate',
+                            style: TextStyle(color: bodyCol, fontSize: 11.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: !isDarkMode,
+                      activeThumbColor: brandCta,
+                      onChanged: (useLight) {
+                        ref.read(themeModeProvider.notifier).setThemeMode(
+                              useLight ? ThemeMode.light : ThemeMode.dark,
+                            );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
 
               // Form Glass Card
               GlassCard(
@@ -283,7 +427,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                       label: 'Full Name',
                       icon: Icons.person_outline,
                       controller: _nameController,
-                      brandColor: brandYellow,
+                      brandColor: brandAccent,
                     ),
                     const SizedBox(height: 20),
 
@@ -291,7 +435,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                       label: 'E-Mail',
                       icon: Icons.email_outlined,
                       controller: _emailController,
-                      brandColor: brandYellow,
+                      brandColor: brandAccent,
                     ),
                     const SizedBox(height: 20),
 
@@ -299,7 +443,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                       label: 'Phone No',
                       icon: Icons.phone_outlined,
                       controller: _phoneController,
-                      brandColor: brandYellow,
+                      brandColor: brandAccent,
                       keyboardType: TextInputType.phone,
                     ),
                     const SizedBox(height: 30),
@@ -308,8 +452,8 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                     ElevatedButton(
                       onPressed: _isSaving ? null : _saveProfile,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: brandYellow,
-                        foregroundColor: Colors.black,
+                        backgroundColor: brandCta,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 18),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
@@ -317,44 +461,8 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                         elevation: 0,
                       ),
                       child: _isSaving 
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
-                        : const Text('Edit Profile', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Generate Visiting Card Button
-                    OutlinedButton(
-                      onPressed: () {
-                        if (user != null) {
-                          _showVisitingCardDialog(context, user);
-                        }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: brandYellow, width: 1.5),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.qr_code_scanner,
-                            color: brandYellow,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Generate Visiting Card',
-                            style: TextStyle(
-                              color: brandYellow,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2))
+                        : const Text('Save Changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -371,7 +479,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent.withOpacity(0.15),
+                    backgroundColor: Colors.redAccent.withValues(alpha: 0.15),
                     foregroundColor: Colors.redAccent,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -408,10 +516,12 @@ class _CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textCol = AppTheme.titleColor(context);
+    final borderCol = AppTheme.border(context);
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      style: const TextStyle(color: Colors.white, fontSize: 16),
+      style: TextStyle(color: textCol, fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(color: brandColor, fontSize: 14),
@@ -419,7 +529,7 @@ class _CustomTextField extends StatelessWidget {
         prefixIcon: Icon(icon, color: brandColor),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.2), width: 1),
+          borderSide: BorderSide(color: borderCol, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),

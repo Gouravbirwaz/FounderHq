@@ -4,8 +4,8 @@ metadata:
   name: mongodb
   namespace: founderhq-ns
 spec:
-  serviceName: mongodb
-  replicas: 1
+  serviceName: mongodb-headless
+  replicas: 2
   selector:
     matchLabels:
       app: mongodb
@@ -17,6 +17,7 @@ spec:
       containers:
         - name: mongodb
           image: mongo:6
+          args: ["--replSet", "rs0", "--bind_ip_all"]
           ports:
             - containerPort: 27017
           env:
@@ -47,12 +48,41 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: mongodb-headless
+  namespace: founderhq-ns
+spec:
+  clusterIP: None
+  selector:
+    app: mongodb
+  ports:
+    - port: 27017
+      targetPort: 27017
+
+---
+apiVersion: v1
+kind: Service
+metadata:
   name: mongodb
   namespace: founderhq-ns
 spec:
   type: ClusterIP
   selector:
     app: mongodb
+  ports:
+    - port: 27017
+      targetPort: 27017
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-read
+  namespace: founderhq-ns
+spec:
+  type: ClusterIP
+  selector:
+    app: mongodb
+    statefulset.kubernetes.io/pod-name: mongodb-1
   ports:
     - port: 27017
       targetPort: 27017

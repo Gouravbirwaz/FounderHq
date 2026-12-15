@@ -75,10 +75,14 @@ export default function AdminOverviewPage() {
         },
         {
             label: "Pitch Slots & Arena",
-            value: `${(pitches.pending_review || 0) + (arena.pending_review || 0)} Pending`,
-            sub: `${arena.eligible_entries || 0} live Arena · ${pitches.live_sessions || 0} live Pitches`,
+            value: arena.error
+                ? `${pitches.pending_review || 0} Pending (!)`
+                : `${(pitches.pending_review || 0) + (arena.pending_review || 0)} Pending`,
+            sub: arena.error
+                ? `⚠ ${arena.error} · ${pitches.live_sessions || 0} live Pitches`
+                : `${arena.eligible_entries || 0} live Arena · ${pitches.live_sessions || 0} live Pitches`,
             icon: <Award size={18} />,
-            color: T.cyan,
+            color: arena.error ? T.amber : T.cyan,
             link: "/fundraise",
         },
         {

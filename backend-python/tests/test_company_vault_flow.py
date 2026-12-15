@@ -302,3 +302,130 @@ def test_fundraise_requires_company_when_missing():
     assert exc.value.status_code == 400
     assert "My Company" in exc.value.detail
     db.close()
+
+
+def test_league_entry_syncs_verified_company_kyb_and_notifies_admins():
+    db = _make_sqlite_db()
+    user = _fake_user()
+    c1 = companies_api.register_company(
+        companies_api.CompanyCreateRequest(
+            company_name="Acme Robotics",
+            legal_entity_name="Acme Robotics Pvt Ltd",
+            cin_or_ein="U72900KA2024PTC111111",
+            sector="Robotics",
+            stage="Seed",
+            primary_contact_name="Aarav Mehta",
+            primary_contact_email="aarav@acme.in",
+            primary_contact_phone="+91-9900011122",
+        ),
+        user=user,
+        db=db,
+    )
+    row = db.query(Company).filter(Company.id == c1["id"]).first()
+    row.kyb_status = "verified"
+    row.kyc_status = "verified"
+    db.commit()
+
+    payload_bytes = (
+        f'{{"company_id": "{c1["id"]}", "company_name": "Acme Robotics", "submit": true}}'
+    ).encode("utf-8")
+    req = MagicMock()
+    req.headers = {"authorization": "Bearer user-tok", "content-type": "application/json"}
+    req.query_params = {}
+    req.body = AsyncMock(return_value=payload_bytes)
+
+    entry_resp = MagicMock()
+    entry_resp.status_code = 200
+    entry_resp.headers = {"content-type": "application/json"}
+    entry_resp.json.return_value = {
+        "id": "entry-123",
+        "company_id": c1["id"],
+        "company_name": "Acme Robotics",
+        "status": "submitted",
+        "kyb_verified": False,
+        "founder_kyc_verified": False,
+        "eligibility_gates": {"kyb_passed": False, "founder_kyc_passed": False},
+    }
+
+    sync_resp = MagicMock()
+    sync_resp.status_code = 200
+    sync_resp.json.return_value = {
+        "entry_id": "entry-123",
+        "entry_status": "submitted",
+        "eligibility_gates": {"kyb_passed": True, "founder_kyc_passed": True},
+    }
+
+    post_mock = AsyncMock(side_effect=[entry_resp, sync_resp])
+
+    class FakeAsyncClient:
+        async def __aenter__(self):
+            return SimpleNamespace(post=post_mock)
+
+        async def __aexit__(self, *_):
+            return False
+
+    with patch.object(league_api.httpx, "AsyncClient", return_value=FakeAsyncClient()), patch.object(
+        league_api, "_schedule_admin_league_alert"
+    ) as alert_mock:
+        resp = _await(league_api.upsert_league_entry(req, user=user, db=db))
+
+    assert resp.status_code == 200
+    assert post_mock.await_count == 2
+    sync_call = post_mock.call_args_list[1]
+    assert "/admin/league/entries/entry-123/verify-metrics" in sync_call.args[0]
+    assert sync_call.kwargs["json"] == {"kyb_passed": True, "founder_kyc_passed": True}
+    alert_mock.assert_called_once_with(user, "Acme Robotics", "entry-123")
+    db.close()
+
+
+def test_admin_fetch_league_entries_surfaces_error_on_unreachable_service():
+    from app.api.v1 import admin as admin_api
+
+    class FailingAsyncClient:
+        async def __aenter__(self):
+            return SimpleNamespace(get=AsyncMock(side_effect=league_api.httpx.ConnectError("connection refused")))
+
+        async def __aexit__(self, *_):
+            return False
+
+    with patch.object(admin_api.httpx, "AsyncClient", return_value=FailingAsyncClient()):
+        entries, err = _await(admin_api._fetch_league_admin_entries())
+
+    assert entries == []
+    assert err is not None
+    assert "unreachable" in err.lower()
+
+
+def test_proxy_league_admin_forwards_role_claim_in_jwt():
+    from jose import jwt as jose_jwt
+    from app.auth import ALGORITHM, SECRET_KEY
+
+    admin_user = _fake_user(user_id="admin-99", role="admin")
+    req = MagicMock()
+    req.method = "GET"
+    req.headers = {"authorization": "Bearer legacy-roleless-token"}
+    req.query_params = {}
+    req.body = AsyncMock(return_value=b"")
+
+    mock_response = MagicMock()
+    mock_response.content = b"[]"
+    mock_response.status_code = 200
+    mock_response.headers = {"content-type": "application/json"}
+    req_mock = AsyncMock(return_value=mock_response)
+
+    class FakeAsyncClient:
+        async def __aenter__(self):
+            return SimpleNamespace(request=req_mock)
+
+        async def __aexit__(self, *_):
+            return False
+
+    with patch.object(league_api.httpx, "AsyncClient", return_value=FakeAsyncClient()):
+        resp = _await(league_api.proxy_league_admin("entries", req, admin=admin_user))
+
+    assert resp.status_code == 200
+    forwarded_auth = req_mock.call_args.kwargs["headers"]["authorization"]
+    assert forwarded_auth.startswith("Bearer ")
+    decoded = jose_jwt.decode(forwarded_auth.split(" ", 1)[1], SECRET_KEY, algorithms=[ALGORITHM])
+    assert decoded["sub"] == "admin-99"
+    assert decoded["role"] == "admin"

@@ -411,3 +411,23 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
 final campaignActionProvider = NotifierProvider<CampaignActionNotifier, AsyncValue<void>>(() {
   return CampaignActionNotifier();
 });
+
+final myAllocationsProvider = FutureProvider<List<dynamic>>((ref) async {
+  try {
+    final client = ref.watch(apiClientProvider);
+    final response = await client.dio.get('/api/v1/funding/my-allocations');
+    return (response.data as List?) ?? [];
+  } catch (_) {
+    return [];
+  }
+});
+
+final mySafesProvider = FutureProvider<List<dynamic>>((ref) async {
+  try {
+    final client = ref.watch(apiClientProvider);
+    final response = await client.dio.get('/api/v1/safe');
+    return (response.data as List?) ?? [];
+  } catch (_) {
+    return [];
+  }
+});

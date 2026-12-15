@@ -8,6 +8,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
+import 'core/providers/theme_provider.dart';
 import 'features/auth/splash_view.dart';
 
 final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -53,7 +54,7 @@ void main() async {
     );
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-    await FirebaseMessaging.instance.requestPermission(
+    final settings = await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
@@ -67,23 +68,27 @@ void main() async {
     if (await Permission.notification.isDenied) {
       await Permission.notification.request();
     }
+
+    final initialToken = await FirebaseMessaging.instance.getToken();
+    debugPrint("[FCM] Permission=${settings.authorizationStatus} TokenReady=${initialToken != null && initialToken.isNotEmpty}");
   } catch (e) {
     print("Firebase initialization failed: $e");
   }
 
   await Hive.initFlutter();
   await Hive.openBox('schedules');
+  await Hive.openBox('settings');
   runApp(const ProviderScope(child: FounderHQApp()));
 }
 
-class FounderHQApp extends StatefulWidget {
+class FounderHQApp extends ConsumerStatefulWidget {
   const FounderHQApp({Key? key}) : super(key: key);
 
   @override
-  State<FounderHQApp> createState() => _FounderHQAppState();
+  ConsumerState<FounderHQApp> createState() => _FounderHQAppState();
 }
 
-class _FounderHQAppState extends State<FounderHQApp> {
+class _FounderHQAppState extends ConsumerState<FounderHQApp> {
   @override
   void initState() {
     super.initState();
@@ -96,13 +101,24 @@ class _FounderHQAppState extends State<FounderHQApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isLight = themeMode == ThemeMode.light;
+    AppTheme.isDarkMode = !isLight;
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isLight ? Brightness.dark : Brightness.light,
+      statusBarBrightness: isLight ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: isLight ? AppTheme.lightCard : AppTheme.darkBg,
+      systemNavigationBarIconBrightness: isLight ? Brightness.dark : Brightness.light,
+    ));
+
     return MaterialApp(
       title: 'FounderHQ',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: scaffoldMessengerKey,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
       home: const SplashView(),
     );
   }

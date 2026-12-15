@@ -47,22 +47,22 @@ interface Post {
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
+    gold:       "var(--accent-violet, #FFFFFF)",
+    goldMuted:  "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder: "var(--accent-border, rgba(255,255,255,0.28))",
+    up:         "#10B981",
+    upBg:       "rgba(16, 185, 129,0.08)",
+    warn:       "var(--text-secondary, #A1A1AA)",
     warnBg:     "rgba(196,160,58,0.08)",
     neutral:    "#6B7280",
     neutralBg:  "rgba(107,114,128,0.08)",
-    text:       "var(--text-primary, #F0EDE6)",
-    textMuted:  "var(--text-secondary, #8A8F9E)",
-    textDim:    "var(--text-tertiary, #4D5265)",
+    text:       "var(--text-primary, #FFFFFF)",
+    textMuted:  "var(--text-secondary, #A1A1AA)",
+    textDim:    "var(--text-tertiary, #71717A)",
     border:     "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:    "var(--surface-1, #10141F)",
-    card:       "var(--card-bg, #0E1219)",
+    surface:    "var(--surface-1, #0C0C0E)",
+    card:       "var(--card-bg, #0C0C0E)",
     mono:       "'DM Mono', monospace",
 };
 
@@ -345,7 +345,7 @@ export default function CommunityPage() {
                 </div>
 
                 {/* ── Search Bar ── */}
-                <div style={{ border: borderLine, padding: 20, marginBottom: 20 }}>
+                <div style={{ border: borderLine, borderRadius: 14, padding: 20, marginBottom: 20 }}>
                     <div style={{ display: "flex", gap: 8 }}>
                         <div style={{ flex: 1, position: "relative" }}>
                             <Search size={13} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textDim, pointerEvents: "none" }} />
@@ -356,7 +356,7 @@ export default function CommunityPage() {
                                 placeholder="Search discussions by author or keyword…"
                                 style={{
                                     width: "100%", paddingLeft: 36, paddingRight: 14, paddingTop: 9, paddingBottom: 9,
-                                    background: "transparent", border: borderLine,
+                                    background: "transparent", border: borderLine, borderRadius: 12,
                                     fontFamily: T.mono, fontSize: 11, color: T.text,
                                     outline: "none", letterSpacing: "0.02em",
                                 }} 
@@ -371,12 +371,12 @@ export default function CommunityPage() {
                 </div>
 
                 {/* ── Post Creator Box ── */}
-                <div style={{ border: borderLine, backgroundColor: T.card, padding: 20, marginBottom: 32 }}>
+                <div style={{ border: borderLine, borderRadius: 14, backgroundColor: T.card, padding: 20, marginBottom: 32 }}>
                     <div style={{ display: "flex", gap: 16 }}>
                         <div style={{
                             width: 38, height: 38, flexShrink: 0,
                             display: "flex", alignItems: "center", justifyContent: "center",
-                            border: `1px solid ${T.goldBorder}`, background: T.goldMuted,
+                            border: `1px solid ${T.goldBorder}`, borderRadius: 12, background: T.goldMuted,
                             fontFamily: T.mono, fontSize: 12, fontWeight: 600,
                             color: T.gold,
                         }}>
@@ -389,7 +389,7 @@ export default function CommunityPage() {
                                 placeholder={uploading ? "Uploading media to cloud..." : "Broadcast your latest breakthrough..."}
                                 disabled={uploading}
                                 style={{
-                                    width: "100%", padding: "10px 12px", background: "transparent", border: borderLine,
+                                    width: "100%", padding: "10px 12px", background: "transparent", border: borderLine, borderRadius: 12,
                                     fontFamily: T.mono, fontSize: 11, color: T.text, outline: "none", resize: "none", lineHeight: 1.5,
                                     minHeight: 100,
                                 }}
@@ -397,7 +397,7 @@ export default function CommunityPage() {
 
                             {/* Image Preview & File Attachment representation */}
                             {imagePreview && (
-                                <div style={{ position: "relative", display: "inline-block", width: "fit-content", border: borderLine, padding: 4 }}>
+                                <div style={{ position: "relative", display: "inline-block", width: "fit-content", border: borderLine, borderRadius: 8, padding: 4 }}>
                                     {selectedImage && selectedImage.type.startsWith("video/") ? (
                                         <video src={imagePreview} style={{ maxHeight: 160, display: "block" }} controls muted />
                                     ) : (
@@ -415,12 +415,12 @@ export default function CommunityPage() {
                             )}
 
                             {selectedFile && (
-                                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, background: T.goldMuted, width: "fit-content" }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: borderLine, borderRadius: 12, background: T.goldMuted, width: "fit-content" }}>
                                     <Paperclip size={12} style={{ color: T.gold }} />
                                     <span style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted }}>{selectedFile.name}</span>
                                     <button onClick={() => setSelectedFile(null)}
                                         style={{
-                                            background: "transparent", border: "none", color: "#C46A6A", cursor: "pointer",
+                                            background: "transparent", border: "none", color: "#EF4444", cursor: "pointer",
                                             display: "flex", alignItems: "center", justifyContent: "center"
                                         }}>
                                         <X size={12} />
@@ -440,7 +440,7 @@ export default function CommunityPage() {
                                 style={{
                                     display: "flex", alignItems: "center", gap: 6,
                                     padding: "6px 14px", background: "transparent",
-                                    border: borderLine, color: T.textMuted,
+                                    border: borderLine, borderRadius: 12, color: T.textMuted,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                     letterSpacing: "0.1em", textTransform: "uppercase",
                                     cursor: "pointer", transition: "all 0.15s",
@@ -456,7 +456,7 @@ export default function CommunityPage() {
                                 style={{
                                     display: "flex", alignItems: "center", gap: 6,
                                     padding: "6px 14px", background: "transparent",
-                                    border: borderLine, color: T.textMuted,
+                                    border: borderLine, borderRadius: 12, color: T.textMuted,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                     letterSpacing: "0.1em", textTransform: "uppercase",
                                     cursor: "pointer", transition: "all 0.15s",
@@ -474,14 +474,14 @@ export default function CommunityPage() {
                             style={{
                                 display: "flex", alignItems: "center", gap: 6,
                                 padding: "7px 18px", background: T.gold,
-                                border: `1px solid ${T.gold}`, color: "#000000",
+                                border: `1px solid ${T.gold}`, borderRadius: 12, color: "var(--accent-contrast, #FFFFFF)",
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 letterSpacing: "0.12em", textTransform: "uppercase",
                                 cursor: (uploading || (!postContent.trim() && !selectedImage && !selectedFile)) ? "not-allowed" : "pointer",
                                 opacity: (uploading || (!postContent.trim() && !selectedImage && !selectedFile)) ? 0.35 : 1, transition: "all 0.15s",
                             }}
                             onMouseEnter={e => { if (!uploading) { (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; (e.currentTarget as HTMLButtonElement).style.color = T.gold; } }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = T.gold; (e.currentTarget as HTMLButtonElement).style.color = "#000000"; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = T.gold; (e.currentTarget as HTMLButtonElement).style.color = "var(--accent-contrast, #FFFFFF)"; }}
                         >
                             {uploading ? `Uploading ${uploadProgress}%` : "Broadcast"}
                         </button>
@@ -494,14 +494,14 @@ export default function CommunityPage() {
                 </div>
 
                 {loading ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0", border: borderLine, gap: 14 }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0", border: borderLine, borderRadius: 12, gap: 14 }}>
                         <RefreshCw size={20} style={{ color: T.gold }} className="animate-spin" />
                         <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, letterSpacing: "0.12em", textTransform: "uppercase" }}>
                             Loading collective feed…
                         </span>
                     </div>
                 ) : filteredPosts.length === 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0", border: borderLine, gap: 12 }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "64px 0", border: borderLine, borderRadius: 12, gap: 12 }}>
                         <Users size={22} style={{ color: T.textDim }} />
                         <p style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 600, color: T.textMuted, letterSpacing: "0.1em", textTransform: "uppercase", margin: 0 }}>
                             No broadcasts found
@@ -513,14 +513,14 @@ export default function CommunityPage() {
                 ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                         {filteredPosts.map(post => (
-                            <div key={post.id} style={{ border: borderLine, padding: 20, backgroundColor: T.card }}>
+                            <div key={post.id} style={{ border: borderLine, borderRadius: 14, padding: 20, backgroundColor: T.card }}>
                                 {/* Post Header */}
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
                                     <div style={{ display: "flex", gap: 12 }}>
                                         <div style={{
                                             width: 34, height: 34, flexShrink: 0,
                                             display: "flex", alignItems: "center", justifyContent: "center",
-                                            border: `1px solid ${T.borderStrong}`, background: "rgba(255,255,255,0.02)",
+                                            border: `1px solid ${T.borderStrong}`, borderRadius: 12, background: "var(--surface-2)",
                                             fontFamily: T.mono, fontSize: 11, fontWeight: 600,
                                             color: T.gold,
                                         }}>
@@ -533,7 +533,7 @@ export default function CommunityPage() {
                                                 </span>
                                                 <span style={{
                                                     display: "inline-flex", alignItems: "center",
-                                                    padding: "2px 8px", border: `1px solid ${post.author_role === 'founder' ? T.gold : post.author_role === 'investor' ? T.up : "#5B8FE8"}30`,
+                                                    padding: "2px 8px", border: `1px solid color-mix(in srgb, ${post.author_role === 'founder' ? T.gold : post.author_role === 'investor' ? T.up : "#5B8FE8"} 19%, transparent)`, borderRadius: 8,
                                                     background: post.author_role === 'founder' ? T.goldMuted : post.author_role === 'investor' ? T.upBg : "rgba(91,143,232,0.08)",
                                                     color: post.author_role === 'founder' ? T.gold : post.author_role === 'investor' ? T.up : "#5B8FE8",
                                                     fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em",
@@ -551,7 +551,7 @@ export default function CommunityPage() {
                                     {user?.user_id === post.author_id && (
                                         <button onClick={() => handleDelete(post.id)}
                                             style={{
-                                                padding: 6, background: "transparent", border: "none", color: "#C46A6A", cursor: "pointer",
+                                                padding: 6, background: "transparent", border: "none", color: "#EF4444", cursor: "pointer",
                                                 display: "flex", alignItems: "center", justifyContent: "center"
                                             }}
                                             title="Delete broadcast"
@@ -568,7 +568,7 @@ export default function CommunityPage() {
 
                                 {/* Post attachments */}
                                 {post.has_image && post.image_url && (
-                                    <div style={{ border: borderLine, padding: 4, marginBottom: 16, maxWidth: 480 }}>
+                                    <div style={{ border: borderLine, borderRadius: 8, padding: 4, marginBottom: 16, maxWidth: 480 }}>
                                         <img
                                             src={post.image_url.startsWith('http') ? post.image_url : `${API_BASE}${post.image_url}`}
                                             alt={post.image_alt || "Visual Asset"}
@@ -578,7 +578,7 @@ export default function CommunityPage() {
                                 )}
 
                                 {post.has_video && post.video_url && (
-                                    <div style={{ border: borderLine, padding: 4, marginBottom: 16, maxWidth: 480 }}>
+                                    <div style={{ border: borderLine, borderRadius: 8, padding: 4, marginBottom: 16, maxWidth: 480 }}>
                                         <video
                                             src={post.video_url.startsWith('http') ? post.video_url : `${API_BASE}${post.video_url}`}
                                             controls
@@ -594,7 +594,7 @@ export default function CommunityPage() {
                                         rel="noopener noreferrer"
                                         style={{
                                             display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-                                            padding: "10px 14px", border: borderLine, background: "transparent",
+                                            padding: "10px 14px", border: borderLine, borderRadius: 12, background: "transparent",
                                             textDecoration: "none", marginBottom: 16
                                         }}
                                         onMouseEnter={e => { e.currentTarget.style.borderColor = T.gold; }}
@@ -615,7 +615,7 @@ export default function CommunityPage() {
                                         style={{
                                             display: "flex", alignItems: "center", gap: 6,
                                             padding: "5px 12px", background: "transparent",
-                                            border: borderLine, color: post.has_liked ? "#E05252" : T.textMuted,
+                                            border: borderLine, borderRadius: 8, color: post.has_liked ? "#E05252" : T.textMuted,
                                             fontFamily: T.mono, fontSize: 9, fontWeight: 500,
                                             cursor: "pointer", transition: "all 0.15s",
                                         }}
@@ -631,7 +631,7 @@ export default function CommunityPage() {
                                         style={{
                                             display: "flex", alignItems: "center", gap: 6,
                                             padding: "5px 12px", background: "transparent",
-                                            border: borderLine, color: post.is_comments_open ? T.gold : T.textMuted,
+                                            border: borderLine, borderRadius: 8, color: post.is_comments_open ? T.gold : T.textMuted,
                                             fontFamily: T.mono, fontSize: 9, fontWeight: 500,
                                             cursor: "pointer", transition: "all 0.15s",
                                         }}
@@ -651,7 +651,7 @@ export default function CommunityPage() {
                                                 <div style={{
                                                     width: 24, height: 24, flexShrink: 0,
                                                     display: "flex", alignItems: "center", justifyContent: "center",
-                                                    border: `1px solid ${T.borderStrong}`, background: "rgba(255,255,255,0.01)",
+                                                    border: `1px solid ${T.borderStrong}`, borderRadius: 12, background: "var(--surface-1)",
                                                     fontFamily: T.mono, fontSize: 9, fontWeight: 500, color: T.textMuted
                                                 }}>
                                                     {comment.author_name?.[0]?.toUpperCase() || 'C'}
@@ -677,7 +677,7 @@ export default function CommunityPage() {
                                                 onKeyDown={(e) => e.key === 'Enter' && handleAddComment(post.id)}
                                                 placeholder="Contribute to the dialogue..."
                                                 style={{
-                                                    flex: 1, padding: "8px 12px", background: "transparent", border: borderLine,
+                                                    flex: 1, padding: "8px 12px", background: "transparent", border: borderLine, borderRadius: 12,
                                                     fontFamily: T.mono, fontSize: 10, color: T.text, outline: "none"
                                                 }}
                                             />
@@ -685,7 +685,7 @@ export default function CommunityPage() {
                                                 onClick={() => handleAddComment(post.id)}
                                                 disabled={!(activeCommentText[post.id]?.trim())}
                                                 style={{
-                                                    padding: "8px 14px", background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                                    padding: "8px 14px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                                     color: T.gold, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                                     cursor: (activeCommentText[post.id]?.trim()) ? "pointer" : "not-allowed",
                                                     opacity: (activeCommentText[post.id]?.trim()) ? 1 : 0.35

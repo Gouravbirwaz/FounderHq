@@ -5,15 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/company_provider.dart';
+import '../../core/theme/app_theme.dart';
 
 class _CT {
-  static const Color bg = Color(0xFF000000);
-  static const Color card = Color(0xFF0C0C0E);
-  static const Color surface = Color(0xFF121216);
-  static const Color border = Color(0xFF1E1E24);
-  static const Color white = Color(0xFFFFFFFF);
-  static const Color muted = Color(0xFFA1A1AA);
-  static const Color dim = Color(0xFF71717A);
+  static Color get bg => AppTheme.darkBg;
+  static Color get card => AppTheme.darkCard;
+  static Color get surface => AppTheme.darkSurface;
+  static Color get border => AppTheme.darkBorder;
+  static Color get white => AppTheme.textPrimary;
+  static Color get muted => AppTheme.textSecondary;
+  static Color get dim => AppTheme.textTertiary;
   static const Color up = Color(0xFF10B981);
   static const Color warn = Color(0xFFF59E0B);
   static const Color down = Color(0xFFEF4444);
@@ -71,7 +72,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
           builder: (ctx, setModalState) => Container(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9),
             padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _CT.card,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(top: BorderSide(color: _CT.border, width: 1.5)),
@@ -167,7 +168,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                     value: setDefault,
                     contentPadding: EdgeInsets.zero,
                     activeColor: _CT.white,
-                    checkColor: Colors.black,
+                    checkColor: Colors.white,
                     onChanged: (v) => setModalState(() => setDefault = v ?? true),
                     title: Text(
                       'Set as active primary Company',
@@ -231,11 +232,11 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                             },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _CT.white,
-                        foregroundColor: Colors.black,
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: saving
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                           : Text(
                               existing == null ? 'REGISTER COMPANY' : 'SAVE CHANGES',
                               style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold),
@@ -286,8 +287,8 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
         filled: true,
         fillColor: _CT.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _CT.border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _CT.white)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _CT.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _CT.white)),
       ),
     );
   }
@@ -304,7 +305,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
         filled: true,
         fillColor: _CT.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _CT.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _CT.border)),
       ),
       items: items.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
       onChanged: (v) {
@@ -330,12 +331,12 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
         title: Text('My Company', style: GoogleFonts.outfit(color: _CT.white, fontSize: 21, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_business_outlined, color: _CT.white, size: 20),
+            icon: Icon(Icons.add_business_outlined, color: _CT.white, size: 20),
             tooltip: 'Register Company',
             onPressed: () => _openCompanyFormSheet(),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: _CT.muted, size: 20),
+            icon: Icon(Icons.refresh, color: _CT.muted, size: 20),
             onPressed: () => ref.invalidate(myCompaniesProvider),
           ),
         ],
@@ -348,7 +349,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
         color: _CT.white,
         backgroundColor: _CT.card,
         child: companiesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(color: _CT.white)),
+          loading: () => Center(child: CircularProgressIndicator(color: _CT.white)),
           error: (e, _) => ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -371,7 +372,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.business_outlined, color: _CT.white, size: 30),
+                        Icon(Icons.business_outlined, color: _CT.white, size: 30),
                         const SizedBox(height: 12),
                         Text('Register Your Primary Startup', style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: _CT.white)),
                         const SizedBox(height: 6),
@@ -385,7 +386,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                           height: 46,
                           child: ElevatedButton(
                             onPressed: () => _openCompanyFormSheet(),
-                            style: ElevatedButton.styleFrom(backgroundColor: _CT.white, foregroundColor: Colors.black),
+                            style: ElevatedButton.styleFrom(backgroundColor: _CT.white, foregroundColor: AppTheme.darkBg),
                             child: Text('REGISTER PRIMARY COMPANY', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                           ),
                         ),
@@ -430,7 +431,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (c['is_default'] == true) ...[
-                                  Icon(Icons.star, size: 12, color: selected ? Colors.black : _CT.warn),
+                                  Icon(Icons.star, size: 12, color: selected ? AppTheme.darkBg : _CT.warn),
                                   const SizedBox(width: 4),
                                 ],
                                 Text(
@@ -438,7 +439,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: selected ? Colors.black : _CT.white,
+                                    color: selected ? AppTheme.darkBg : _CT.white,
                                   ),
                                 ),
                               ],
@@ -468,7 +469,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                           const Spacer(),
                           IconButton(
                             onPressed: () => _openCompanyFormSheet(existing: active),
-                            icon: const Icon(Icons.edit_outlined, size: 18, color: _CT.white),
+                            icon: Icon(Icons.edit_outlined, size: 18, color: _CT.white),
                             tooltip: 'Edit Profile',
                           ),
                         ],
@@ -492,7 +493,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                         const SizedBox(height: 14),
                         OutlinedButton(
                           onPressed: () => ref.read(companyActionProvider.notifier).setDefaultCompany(activeId),
-                          style: OutlinedButton.styleFrom(side: const BorderSide(color: _CT.white)),
+                          style: OutlinedButton.styleFrom(side: BorderSide(color: _CT.white)),
                           child: Text('SET ACTIVE PRIMARY', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _CT.white)),
                         ),
                       ],
@@ -545,7 +546,7 @@ class _MyCompanyViewState extends ConsumerState<MyCompanyView> {
                             backgroundColor: _CT.surface,
                             foregroundColor: _CT.white,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            side: const BorderSide(color: _CT.border),
+                            side: BorderSide(color: _CT.border),
                           ),
                           child: Text(
                             isUploading ? 'ENCRYPTING...' : (linked != null ? 'REPLACE' : 'UPLOAD'),

@@ -18,7 +18,7 @@ class FundraisePaymentSuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -53,7 +53,7 @@ class FundraisePaymentSuccessView extends StatelessWidget {
                     child: Text(
                       'Payment Successful',
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppTheme.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5,
@@ -78,7 +78,7 @@ class FundraisePaymentSuccessView extends StatelessWidget {
                   Text(
                     'Your ecosystem vault balance has been debited. The system has notified administrators to assign your pitching slot.',
                     style: GoogleFonts.inter(
-                      color: const Color(0xFFA1A1AA),
+                      color: AppTheme.textSecondary,
                       fontSize: 11,
                       height: 1.4,
                     ),
@@ -90,9 +90,9 @@ class FundraisePaymentSuccessView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.02),
+                      color: AppTheme.darkSurface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.04)),
+                      border: Border.all(color: AppTheme.darkBorder),
                     ),
                     child: Column(
                       children: [
@@ -101,21 +101,21 @@ class FundraisePaymentSuccessView extends StatelessWidget {
                           value: companyName,
                           bold: true,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Payment Method:',
                           value: 'Ecosystem Vault',
                           valueColor: Colors.cyanAccent,
                           icon: Icons.account_balance_wallet_outlined,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Deducted Amount:',
                           value: '₹${amount.toStringAsFixed(0)}',
                           valueColor: AppTheme.successGreen,
                           bold: true,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Receipt Number:',
                           value: receiptNo,
@@ -130,8 +130,8 @@ class FundraisePaymentSuccessView extends StatelessWidget {
                   // Action Button back to dashboard
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -155,18 +155,19 @@ class FundraisePaymentSuccessView extends StatelessWidget {
   Widget _buildReceiptRow({
     required String label,
     required String value,
-    Color valueColor = Colors.white,
+    Color? valueColor,
     bool bold = false,
     IconData? icon,
     String? fontFamily,
   }) {
+    final resolvedColor = valueColor ?? AppTheme.textPrimary;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label.toUpperCase(),
           style: GoogleFonts.inter(
-            color: const Color(0xFFA1A1AA),
+            color: AppTheme.textSecondary,
             fontSize: 9,
             fontWeight: FontWeight.bold,
           ),
@@ -175,19 +176,19 @@ class FundraisePaymentSuccessView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, color: valueColor, size: 12),
+              Icon(icon, color: resolvedColor, size: 12),
               const SizedBox(width: 4),
             ],
             Text(
               value,
               style: fontFamily == 'monospace'
                   ? GoogleFonts.robotoMono(
-                      color: valueColor,
+                      color: resolvedColor,
                       fontSize: 12,
                       fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                     )
                   : GoogleFonts.inter(
-                      color: valueColor,
+                      color: resolvedColor,
                       fontSize: 12,
                       fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                     ),

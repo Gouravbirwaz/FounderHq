@@ -82,16 +82,28 @@ router.post('/create', authenticate, requireProTier, async (req, res) => {
     }
 });
 
+// List active rooms (for HuddlePanel)
+router.get('/active', authenticate, async (req, res) => {
+    try {
+        const rooms = await Room.find({ active: true }).sort({ lastActivityAt: -1 }).limit(25);
+        res.json(rooms);
+    } catch (err) {
+        console.error(`Error fetching active rooms: ${err.message}`);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // Get room details
 router.get('/:code', authenticate, async (req, res) => {
     try {
-        console.log(`Looking up room with code: ${req.params.code}`);
-        const room = await Room.findOne({ roomCode: req.params.code });
+        const roomCode = (req.params.code || '').trim().toUpperCase();
+        console.log(`Looking up room with code: ${roomCode}`);
+        const room = await Room.findOne({ roomCode });
         if (!room) {
-            console.log(`Room NOT found: ${req.params.code}`);
+            console.log(`Room NOT found: ${roomCode}`);
             return res.status(404).json({ message: 'Room not found' });
         }
-        console.log(`Room found: ${req.params.code}`);
+        console.log(`Room found: ${roomCode}`);
         res.json(room);
     } catch (err) {
         console.error(`Error looking up room: ${err.message}`);
@@ -102,7 +114,8 @@ router.get('/:code', authenticate, async (req, res) => {
 // Join a room (metadata update)
 router.post('/:code/join', authenticate, requireProTier, async (req, res) => {
     try {
-        const room = await Room.findOne({ roomCode: req.params.code });
+        const roomCode = (req.params.code || '').trim().toUpperCase();
+        const room = await Room.findOne({ roomCode });
         if (!room) return res.status(404).json({ message: 'Room not found' });
         if (!room.active) return res.status(400).json({ message: 'Room is inactive' });
 
@@ -120,7 +133,8 @@ router.post('/:code/join', authenticate, requireProTier, async (req, res) => {
 // End a room
 router.post('/:code/end', authenticate, async (req, res) => {
     try {
-        const room = await Room.findOne({ roomCode: req.params.code });
+        const roomCode = (req.params.code || '').trim().toUpperCase();
+        const room = await Room.findOne({ roomCode });
         if (!room) return res.status(404).json({ message: 'Room not found' });
         if (room.creatorId !== req.user.id) return res.status(403).json({ message: 'Forbidden' });
 

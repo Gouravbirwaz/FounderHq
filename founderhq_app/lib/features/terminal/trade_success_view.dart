@@ -28,7 +28,7 @@ class TradeSuccessView extends StatelessWidget {
     final Color themeColor = isBuy ? AppTheme.successGreen : Colors.redAccent;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -63,7 +63,7 @@ class TradeSuccessView extends StatelessWidget {
                     child: Text(
                       'Order Executed',
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppTheme.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5,
@@ -88,7 +88,7 @@ class TradeSuccessView extends StatelessWidget {
                   Text(
                     'Your trade instruction has been matched and cleared in the FounderHQ private market ledger.',
                     style: GoogleFonts.inter(
-                      color: const Color(0xFFA1A1AA),
+                      color: AppTheme.textSecondary,
                       fontSize: 11,
                       height: 1.4,
                     ),
@@ -100,9 +100,9 @@ class TradeSuccessView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.02),
+                      color: AppTheme.darkSurface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.04)),
+                      border: Border.all(color: AppTheme.darkBorder),
                     ),
                     child: Column(
                       children: [
@@ -112,18 +112,18 @@ class TradeSuccessView extends StatelessWidget {
                           fontFamily: 'monospace',
                           bold: true,
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Quantity:',
                           value: '$shares Shares',
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Execution Price:',
                           value: '₹${price.toStringAsFixed(2)}',
                           fontFamily: 'monospace',
                         ),
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: isBuy ? 'Total Debited:' : 'Total Credited:',
                           value: '${isBuy ? "-" : "+"}₹${totalCost.toStringAsFixed(2)}',
@@ -131,7 +131,7 @@ class TradeSuccessView extends StatelessWidget {
                           bold: true,
                         ),
                         if (!isBuy && realizedPnl != 0.0) ...[
-                          const Divider(color: Colors.white10, height: 16),
+                          Divider(color: AppTheme.darkBorder, height: 16),
                           _buildReceiptRow(
                             label: 'Realized P&L:',
                             value: '₹${realizedPnl.toStringAsFixed(2)}',
@@ -139,7 +139,7 @@ class TradeSuccessView extends StatelessWidget {
                             bold: true,
                           ),
                         ],
-                        const Divider(color: Colors.white10, height: 16),
+                        Divider(color: AppTheme.darkBorder, height: 16),
                         _buildReceiptRow(
                           label: 'Updated Cash:',
                           value: '₹${cash.toStringAsFixed(2)}',
@@ -154,8 +154,8 @@ class TradeSuccessView extends StatelessWidget {
                   // Actions
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -186,17 +186,18 @@ class TradeSuccessView extends StatelessWidget {
   Widget _buildReceiptRow({
     required String label,
     required String value,
-    Color valueColor = Colors.white,
+    Color? valueColor,
     bool bold = false,
     String? fontFamily,
   }) {
+    final resolvedColor = valueColor ?? AppTheme.textPrimary;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label.toUpperCase(),
           style: GoogleFonts.inter(
-            color: const Color(0xFFA1A1AA),
+            color: AppTheme.textSecondary,
             fontSize: 9,
             fontWeight: FontWeight.bold,
           ),
@@ -205,12 +206,12 @@ class TradeSuccessView extends StatelessWidget {
           value,
           style: fontFamily == 'monospace'
               ? GoogleFonts.robotoMono(
-                  color: valueColor,
+                  color: resolvedColor,
                   fontSize: 12,
                   fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                 )
               : GoogleFonts.inter(
-                  color: valueColor,
+                  color: resolvedColor,
                   fontSize: 12,
                   fontWeight: bold ? FontWeight.bold : FontWeight.normal,
                 ),

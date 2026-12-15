@@ -67,7 +67,7 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         automaticallyImplyLeading: false,
         leadingWidth: MediaQuery.of(context).size.width < 800 ? 56 : 0,
         leading: MediaQuery.of(context).size.width < 800 ? const SizedBox.shrink() : null,
@@ -96,11 +96,11 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                  decoration: const InputDecoration(
-                    icon: Icon(Icons.search, color: Colors.white70, size: 18),
+                  style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                  decoration: InputDecoration(
+                    icon: Icon(Icons.search, color: AppTheme.textSecondary, size: 18),
                     hintText: 'Search tickers...',
-                    hintStyle: TextStyle(color: Color(0xFFA1A1AA), fontSize: 13),
+                    hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
                     border: InputBorder.none,
                     isDense: true,
                   ),
@@ -138,7 +138,7 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
                         child: Text(
                           sector,
                           style: GoogleFonts.inter(
-                            color: isSelected ? Colors.black : const Color(0xFFA1A1AA),
+                            color: isSelected ? Colors.white : AppTheme.textSecondary,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -163,8 +163,8 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
                       onTap: () => _handleSort('name'),
                       child: Row(
                         children: [
-                          const Text('Asset', style: TextStyle(color: const Color(0xFFA1A1AA), fontSize: 10, fontWeight: FontWeight.bold)),
-                          if (_sortField == 'name') Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward, size: 10, color: Colors.white),
+                          Text('Asset', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+                          if (_sortField == 'name') Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward, size: 10, color: AppTheme.textPrimary),
                         ],
                       ),
                     ),
@@ -176,8 +176,8 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          const Text('Price', style: TextStyle(color: const Color(0xFFA1A1AA), fontSize: 10, fontWeight: FontWeight.bold)),
-                          if (_sortField == 'price') Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward, size: 10, color: Colors.white),
+                          Text('Price', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+                          if (_sortField == 'price') Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward, size: 10, color: AppTheme.textPrimary),
                         ],
                       ),
                     ),
@@ -189,8 +189,8 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          const Text('Change', style: TextStyle(color: const Color(0xFFA1A1AA), fontSize: 10, fontWeight: FontWeight.bold)),
-                          if (_sortField == 'change') Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward, size: 10, color: Colors.white),
+                          Text('Change', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+                          if (_sortField == 'change') Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward, size: 10, color: AppTheme.textPrimary),
                         ],
                       ),
                     ),
@@ -220,7 +220,7 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
   Widget _buildInitialView(AsyncValue<List<dynamic>> initialStocksAsync) {
     return initialStocksAsync.when(
       loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.techBlue)),
-      error: (err, stack) => const Center(child: Text('Failed to load market data', style: TextStyle(color: Color(0xFFA1A1AA)))),
+      error: (err, stack) => Center(child: Text('Failed to load market data', style: TextStyle(color: AppTheme.textSecondary))),
       data: (stocksList) => _buildMarketList(List<Map<String, dynamic>>.from(stocksList)),
     );
   }
@@ -277,15 +277,15 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
           await ref.read(marketLiveSnapshotProvider.future).catchError((_){});
           await ref.read(marketStocksProvider.future).catchError((_){});
         },
-        color: Colors.white,
-        backgroundColor: const Color(0xFF0C0C0E),
+        color: AppTheme.textPrimary,
+        backgroundColor: AppTheme.darkCard,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             SizedBox(
               height: MediaQuery.of(context).size.height * 0.5,
-              child: const Center(
-                child: Text('No assets match filters.', style: TextStyle(color: Color(0xFFA1A1AA))),
+              child: Center(
+                child: Text('No assets match filters.', style: TextStyle(color: AppTheme.textSecondary)),
               ),
             ),
           ],
@@ -300,8 +300,8 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
         await ref.read(marketLiveSnapshotProvider.future).catchError((_){});
         await ref.read(marketStocksProvider.future).catchError((_){});
       },
-      color: Colors.white,
-      backgroundColor: const Color(0xFF0C0C0E),
+      color: AppTheme.textPrimary,
+      backgroundColor: AppTheme.darkCard,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -382,7 +382,7 @@ class _StockListTile extends StatelessWidget {
             IconButton(
               icon: Icon(
                 isFav ? Icons.star : Icons.star_border,
-                color: isFav ? Colors.amberAccent : Colors.white38,
+                color: isFav ? Colors.amberAccent : AppTheme.textTertiary,
                 size: 18,
               ),
               onPressed: onFavoriteToggle,
@@ -395,11 +395,11 @@ class _StockListTile extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(ticker, style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10, fontWeight: FontWeight.w500)),
+                  Text(ticker, style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.w500)),
                 ],
               ),
             ),
@@ -435,7 +435,7 @@ class _StockListTile extends StatelessWidget {
                 children: [
                   Text(
                     '\$${price.toStringAsFixed(2)}',
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white),
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary),
                   ),
                   const SizedBox(height: 2),
                   Container(

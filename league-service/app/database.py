@@ -37,9 +37,22 @@ def create_league_engine(database_url: str | None = None) -> Engine:
 engine = create_league_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+_read_url = get_settings().database_read_url
+read_engine = engine if _read_url == get_settings().database_url else create_league_engine(_read_url)
+ReadSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=read_engine)
+
 
 def get_db():
     db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def get_read_db():
+    """Read-only SQLAlchemy session routed to the PostgreSQL read replica."""
+    db = ReadSessionLocal()
     try:
         yield db
     finally:

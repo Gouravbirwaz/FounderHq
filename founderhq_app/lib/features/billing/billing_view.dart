@@ -175,7 +175,7 @@ class _BillingViewState extends ConsumerState<BillingView> {
         backgroundColor: AppTheme.darkCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
         title: Text('Cancel Subscription?', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
         content: Text(
@@ -183,7 +183,7 @@ class _BillingViewState extends ConsumerState<BillingView> {
           style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 13),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('KEEP PLAN', style: TextStyle(color: AppTheme.textSecondary))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('KEEP PLAN', style: TextStyle(color: AppTheme.textSecondary))),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.roseRed, foregroundColor: Colors.white),
@@ -202,7 +202,7 @@ class _BillingViewState extends ConsumerState<BillingView> {
       await _loadData();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Subscription cancelled.'), backgroundColor: AppTheme.gold),
+          SnackBar(content: Text('Subscription cancelled.'), backgroundColor: AppTheme.gold),
         );
       }
     } catch (e) {
@@ -239,7 +239,7 @@ class _BillingViewState extends ConsumerState<BillingView> {
       backgroundColor: AppTheme.darkBg,
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2))
+            ? Center(child: CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2))
             : RefreshIndicator(
                 color: AppTheme.gold,
                 backgroundColor: AppTheme.darkCard,
@@ -410,7 +410,7 @@ class _BillingViewState extends ConsumerState<BillingView> {
           child: Text(
             label,
             style: GoogleFonts.jetBrainsMono(
-              color: selected ? Colors.black : AppTheme.textSecondary,
+              color: selected ? Colors.white : AppTheme.textSecondary,
               fontSize: 10.5,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.6,
@@ -550,7 +550,7 @@ class _BillingViewState extends ConsumerState<BillingView> {
                 onPressed: isCurrent ? null : () => _openCheckout(plan),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: plan.isRecommended ? AppTheme.gold : AppTheme.darkSurface,
-                  foregroundColor: plan.isRecommended ? Colors.black : AppTheme.gold,
+                  foregroundColor: plan.isRecommended ? Colors.white : AppTheme.gold,
                   disabledBackgroundColor: AppTheme.darkSurface,
                   side: plan.isRecommended ? null : BorderSide(color: AppTheme.gold.withOpacity(0.45)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -803,7 +803,7 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
       widget.onPaymentComplete();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('UTR recorded for verification. Plan activates once reconciled.'),
             backgroundColor: AppTheme.gold,
           ),
@@ -835,7 +835,7 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
       appBar: AppBar(
         backgroundColor: AppTheme.darkBg,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         title: Text(
           'SECURE CHECKOUT',
           style: GoogleFonts.jetBrainsMono(
@@ -896,11 +896,11 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppTheme.darkBorder),
+                      borderSide: BorderSide(color: AppTheme.darkBorder),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppTheme.gold),
+                      borderSide: BorderSide(color: AppTheme.gold),
                     ),
                   ),
                 ),
@@ -956,7 +956,7 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.gold,
-                        foregroundColor: Colors.black,
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -993,7 +993,7 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.gold,
-                          foregroundColor: Colors.black,
+                          foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -1041,7 +1041,7 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.copy, color: AppTheme.gold, size: 16),
+                              icon: Icon(Icons.copy, color: AppTheme.gold, size: 16),
                               onPressed: () {
                                 Clipboard.setData(ClipboardData(text: _merchantVpa!));
                                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UPI VPA copied')));
@@ -1057,10 +1057,10 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _launchUpiIntent,
-                              icon: const Icon(Icons.open_in_new, size: 15, color: AppTheme.gold),
+                              icon: Icon(Icons.open_in_new, size: 15, color: AppTheme.gold),
                               label: Text('OPEN UPI APP', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, color: AppTheme.gold, fontWeight: FontWeight.bold)),
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppTheme.gold),
+                                side: BorderSide(color: AppTheme.gold),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                             ),
@@ -1093,8 +1093,8 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                         hintStyle: GoogleFonts.jetBrainsMono(color: AppTheme.textTertiary, fontSize: 12),
                         filled: true,
                         fillColor: AppTheme.darkSurface,
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppTheme.darkBorder)),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppTheme.gold)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppTheme.darkBorder)),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppTheme.gold)),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1105,7 +1105,7 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                         onPressed: _isSubmittingUtr ? null : _submitUtr,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.gold,
-                          foregroundColor: Colors.black,
+                          foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         child: Text(

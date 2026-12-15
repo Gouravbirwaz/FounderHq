@@ -51,19 +51,19 @@ export const LEAGUE_LEGAL_NOTICE =
     "Not an investment. Credits are free, have no money value and cannot be transferred or redeemed.";
 
 const L = {
-    bg: "#0B0908",
-    surface: "#0E0C0A",
-    surfaceAlt: "#14110E",
-    border: "rgba(184, 137, 42, 0.24)",
-    borderMuted: "rgba(240, 237, 230, 0.10)",
-    gold: "#F5C563",
-    amber: "#B8892A",
-    dimGold: "#70531A",
-    goldWash: "rgba(184, 137, 42, 0.12)",
-    goldSoft: "rgba(245, 197, 99, 0.06)",
-    text: "#F0EDE6",
-    textMuted: "#9C9488",
-    textDim: "#686157",
+    bg: "var(--surface-0, #09090B)",
+    surface: "var(--card-bg, #12141A)",
+    surfaceAlt: "var(--surface-2, #16181F)",
+    border: "var(--border-default, #27272A)",
+    borderMuted: "var(--border-subtle, #1F222B)",
+    gold: "var(--accent-violet, #3B82F6)",
+    amber: "var(--text-secondary, #A1A1AA)",
+    dimGold: "var(--accent-cta, #2563EB)",
+    goldWash: "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldSoft: "var(--accent-soft, rgba(59,130,246,0.08))",
+    text: "var(--text-primary, #F4F4F5)",
+    textMuted: "var(--text-secondary, #A1A1AA)",
+    textDim: "var(--text-tertiary, #71717A)",
     serif: "Georgia, 'Times New Roman', serif",
     mono: "'DM Mono', monospace",
 };
@@ -221,7 +221,7 @@ function MonogramBox({ name }: { name: string }) {
             style={{
                 width: 40,
                 height: 40,
-                borderRadius: 0,
+                borderRadius: 12,
                 border: `1px solid ${L.amber}`,
                 background: L.goldWash,
                 display: "flex",
@@ -247,7 +247,7 @@ function NoticeBanner({ compact = false }: { compact?: boolean }) {
                 border: `1px solid ${L.amber}`,
                 background: L.goldWash,
                 padding: compact ? "9px 14px" : "12px 16px",
-                borderRadius: 0,
+                borderRadius: 12,
                 display: "flex",
                 alignItems: "center",
                 gap: 10,
@@ -280,7 +280,7 @@ function VerificationPill({ label }: { label: "Verified" | "Self-declared" | str
                 alignItems: "center",
                 gap: 4,
                 padding: "2px 7px",
-                borderRadius: 0,
+                borderRadius: 12,
                 border: `1px solid ${isVerified ? L.gold : L.borderMuted}`,
                 background: isVerified ? L.goldWash : "transparent",
                 color: isVerified ? L.gold : L.textMuted,
@@ -306,7 +306,7 @@ function MomentumDeltaTag({ deltaPct }: { deltaPct: number }) {
                 alignItems: "center",
                 gap: 2,
                 padding: "2px 6px",
-                borderRadius: 0,
+                borderRadius: 12,
                 border: `1px solid ${positive ? L.gold : L.borderMuted}`,
                 background: positive ? L.goldWash : "transparent",
                 color: positive ? L.gold : flat ? L.textDim : L.textMuted,
@@ -602,8 +602,8 @@ function SupportMomentumGraph({
                 {/* Crosshair + Right Axis Marker */}
                 {hoverX !== null && hoverY !== null && (
                     <g pointerEvents="none">
-                        <line x1={hoverX} y1={padTop - 8} x2={hoverX} y2={volBaseY} stroke={`${L.gold}66`} strokeDasharray="3,3" />
-                        <line x1={0} y1={hoverY} x2={plotW} y2={hoverY} stroke={`${L.gold}66`} strokeDasharray="3,3" />
+                        <line x1={hoverX} y1={padTop - 8} x2={hoverX} y2={volBaseY} stroke={`color-mix(in srgb, ${L.gold} 40%, transparent)`} strokeDasharray="3,3" />
+                        <line x1={0} y1={hoverY} x2={plotW} y2={hoverY} stroke={`color-mix(in srgb, ${L.gold} 40%, transparent)`} strokeDasharray="3,3" />
                         <circle cx={hoverX} cy={hoverY} r={3.5} fill={L.gold} />
                         <rect x={plotW + 4} y={hoverY - 9} width={padRight - 6} height={18} fill={L.gold} />
                         <text x={plotW + 8} y={hoverY + 3} fill={L.bg} style={{ fontSize: 9, fontWeight: 700, fontFamily: L.mono }}>
@@ -1032,7 +1032,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
             style={{
                 background: L.bg,
                 border: `1px solid ${L.border}`,
-                borderRadius: 0,
+                borderRadius: 12,
                 padding: "22px",
                 color: L.text,
             }}
@@ -1071,7 +1071,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
 
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                     {wallet && (
-                        <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: "7px 14px" }}>
+                        <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surface, padding: "7px 14px" }}>
                             <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.14em", margin: "0 0 2px" }}>
                                 AVAILABLE CREDITS
                             </p>
@@ -1081,7 +1081,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                         </div>
                     )}
                     {leagueConfig?.active_season && (
-                        <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: "7px 14px" }}>
+                        <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface, padding: "7px 14px" }}>
                             <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.14em", margin: "0 0 2px" }}>
                                 3-MONTH SEASON
                             </p>
@@ -1140,7 +1140,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                 {/* MEVX-style Search & Quick Back Presets Bar when on Support Arena */}
                 {subView === "leaderboard" && (
                     <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 8, flexWrap: "wrap" }}>
-                        <div style={{ display: "flex", alignItems: "center", border: `1px solid ${L.borderMuted}`, background: L.surface, padding: "5px 10px" }}>
+                        <div style={{ display: "flex", alignItems: "center", border: `1px solid ${L.borderMuted}`, borderRadius: 8, background: L.surface, padding: "5px 10px" }}>
                             <Search size={11} color={L.textDim} style={{ marginRight: 6 }} />
                             <input
                                 value={boardSearch}
@@ -1150,7 +1150,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                             />
                         </div>
 
-                        <div style={{ display: "flex", alignItems: "center", border: `1px solid ${L.border}`, background: L.surface }}>
+                        <div style={{ display: "flex", alignItems: "center", border: `1px solid ${L.border}`, borderRadius: 12, background: L.surface }}>
                             <button
                                 type="button"
                                 onClick={() => setQuickBackEnabled((p) => !p)}
@@ -1200,13 +1200,13 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
             </div>
 
             {errorMsg && (
-                <div role="alert" style={{ border: `1px solid ${L.amber}`, background: L.surface, padding: "12px 16px", marginBottom: 16, fontFamily: L.mono, fontSize: 11, color: L.gold }}>
+                <div role="alert" style={{ border: `1px solid ${L.amber}`, borderRadius: 12, background: L.surface, padding: "12px 16px", marginBottom: 16, fontFamily: L.mono, fontSize: 11, color: L.gold }}>
                     {errorMsg}
                 </div>
             )}
 
             {loading && (
-                <div aria-live="polite" style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: "28px", textAlign: "center", fontFamily: L.mono, fontSize: 10, letterSpacing: "0.12em", color: L.textMuted }}>
+                <div aria-live="polite" style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 14, background: L.surface, padding: "28px", textAlign: "center", fontFamily: L.mono, fontSize: 10, letterSpacing: "0.12em", color: L.textMuted }}>
                     LOADING STARTUP LEAGUE TELEMETRY...
                 </div>
             )}
@@ -1217,7 +1217,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                     <NoticeBanner compact />
 
                     {pendingMyEntries.length > 0 && (
-                        <div style={{ border: `1px solid ${L.border}`, background: L.surfaceAlt, padding: "14px 16px" }}>
+                        <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surfaceAlt, padding: "14px 16px" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
                                 <div>
                                     <p style={{ fontFamily: L.mono, fontSize: 9, color: L.gold, letterSpacing: "0.14em", margin: "0 0 3px", textTransform: "uppercase" }}>
@@ -1230,7 +1230,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                 <button
                                     type="button"
                                     onClick={() => setSubView("join")}
-                                    style={{ background: L.gold, color: L.bg, border: `1px solid ${L.gold}`, padding: "6px 12px", fontFamily: L.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
+                                    style={{ background: L.gold, color: L.bg, border: `1px solid ${L.gold}`, borderRadius: 12, padding: "6px 12px", fontFamily: L.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}
                                 >
                                     Upload Docs / Manage
                                 </button>
@@ -1242,7 +1242,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                     const uploadedCount = new Set((item.documents || []).map((d: any) => d.type)).size;
                                     const verifiedDocs = new Set((item.documents || []).filter((d: any) => d.status === "verified").map((d: any) => d.type)).size;
                                     return (
-                                        <div key={item.id} style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: "10px 12px" }}>
+                                        <div key={item.id} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface, padding: "10px 12px" }}>
                                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                                                 <span style={{ fontFamily: L.serif, fontSize: 14, color: L.text }}>{item.company_name}</span>
                                                 <VerificationPill label={item.status} />
@@ -1260,7 +1260,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                     {/* 3 Lifecycle Columns: New Seekers | Gaining Momentum | Goal Reached */}
                     <div className="fq-3col-lanes" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 14, alignItems: "start" }}>
                         {boardLanes.map((lane) => (
-                            <div key={lane.title} style={{ border: `1px solid ${L.borderMuted}`, background: L.surface }}>
+                            <div key={lane.title} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 14px", borderBottom: `1px solid ${L.border}`, background: L.surfaceAlt }}>
                                     <div>
                                         <h3 style={{ fontFamily: L.serif, fontSize: 15, color: L.text, margin: 0 }}>{lane.title}</h3>
@@ -1268,7 +1268,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                             {lane.subtitle}
                                         </p>
                                     </div>
-                                    <span style={{ border: `1px solid ${L.border}`, padding: "2px 8px", fontFamily: L.mono, fontSize: 10, color: L.gold }}>
+                                    <span style={{ border: `1px solid ${L.border}`, borderRadius: 8, padding: "2px 8px", fontFamily: L.mono, fontSize: 10, color: L.gold }}>
                                         {lane.items.length}
                                     </span>
                                 </div>
@@ -1294,7 +1294,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                         }
                                                     }}
                                                     style={{
-                                                        border: `1px solid ${L.borderMuted}`,
+                                                        border: `1px solid ${L.borderMuted}`, borderRadius: 12,
                                                         background: L.surfaceAlt,
                                                         padding: "12px",
                                                         cursor: "pointer",
@@ -1325,7 +1325,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                         </div>
 
                                                         {isOwn ? (
-                                                            <span style={{ border: `1px solid ${L.borderMuted}`, padding: "5px 8px", fontFamily: L.mono, fontSize: 8, color: L.textDim, textTransform: "uppercase" }}>
+                                                            <span style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 8, padding: "5px 8px", fontFamily: L.mono, fontSize: 8, color: L.textDim, textTransform: "uppercase" }}>
                                                                 Your Entry
                                                             </span>
                                                         ) : (
@@ -1338,7 +1338,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                                     alignItems: "center",
                                                                     gap: 4,
                                                                     background: quickBackEnabled ? L.gold : "transparent",
-                                                                    border: `1px solid ${L.gold}`,
+                                                                    border: `1px solid ${L.gold}`, borderRadius: 12,
                                                                     color: quickBackEnabled ? L.bg : L.gold,
                                                                     fontFamily: L.mono,
                                                                     fontSize: 9,
@@ -1397,7 +1397,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
             {!loading && subView === "profile" && (
                 <div>
                     {!profile ? (
-                        <div style={{ border: `1px solid ${L.borderMuted}`, padding: 24, fontFamily: L.mono, fontSize: 11, color: L.textMuted }}>
+                        <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 14, padding: 24, fontFamily: L.mono, fontSize: 11, color: L.textMuted }}>
                             Select any startup card in the Support Arena to open its telemetry terminal.
                         </div>
                     ) : (
@@ -1406,7 +1406,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                                 <button
                                     onClick={() => setSubView("leaderboard")}
-                                    style={{ background: "transparent", border: `1px solid ${L.borderMuted}`, color: L.textMuted, fontFamily: L.mono, fontSize: 9, letterSpacing: "0.1em", padding: "6px 12px", cursor: "pointer", textTransform: "uppercase" }}
+                                    style={{ background: "transparent", border: `1px solid ${L.borderMuted}`, borderRadius: 12, color: L.textMuted, fontFamily: L.mono, fontSize: 9, letterSpacing: "0.1em", padding: "6px 12px", cursor: "pointer", textTransform: "uppercase" }}
                                 >
                                     ← 3-Lane Support Arena
                                 </button>
@@ -1419,7 +1419,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                             alignItems: "center",
                                             gap: 6,
                                             background: profile.user_interested ? L.gold : "transparent",
-                                            border: `1px solid ${L.gold}`,
+                                            border: `1px solid ${L.gold}`, borderRadius: 12,
                                             color: profile.user_interested ? L.bg : L.gold,
                                             fontFamily: L.mono,
                                             fontSize: 9,
@@ -1440,7 +1440,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                             <div className="fq-dex-grid" style={{ display: "grid", gridTemplateColumns: "285px minmax(0, 1fr) 305px", gap: 14, alignItems: "start" }}>
 
                                 {/* LEFT RAIL: DEXTools Dense 2x5 Metric Tiles */}
-                                <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+                                <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surface, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
                                     <div style={{ display: "flex", gap: 10, alignItems: "center", borderBottom: `1px solid ${L.borderMuted}`, paddingBottom: 12 }}>
                                         <MonogramBox name={profile.company_name} />
                                         <div style={{ minWidth: 0 }}>
@@ -1466,7 +1466,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                             { label: "MOMENTUM Δ", val: `${profile.momentum_delta_pct >= 0 ? "+" : ""}${profile.momentum_delta_pct.toFixed(1)}%`, accent: profile.momentum_delta_pct > 0 },
                                             { label: "YOUR CREDITS", val: `${profile.user_backed_credits} / ${profile.max_credits_per_startup}`, accent: false },
                                         ].map((tile, i) => (
-                                            <div key={i} style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "10px 8px", textAlign: "center" }}>
+                                            <div key={i} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "10px 8px", textAlign: "center" }}>
                                                 <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.1em", margin: "0 0 4px" }}>{tile.label}</p>
                                                 <p style={{ fontFamily: L.mono, fontSize: 13, fontWeight: 600, color: tile.accent ? L.gold : L.text, margin: 0 }}>
                                                     {tile.val}
@@ -1476,7 +1476,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                     </div>
 
                                     {/* % Support Goal Tile */}
-                                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "10px 12px" }}>
+                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "10px 12px" }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", fontFamily: L.mono, fontSize: 9, marginBottom: 6 }}>
                                             <span style={{ color: L.textDim }}>% SUPPORT SEEK REACHED</span>
                                             <span style={{ color: L.gold }}>{profile.goal_completion_pct.toFixed(1)}%</span>
@@ -1486,7 +1486,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                         </div>
                                     </div>
 
-                                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "10px 12px" }}>
+                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "10px 12px" }}>
                                         <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.1em", margin: "0 0 4px" }}>FOUNDER & DOCS</p>
                                         <p style={{ fontFamily: L.mono, fontSize: 10, color: L.textMuted, margin: "0 0 4px" }}>{profile.founder_name || "Listed"}</p>
                                         <p style={{ fontFamily: L.mono, fontSize: 9, color: L.amber, margin: 0 }}>
@@ -1497,7 +1497,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
 
                                 {/* CENTER PANEL: Candles/Curve Chart + Surety & Verification Tabs */}
                                 <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
-                                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface }}>
+                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, borderBottom: `1px solid ${L.borderMuted}`, padding: "0 14px" }}>
                                             <div style={{ display: "flex" }}>
                                                 {(["24H", "7D", "30D", "SEASON"] as const).map((win) => {
@@ -1527,7 +1527,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                 })}
                                             </div>
 
-                                            <div style={{ display: "flex", border: `1px solid ${L.borderMuted}`, margin: "6px 0" }}>
+                                            <div style={{ display: "flex", border: `1px solid ${L.borderMuted}`, borderRadius: 12, margin: "6px 0" }}>
                                                 <button
                                                     onClick={() => setChartMode("candles")}
                                                     style={{
@@ -1593,7 +1593,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                     </div>
 
                                     {/* Bottom Tabs */}
-                                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface }}>
+                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface }}>
                                         <div style={{ display: "flex", borderBottom: `1px solid ${L.borderMuted}`, padding: "0 12px", overflowX: "auto" }}>
                                             {[
                                                 { id: "surety" as const, label: "Surety & Support Seek" },
@@ -1629,7 +1629,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                         <div style={{ padding: 16 }}>
                                             {profileBottomTab === "surety" && (
                                                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                                                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: 12 }}>
+                                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: 12 }}>
                                                         <p style={{ fontFamily: L.mono, fontSize: 9, color: L.amber, letterSpacing: "0.12em", margin: "0 0 5px" }}>
                                                             SUPPORT SEEK STATEMENT
                                                         </p>
@@ -1638,7 +1638,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                         </p>
                                                     </div>
 
-                                                    <div style={{ border: `1px solid ${L.border}`, background: L.goldSoft, padding: 12 }}>
+                                                    <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.goldSoft, padding: 12 }}>
                                                         <p style={{ fontFamily: L.mono, fontSize: 9, color: L.gold, letterSpacing: "0.12em", margin: "0 0 5px" }}>
                                                             NON-MONETARY MILESTONE SURETY
                                                         </p>
@@ -1650,7 +1650,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                     {profile.surety_deliverables.length > 0 && (
                                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                                                             {profile.surety_deliverables.map((d, idx) => (
-                                                                <div key={idx} style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "8px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                                <div key={idx} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "8px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                                                     <span style={{ fontFamily: L.mono, fontSize: 10, color: L.text }}>{d.title}</span>
                                                                     <VerificationPill label={d.status || "pledged"} />
                                                                 </div>
@@ -1663,7 +1663,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                             {profileBottomTab === "ledger" && (
                                                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                                     {profile.claims.map((c) => (
-                                                        <div key={c.key} style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                                                        <div key={c.key} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                                                             <div>
                                                                 <p style={{ fontFamily: L.mono, fontSize: 10, color: L.text, margin: "0 0 3px" }}>{c.label}</p>
                                                                 {Array.isArray(c.value) && c.value.length > 0 && (
@@ -1680,7 +1680,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
 
                                             {profileBottomTab === "tape" && (
                                                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                                                    <div style={{ border: `1px solid ${L.borderMuted}` }}>
+                                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12 }}>
                                                         <div style={{ padding: "8px 10px", borderBottom: `1px solid ${L.borderMuted}`, fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.1em" }}>
                                                             SUPPORT CAPACITY BANDS
                                                         </div>
@@ -1696,7 +1696,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                         })}
                                                     </div>
 
-                                                    <div style={{ border: `1px solid ${L.borderMuted}` }}>
+                                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12 }}>
                                                         <div style={{ padding: "8px 10px", borderBottom: `1px solid ${L.borderMuted}`, fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.1em" }}>
                                                             RECENT SUPPORT TAPE
                                                         </div>
@@ -1720,7 +1720,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                 </div>
 
                                 {/* RIGHT RAIL: Support Startup Ticket */}
-                                <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+                                <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surface, padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                         <span style={{ fontFamily: L.mono, fontSize: 9, letterSpacing: "0.14em", color: L.gold, textTransform: "uppercase" }}>
                                             Support Startup Ticket
@@ -1730,7 +1730,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
 
                                     <NoticeBanner compact />
 
-                                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "10px 12px", fontFamily: L.mono, fontSize: 10, display: "flex", flexDirection: "column", gap: 5 }}>
+                                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "10px 12px", fontFamily: L.mono, fontSize: 10, display: "flex", flexDirection: "column", gap: 5 }}>
                                         <div style={{ display: "flex", justifyContent: "space-between" }}>
                                             <span style={{ color: L.textDim }}>YOUR WALLET</span>
                                             <span style={{ color: L.gold }}>{wallet ? `${wallet.balance} Credits` : "—"}</span>
@@ -1742,7 +1742,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                     </div>
 
                                     {profile.is_own_company ? (
-                                        <div style={{ border: `1px solid ${L.borderMuted}`, padding: 12, fontFamily: L.mono, fontSize: 10, color: L.textMuted }}>
+                                        <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, padding: 12, fontFamily: L.mono, fontSize: 10, color: L.textMuted }}>
                                             Founders cannot back their own company.
                                         </div>
                                     ) : (
@@ -1755,7 +1755,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                     max={Math.max(1, profile.max_credits_per_startup - profile.user_backed_credits)}
                                                     value={backCredits}
                                                     onChange={(e) => setBackCredits(e.target.value)}
-                                                    style={{ width: "100%", marginTop: 6, background: L.surfaceAlt, border: `1px solid ${L.border}`, color: L.text, fontFamily: L.mono, fontSize: 15, padding: "9px 12px", borderRadius: 0, outline: "none" }}
+                                                    style={{ width: "100%", marginTop: 6, background: L.surfaceAlt, border: `1px solid ${L.border}`, color: L.text, fontFamily: L.mono, fontSize: 15, padding: "9px 12px", borderRadius: 12, outline: "none" }}
                                                 />
                                             </label>
 
@@ -1765,7 +1765,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                         key={amt}
                                                         type="button"
                                                         onClick={() => setBackCredits(String(Math.min(amt, Math.max(1, profile.max_credits_per_startup - profile.user_backed_credits))))}
-                                                        style={{ border: `1px solid ${L.borderMuted}`, background: "transparent", color: L.gold, fontFamily: L.mono, fontSize: 9, padding: "6px 0", cursor: "pointer" }}
+                                                        style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: "transparent", color: L.gold, fontFamily: L.mono, fontSize: 9, padding: "6px 0", cursor: "pointer" }}
                                                     >
                                                         {amt}
                                                     </button>
@@ -1775,7 +1775,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                             <button
                                                 onClick={handleBackStartup}
                                                 disabled={backingBusy || profile.user_backed_credits >= profile.max_credits_per_startup}
-                                                style={{ width: "100%", background: L.gold, border: `1px solid ${L.gold}`, color: L.bg, fontFamily: L.mono, fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", padding: "11px 16px", borderRadius: 0, cursor: "pointer", textTransform: "uppercase", opacity: backingBusy ? 0.6 : 1 }}
+                                                style={{ width: "100%", background: L.gold, border: `1px solid ${L.gold}`, color: L.bg, fontFamily: L.mono, fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", padding: "11px 16px", borderRadius: 12, cursor: "pointer", textTransform: "uppercase", opacity: backingBusy ? 0.6 : 1 }}
                                             >
                                                 {backingBusy ? "Processing..." : "Back"}
                                             </button>
@@ -1791,11 +1791,11 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
             {/* ── 3. JOIN THE LEAGUE + SUPPORT SEEK + ENCRYPTED UPLOAD ── */}
             {!loading && subView === "join" && (
                 loadingCompanies ? (
-                    <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 36, fontFamily: L.mono, fontSize: 11, color: L.textMuted }}>
+                    <div style={{ border: `1px solid ${L.border}`, borderRadius: 14, background: L.surface, padding: 36, fontFamily: L.mono, fontSize: 11, color: L.textMuted }}>
                         Loading registered company profile...
                     </div>
                 ) : !selectedCompany ? (
-                    <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 32, display: "flex", flexDirection: "column", gap: 14, maxWidth: 680 }}>
+                    <div style={{ border: `1px solid ${L.border}`, borderRadius: 14, background: L.surface, padding: 32, display: "flex", flexDirection: "column", gap: 14, maxWidth: 680 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                             <Building2 size={20} color={L.gold} />
                             <h3 style={{ fontFamily: L.serif, fontSize: 22, margin: 0, color: L.text }}>
@@ -1822,7 +1822,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                     letterSpacing: "0.12em",
                                     textTransform: "uppercase",
                                     textDecoration: "none",
-                                    borderRadius: 0,
+                                    borderRadius: 12,
                                 }}
                             >
                                 <Building2 size={13} />
@@ -1832,14 +1832,14 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                     </div>
                 ) : (
                 <div className="fq-league-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 380px", gap: 20 }}>
-                    <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
+                    <div style={{ border: `1px solid ${L.border}`, borderRadius: 14, background: L.surface, padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
                         <h3 style={{ fontFamily: L.serif, fontSize: 20, margin: 0, color: L.text }}>
                             Join the League & Publish Support Seek
                         </h3>
                         <NoticeBanner compact />
 
                         {/* Canonical Company Selector & Read-Only Identity */}
-                        <div style={{ border: `1px solid ${L.border}`, background: L.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                     <Building2 size={14} color={L.gold} />
@@ -1862,7 +1862,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                             applyCompanyFields(chosen);
                                         }
                                     }}
-                                    style={{ width: "100%", background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, padding: "8px 10px", fontFamily: L.mono, fontSize: 11, borderRadius: 0 }}
+                                    style={{ width: "100%", background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, padding: "8px 10px", fontFamily: L.mono, fontSize: 11, borderRadius: 12 }}
                                 >
                                     {registeredCompanies.map((c) => (
                                         <option key={c.id} value={c.id}>
@@ -1897,34 +1897,34 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                 <VerificationPill label={`KYB: ${selectedCompany.kyb_status}`} />
                                 <VerificationPill label={`KYC: ${selectedCompany.kyc_status}`} />
                                 {selectedCompany.dpiit_recognized && (
-                                    <span style={{ fontFamily: L.mono, fontSize: 9, color: L.gold, border: `1px solid ${L.border}`, padding: "2px 7px" }}>
+                                    <span style={{ fontFamily: L.mono, fontSize: 9, color: L.gold, border: `1px solid ${L.border}`, borderRadius: 8, padding: "2px 7px" }}>
                                         DPIIT {selectedCompany.dpiit_number || "Recognized"}
                                     </span>
                                 )}
                             </div>
                         </div>
 
-                        <div style={{ border: `1px solid ${L.border}`, background: L.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                             <p style={{ fontFamily: L.mono, fontSize: 9, color: L.gold, letterSpacing: "0.12em", margin: 0 }}>
                                 SUPPORT SEEK & NON-MONETARY MILESTONE SURETY
                             </p>
                             <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 10 }}>
                                 <label style={{ fontFamily: L.mono, fontSize: 9, color: L.textDim }}>
                                     SUPPORT GOAL (CREDITS)
-                                    <input type="number" min={100} value={supportGoalInput} onChange={(e) => setSupportGoalInput(e.target.value)} style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 12 }} />
+                                    <input type="number" min={100} value={supportGoalInput} onChange={(e) => setSupportGoalInput(e.target.value)} style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, borderRadius: 12, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 12 }} />
                                 </label>
                                 <label style={{ fontFamily: L.mono, fontSize: 9, color: L.textDim }}>
                                     WHAT SUPPORT WE SEEK
-                                    <input value={supportSeekInput} onChange={(e) => setSupportSeekInput(e.target.value)} placeholder="e.g. Seeking 250 beta testers and enterprise pilots" style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 12 }} />
+                                    <input value={supportSeekInput} onChange={(e) => setSupportSeekInput(e.target.value)} placeholder="e.g. Seeking 250 beta testers and enterprise pilots" style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, borderRadius: 12, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 12 }} />
                                 </label>
                             </div>
                             <label style={{ fontFamily: L.mono, fontSize: 9, color: L.textDim }}>
                                 SURETY PLEDGE (NON-MONETARY MILESTONE COMMITMENT)
-                                <input value={suretyPledgeInput} onChange={(e) => setSuretyPledgeInput(e.target.value)} placeholder="e.g. Monthly verified shipping logs + priority beta access for supporters" style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 12 }} />
+                                <input value={suretyPledgeInput} onChange={(e) => setSuretyPledgeInput(e.target.value)} placeholder="e.g. Monthly verified shipping logs + priority beta access for supporters" style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, borderRadius: 12, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 12 }} />
                             </label>
                             <label style={{ fontFamily: L.mono, fontSize: 9, color: L.textDim }}>
                                 DELIVERABLES (ONE PER LINE)
-                                <textarea rows={2} value={deliverablesInput} onChange={(e) => setDeliverablesInput(e.target.value)} style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 11 }} />
+                                <textarea rows={2} value={deliverablesInput} onChange={(e) => setDeliverablesInput(e.target.value)} style={{ width: "100%", marginTop: 4, background: L.bg, border: `1px solid ${L.borderMuted}`, borderRadius: 12, color: L.text, padding: "7px 9px", fontFamily: L.mono, fontSize: 11 }} />
                             </label>
                         </div>
 
@@ -1951,7 +1951,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                 fontFamily: L.mono,
                                                 fontSize: 9,
                                                 padding: "6px 10px",
-                                                borderRadius: 0,
+                                                borderRadius: 12,
                                                 cursor: "pointer",
                                             }}
                                         >
@@ -1970,17 +1970,17 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                         </div>
 
                         <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-                            <button type="button" onClick={() => handleSaveEntry(false)} disabled={submittingEntry} style={{ background: "transparent", border: `1px solid ${L.border}`, color: L.gold, fontFamily: L.mono, fontSize: 10, letterSpacing: "0.12em", padding: "10px 16px", borderRadius: 0, cursor: "pointer", textTransform: "uppercase" }}>
+                            <button type="button" onClick={() => handleSaveEntry(false)} disabled={submittingEntry} style={{ background: "transparent", border: `1px solid ${L.border}`, color: L.gold, fontFamily: L.mono, fontSize: 10, letterSpacing: "0.12em", padding: "10px 16px", borderRadius: 12, cursor: "pointer", textTransform: "uppercase" }}>
                                 Save Draft
                             </button>
-                            <button type="button" onClick={() => handleSaveEntry(true)} disabled={submittingEntry} style={{ background: L.gold, border: `1px solid ${L.gold}`, color: L.bg, fontFamily: L.mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", padding: "10px 18px", borderRadius: 0, cursor: "pointer", textTransform: "uppercase" }}>
+                            <button type="button" onClick={() => handleSaveEntry(true)} disabled={submittingEntry} style={{ background: L.gold, border: `1px solid ${L.gold}`, color: L.bg, fontFamily: L.mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", padding: "10px 18px", borderRadius: 12, cursor: "pointer", textTransform: "uppercase" }}>
                                 {submittingEntry ? "Saving..." : "Join the League"}
                             </button>
                         </div>
                     </div>
 
                     {/* Encrypted Document Uploads Column */}
-                    <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+                    <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 14, background: L.surface, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                             <p style={{ fontFamily: L.mono, fontSize: 9, letterSpacing: "0.14em", color: L.gold, margin: 0, textTransform: "uppercase" }}>
                                 Verification Vault
@@ -1994,20 +1994,20 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                             </p>
                         ) : (
                             <>
-                                <div style={{ border: `1px solid ${L.borderMuted}`, padding: "10px 12px", background: L.surfaceAlt }}>
+                                <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, padding: "10px 12px", background: L.surfaceAlt }}>
                                     <p style={{ fontFamily: L.mono, fontSize: 9, color: L.textDim, margin: "0 0 4px" }}>CURRENT ENTRY STATUS</p>
                                     <VerificationPill label={myEntries[0].status} />
                                 </div>
                                 {requiredDocTypes.map((docType) => {
                                     const uploaded = (myEntries[0].documents || []).find((d: any) => d.type === docType);
                                     const companyCertMeta =
-                                        docType === "incorporation"
+                                        docType === "incorporation_certificate"
                                             ? selectedCompany.compliance_docs?.cert_incorporation
                                             : null;
                                     const docLabel = DOC_TYPE_LABELS[docType] || docType;
 
                                     return (
-                                        <div key={docType} style={{ border: `1px solid ${L.borderMuted}`, padding: "12px", background: L.surfaceAlt, display: "flex", flexDirection: "column", gap: 8 }}>
+                                        <div key={docType} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, padding: "12px", background: L.surfaceAlt, display: "flex", flexDirection: "column", gap: 8 }}>
                                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                                 <span style={{ fontFamily: L.mono, fontSize: 10, color: L.text }}>
                                                     {docLabel}
@@ -2032,7 +2032,7 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                                     }
                                                     style={{
                                                         background: L.goldWash,
-                                                        border: `1px solid ${L.border}`,
+                                                        border: `1px solid ${L.border}`, borderRadius: 12,
                                                         color: L.gold,
                                                         fontFamily: L.mono,
                                                         fontSize: 9,
@@ -2069,27 +2069,27 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <NoticeBanner />
                     {!wallet ? (
-                        <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: 28, textAlign: "center", fontFamily: L.mono, fontSize: 10, color: L.textMuted }}>
+                        <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 14, background: L.surface, padding: 28, textAlign: "center", fontFamily: L.mono, fontSize: 10, color: L.textMuted }}>
                             Sign in during an active Startup League season to access your 1,000 free Credits.
                         </div>
                     ) : (
                         <>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-                                <div style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 18 }}>
+                                <div style={{ border: `1px solid ${L.border}`, borderRadius: 12, background: L.surface, padding: 18 }}>
                                     <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.14em", margin: "0 0 6px" }}>AVAILABLE CREDITS</p>
                                     <p style={{ fontFamily: L.mono, fontSize: 28, color: L.gold, margin: 0, fontWeight: 600 }}>{wallet.balance}</p>
                                 </div>
-                                <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: 18 }}>
+                                <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface, padding: 18 }}>
                                     <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.14em", margin: "0 0 6px" }}>SEASON GRANT</p>
                                     <p style={{ fontFamily: L.mono, fontSize: 22, color: L.text, margin: 0 }}>{wallet.credits_per_user} Credits</p>
                                 </div>
-                                <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: 18 }}>
+                                <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface, padding: 18 }}>
                                     <p style={{ fontFamily: L.mono, fontSize: 8, color: L.textDim, letterSpacing: "0.14em", margin: "0 0 6px" }}>PER-STARTUP LIMIT</p>
                                     <p style={{ fontFamily: L.mono, fontSize: 22, color: L.text, margin: 0 }}>{wallet.max_credits_per_startup} Max</p>
                                 </div>
                             </div>
 
-                            <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: 18 }}>
+                            <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surface, padding: 18 }}>
                                 <p style={{ fontFamily: L.mono, fontSize: 9, letterSpacing: "0.14em", color: L.amber, margin: "0 0 12px", textTransform: "uppercase" }}>
                                     Final Backing History
                                 </p>
@@ -2113,12 +2113,12 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
             {!loading && subView === "admin" && isAdmin && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     {adminEntries.length === 0 ? (
-                        <div style={{ border: `1px solid ${L.borderMuted}`, background: L.surface, padding: 28, fontFamily: L.mono, fontSize: 10, color: L.textMuted }}>
+                        <div style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 14, background: L.surface, padding: 28, fontFamily: L.mono, fontSize: 10, color: L.textMuted }}>
                             No Startup League submissions in queue.
                         </div>
                     ) : (
                         adminEntries.map((item) => (
-                            <div key={item.id} style={{ border: `1px solid ${L.border}`, background: L.surface, padding: 20 }}>
+                            <div key={item.id} style={{ border: `1px solid ${L.border}`, borderRadius: 14, background: L.surface, padding: 20 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                                     <div>
                                         <h4 style={{ fontFamily: L.serif, fontSize: 18, margin: 0, color: L.text }}>{item.company_name}</h4>
@@ -2130,18 +2130,18 @@ export function StartupLeagueSection({ leagueConfig, userRole = "founder" }: Sta
                                 </div>
                                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                     {(item.documents || []).map((doc: any) => (
-                                        <div key={doc.id} style={{ border: `1px solid ${L.borderMuted}`, background: L.surfaceAlt, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                                        <div key={doc.id} style={{ border: `1px solid ${L.borderMuted}`, borderRadius: 12, background: L.surfaceAlt, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
                                             <div style={{ fontFamily: L.mono, fontSize: 10 }}>
                                                 <span style={{ color: L.text }}>{DOC_TYPE_LABELS[doc.type] || doc.type}</span>{" "}
                                                 <span style={{ color: L.textDim }}>({doc.status})</span>
                                             </div>
                                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                                <input placeholder="Rejection note" value={rejectReasons[doc.id] || ""} onChange={(e) => setRejectReasons((p) => ({ ...p, [doc.id]: e.target.value }))} style={{ background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, fontFamily: L.mono, fontSize: 10, padding: "4px 8px", borderRadius: 0 }} />
+                                                <input placeholder="Rejection note" value={rejectReasons[doc.id] || ""} onChange={(e) => setRejectReasons((p) => ({ ...p, [doc.id]: e.target.value }))} style={{ background: L.bg, border: `1px solid ${L.borderMuted}`, color: L.text, fontFamily: L.mono, fontSize: 10, padding: "4px 8px", borderRadius: 12 }} />
                                                 <button type="button" disabled={adminBusyId === doc.id} onClick={() => handleReviewDoc(doc.id, "verified", true, true)} style={{ background: L.gold, color: L.bg, border: "none", padding: "5px 10px", fontFamily: L.mono, fontSize: 9, fontWeight: 700, cursor: "pointer", textTransform: "uppercase" }}>
                                                     <Award size={10} style={{ display: "inline", marginRight: 4 }} />
                                                     Verify + Pass Gates
                                                 </button>
-                                                <button type="button" disabled={adminBusyId === doc.id} onClick={() => handleReviewDoc(doc.id, "rejected")} style={{ background: "transparent", border: `1px solid ${L.border}`, color: L.gold, padding: "5px 10px", fontFamily: L.mono, fontSize: 9, cursor: "pointer", textTransform: "uppercase" }}>
+                                                <button type="button" disabled={adminBusyId === doc.id} onClick={() => handleReviewDoc(doc.id, "rejected")} style={{ background: "transparent", border: `1px solid ${L.border}`, borderRadius: 8, color: L.gold, padding: "5px 10px", fontFamily: L.mono, fontSize: 9, cursor: "pointer", textTransform: "uppercase" }}>
                                                     <XCircle size={10} style={{ display: "inline", marginRight: 4 }} />
                                                     Reject
                                                 </button>

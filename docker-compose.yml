@@ -1,110 +1,321 @@
-version: "3.9"
-
 services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: founderhq-postgres
+    ports:
+      - "5432:5432"
+    command:
+      [
+        "postgres",
+        "-c", "wal_level=replica",
+        "-c", "max_wal_senders=10",
+        "-c", "max_replication_slots=10",
+        "-c", "hot_standby=on"
+      ]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: founderhq
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-league-db.sql:/docker-entrypoint-initdb.d/01-init-league-db.sql:ro
+      - ./docker/postgres/init-replication.sh:/docker-entrypoint-initdb.d/02-init-replication.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  postgres-replica:
+    image: pgvector/pgvector:pg16
+    container_name: founderhq-postgres-replica
+    ports:
+      - "5433:5432"
+    environment:
+      PGUSER: postgres
+      PGPASSWORD: replicator_pass
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    entrypoint:
+      [
+        "bash",
+        "-c",
+        "if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then rm -rf /var/lib/postgresql/data/* && until pg_isready -h postgres -p 5432 -U postgres; do sleep 2; done && PGPASSWORD=replicator_pass pg_basebackup -h postgres -p 5432 -U replicator -D /var/lib/postgresql/data -Fp -Xs -R -P; fi && chown -R postgres:postgres /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data && exec gosu postgres postgres -c hot_standby=on"
+      ]
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   mongodb:
     image: mongo:7.0.34-jammy
+    container_name: founderhq-mongodb
     ports:
       - "27017:27017"
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo_data:/data/db
     environment:
       MONGO_INITDB_DATABASE: founderhq
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
-  backend:
-    build: ./backend-python
+  mongodb-replica:
+    image: mongo:7.0.34-jammy
+    container_name: founderhq-mongodb-replica
     ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    environment:
-      MONGO_URL: mongodb://mongodb:27017
-      DB_NAME: founderhq
-      JWT_SECRET: founderhq-super-secret-key-2024
-      HUDDLE_SERVICE_URL: http://huddle-service:5001
-      FUNDRAISE_WS_URL: http://fundraise-ws:5002
-      RECOMMENDATION_SERVICE_URL: http://recommendation-service:8003
-      AGENTIC_SERVICE_URL: http://agentic-service:8004
-      REDIS_URL: redis://redis:6379
+      - "27018:27017"
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
-      - ./backend-python:/app
-      - ./firebase.json:/app/firebase-service-key.json
+      - mongo_replica_data:/data/db
     depends_on:
-      - mongodb
-      - agentic-service
-      - redis
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
-  frontend:
-    build:
-      context: ./frontend-nextjs
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
-    ports:
-      - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
-      NEXT_PUBLIC_WS_URL: ws://localhost:8000
+  mongodb-init-rs:
+    image: mongo:7.0.34-jammy
+    container_name: founderhq-mongodb-init-rs
     depends_on:
-      - backend
+      mongodb:
+        condition: service_healthy
+      mongodb-replica:
+        condition: service_healthy
+    entrypoint:
+      [
+        "bash",
+        "-c",
+        "mongosh --host mongodb:27017 --eval 'try { rs.status(); } catch (e) { rs.initiate({_id: \"rs0\", members: [{_id: 0, host: \"mongodb:27017\", priority: 2}, {_id: 1, host: \"mongodb-replica:27017\", priority: 1}]}); }'"
+      ]
+    restart: "no"
 
-  admin-panel:
-    build:
-      context: ./admin-panel
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: founderhq-rabbitmq
     ports:
-      - "3001:3001"
+      - "5672:5672"
+      - "15672:15672"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
-    depends_on:
-      - backend
-
-  huddle-service:
-    build:
-      context: ./huddle-feature
-      dockerfile: Dockerfile
-    ports:
-      - "5001:5001"
-    environment:
-      MONGO_URI: mongodb://mongodb:27017/huddle_db
-      JWT_SECRET: founderhq-super-secret-key-2024
-      STUN_SERVER: stun:stun.l.google.com:19302
-      REDIS_URL: redis://redis:6379
-    depends_on:
-      - mongodb
-      - redis
-
-  fundraise-ws:
-    build:
-      context: ./fundraise-ws
-      dockerfile: Dockerfile
-    ports:
-      - "5002:5002"
-    environment:
-      MONGO_URI: mongodb://mongodb:27017/founderhq
-      JWT_SECRET: founderhq-super-secret-key-2024
-      BACKEND_URL: http://backend:8000
-      PORT: 5002
-      REDIS_URL: redis://redis:6379
-    depends_on:
-      - mongodb
-      - redis
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
+    container_name: founderhq-redis
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
-  recommendation-service:
-    build: ./recommendation-service
+  redis-replica:
+    image: redis:7-alpine
+    container_name: founderhq-redis-replica
     ports:
-      - "8003:8003"
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:5432/founderhq
-      RABBITMQ_URL: amqp://guest:guest@host.docker.internal:5672/
-      REDIS_URL: redis://redis:6379
+      - "6380:6379"
+    command: ["redis-server", "--replicaof", "redis", "6379"]
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: founderhq-ollama
+    ports:
+      - "11434:11434"
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:--1}
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+      OLLAMA_FLASH_ATTENTION: ${OLLAMA_FLASH_ATTENTION:-1}
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: ${NVIDIA_DRIVER_CAPABILITIES:-compute,utility}
+    volumes:
+      - ollama_models:/root/.ollama
+    # To enforce NVIDIA GPU passthrough on WSL2/Linux with NVIDIA Container Toolkit, uncomment below:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  ai-gateway:
+    build:
+      context: ./ai-gateway
+      dockerfile: Dockerfile
+    container_name: founderhq-ai-gateway
+    ports:
+      - "8006:8006"
+    environment:
+      SERVICE_PORT: 8006
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      AI_MODEL_DEFAULT: ${AI_MODEL_DEFAULT:-llama3.2:latest}
+      AI_MODEL_PLANNING: ${AI_MODEL_PLANNING:-llama3.2:latest}
+      AI_MODEL_JSON: ${AI_MODEL_JSON:-llama3.2:latest}
+      AI_MODEL_CHAT: ${AI_MODEL_CHAT:-llama3.2:latest}
+      AI_FALLBACK_MODELS: ${AI_FALLBACK_MODELS:-qwen2.5:1.5b,llama3.2:1b}
+      AI_MAX_CONCURRENT_INFERENCE: ${AI_MAX_CONCURRENT_INFERENCE:-1}
+      AI_MAX_QUEUE_SIZE: ${AI_MAX_QUEUE_SIZE:-32}
+      AI_QUEUE_TIMEOUT_SECONDS: ${AI_QUEUE_TIMEOUT_SECONDS:-120}
+      AI_REQUEST_TIMEOUT_SECONDS: ${AI_REQUEST_TIMEOUT_SECONDS:-90}
+      AI_DEFAULT_NUM_CTX: ${AI_DEFAULT_NUM_CTX:-3072}
+      AI_CPU_FALLBACK_NUM_CTX: ${AI_CPU_FALLBACK_NUM_CTX:-1536}
+      AI_OLLAMA_KEEP_ALIVE: ${AI_OLLAMA_KEEP_ALIVE:--1}
+      AI_CPU_FALLBACK_ON_OOM: ${AI_CPU_FALLBACK_ON_OOM:-true}
+      AI_ENABLE_GEMINI_FAILOVER: ${AI_ENABLE_GEMINI_FAILOVER:-false}
+      AI_TASK_PROVIDER_OVERRIDES: ${AI_TASK_PROVIDER_OVERRIDES:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/founderhq
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ai_voices:/app/voices
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    restart: unless-stopped
+
+
+
+
+  fundraising-service:
+    build:
+      context: .
+      dockerfile: fundraising-service/Dockerfile
+    container_name: founderhq-fundraising-service
+    ports:
+      - "8007:8007"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/founderhq
+      DATABASE_READ_URL: postgresql://postgres:postgres@postgres-replica:5432/founderhq
+      MONGO_URL: mongodb://mongodb:27017/founderhq?replicaSet=rs0
+      MONGO_READ_URL: mongodb://mongodb-replica:27017/founderhq?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      FUNDRAISE_WS_URL: http://fundraise-ws:5002
+      JWT_SECRET: ${JWT_SECRET:-founderhq-super-secret-key-2024}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  market-service:
+    build:
+      context: .
+      dockerfile: market-service/Dockerfile
+    container_name: founderhq-market-service
+    ports:
+      - "8008:8008"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/founderhq
+      DATABASE_READ_URL: postgresql://postgres:postgres@postgres-replica:5432/founderhq
+      MONGO_URL: mongodb://mongodb:27017/founderhq?replicaSet=rs0
+      MONGO_READ_URL: mongodb://mongodb-replica:27017/founderhq?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      FINHUB_API_KEY: ${FINHUB_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-founderhq-super-secret-key-2024}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  core-service:
+    build:
+      context: ./core-service
+      dockerfile: Dockerfile
+    container_name: founderhq-core-service
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/founderhq
+      DATABASE_READ_URL: postgresql://postgres:postgres@postgres-replica:5432/founderhq
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-founderhq-super-secret-key-2024}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-replica:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: founderhq-notification-service
+    ports:
+      - "8002:8002"
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/notification_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      SMTP_USER: ${ADMIN_EMAIL:-}
+      SMTP_PASS: ${APP_CODE:-}
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: 587
+    volumes:
+      - ./notification-service/uploads:/usr/src/app/uploads
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
 
   n8n:
     build:
@@ -126,24 +337,17 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
-  agentic-service:
-    build:
-      context: ./agentic-service
-      dockerfile: Dockerfile
-    container_name: founderhq-agentic-service
-    ports:
-      - "8004:8004"
-    environment:
-      MONGO_URL: mongodb://mongodb:27017
-      DB_NAME: founderhq
-      JWT_SECRET: founderhq-super-secret-key-2024
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-    depends_on:
-      - mongodb
+
 
 volumes:
+  postgres_data:
+  postgres_replica_data:
   mongo_data:
+  mongo_replica_data:
   n8n_data:
+  ollama_models:
+  ai_voices:

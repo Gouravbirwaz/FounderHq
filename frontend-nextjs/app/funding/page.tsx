@@ -8,6 +8,7 @@ import { ToastProvider, toast } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { formatINR } from "@/lib/fundingUpload";
+import { APP_THEME } from "@/lib/theme";
 import VaultDocumentPicker, { VaultDocSummary } from "@/components/vault/VaultDocumentPicker";
 import {
     Landmark, Search, ShieldCheck, Lock, Play, Calendar, Users,
@@ -17,24 +18,24 @@ import {
 } from "lucide-react";
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    goldDim:      "#B8892A",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
-    warnBg:       "rgba(196,160,58,0.08)",
-    down:         "#F43F5E",
-    downBg:       "rgba(244,63,94,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
-    border:       "var(--border-subtle, rgba(255,255,255,0.07))",
-    borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
-    mono:         "'DM Mono', monospace",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    goldDim:      APP_THEME.textMuted,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    down:         APP_THEME.down,
+    downBg:       APP_THEME.downBg,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
 };
 
 interface CampaignDoc {
@@ -530,7 +531,7 @@ export default function FundingPage() {
                     name: user?.name || "",
                     email: user?.email || "",
                 },
-                theme: { color: "#F5C563" },
+                theme: { color: "var(--accent-violet, #FFFFFF)" },
                 modal: { ondismiss: () => setPitchActionBusy(null) },
             };
             const rzp = new (window as any).Razorpay(options);
@@ -598,7 +599,7 @@ export default function FundingPage() {
             <div style={{ maxWidth: 1400, margin: "0 auto", padding: "28px 24px 80px", fontFamily: "Outfit, sans-serif" }}>
                 {/* ── Header Banner ─────────────────────────────────────────── */}
                 <div style={{
-                    border: `1px solid ${T.borderStrong}`,
+                    border: `1px solid ${T.borderStrong}`, borderRadius: 14,
                     backgroundColor: T.card,
                     padding: "28px 32px",
                     marginBottom: 24,
@@ -611,7 +612,7 @@ export default function FundingPage() {
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                                 <span style={{
                                     display: "inline-flex", alignItems: "center", gap: 6,
-                                    padding: "3px 10px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                    padding: "3px 10px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                     fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold,
                                     textTransform: "uppercase", letterSpacing: "0.12em",
                                 }}>
@@ -619,7 +620,7 @@ export default function FundingPage() {
                                 </span>
                                 {user?.is_accredited_investor && (
                                     <span style={{
-                                        padding: "3px 10px", background: T.upBg, border: "1px solid rgba(91,175,133,0.3)",
+                                        padding: "3px 10px", background: T.upBg, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 8,
                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.up,
                                         textTransform: "uppercase", letterSpacing: "0.1em",
                                     }}>
@@ -639,7 +640,7 @@ export default function FundingPage() {
                             {!isInvestorVerified && (
                                 <Link href="/investor/verify" style={{ textDecoration: "none" }}>
                                     <button style={{
-                                        padding: "10px 18px", background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                        padding: "10px 18px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                         textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer",
                                         display: "flex", alignItems: "center", gap: 6,
@@ -665,7 +666,7 @@ export default function FundingPage() {
                                             setShowLaunchModal(true);
                                         }}
                                         style={{
-                                            padding: "10px 20px", background: T.gold, border: `1px solid ${T.gold}`,
+                                            padding: "10px 20px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                             color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                             textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer",
                                             display: "flex", alignItems: "center", gap: 6,
@@ -679,7 +680,7 @@ export default function FundingPage() {
                                             setShowPitchModal(true);
                                         }}
                                         style={{
-                                            padding: "10px 16px", background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                            padding: "10px 16px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                             color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                             textTransform: "uppercase", letterSpacing: "0.08em", cursor: "pointer",
                                             display: "flex", alignItems: "center", gap: 6,
@@ -691,7 +692,7 @@ export default function FundingPage() {
                             )}
                             <Link href="/company" style={{ textDecoration: "none" }}>
                                 <button style={{
-                                    padding: "10px 16px", background: T.surface, border: borderLine,
+                                    padding: "10px 16px", background: T.surface, border: borderLine, borderRadius: 12,
                                     color: T.textMuted, fontFamily: T.mono, fontSize: 10, fontWeight: 600,
                                     textTransform: "uppercase", letterSpacing: "0.08em", cursor: "pointer",
                                     display: "flex", alignItems: "center", gap: 6,
@@ -711,7 +712,7 @@ export default function FundingPage() {
                             { label: "Active Rounds", value: String(stats?.active_rounds_count ?? campaigns.filter(c => c.status === "active").length), color: T.text },
                             { label: "Committed Investors", value: String(stats?.unique_investors ?? 0), color: T.text },
                         ].map((kpi) => (
-                            <div key={kpi.label} style={{ padding: "14px 16px", background: T.surface, border: borderLine }}>
+                            <div key={kpi.label} style={{ padding: "14px 16px", background: T.surface, border: borderLine, borderRadius: 12 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em" }}>
                                     {kpi.label}
                                 </div>
@@ -726,7 +727,7 @@ export default function FundingPage() {
                 {/* ── Mode Switcher & Filters ───────────────────────────────── */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 24 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-                        <div style={{ display: "flex", border: borderLine, background: T.card }}>
+                        <div style={{ display: "flex", border: borderLine, borderRadius: 12, background: T.card }}>
                             <button
                                 onClick={() => setViewMode("rounds")}
                                 style={{
@@ -754,7 +755,7 @@ export default function FundingPage() {
                         <button
                             onClick={loadAllData}
                             style={{
-                                padding: "8px 14px", background: "transparent", border: borderLine,
+                                padding: "8px 14px", background: "transparent", border: borderLine, borderRadius: 12,
                                 color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                 textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer",
                                 display: "flex", alignItems: "center", gap: 6,
@@ -766,7 +767,7 @@ export default function FundingPage() {
 
                     <div style={{
                         display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center",
-                        background: T.card, border: borderLine, padding: 14,
+                        background: T.card, border: borderLine, borderRadius: 12, padding: 14,
                     }}>
                         <div style={{ position: "relative", flex: "1 1 280px", maxWidth: 420 }}>
                             <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textDim }} />
@@ -777,7 +778,7 @@ export default function FundingPage() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 style={{
                                     width: "100%", padding: "9px 12px 9px 36px", background: T.surface,
-                                    border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 12, outline: "none",
+                                    border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 12, outline: "none",
                                 }}
                             />
                         </div>
@@ -789,7 +790,7 @@ export default function FundingPage() {
                                     value={selectedSector}
                                     onChange={(e) => setSelectedSector(e.target.value)}
                                     style={{
-                                        padding: "9px 12px", background: T.surface, border: borderLine,
+                                        padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12,
                                         color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none",
                                     }}
                                 >
@@ -801,7 +802,7 @@ export default function FundingPage() {
                                     value={selectedInstrument}
                                     onChange={(e) => setSelectedInstrument(e.target.value)}
                                     style={{
-                                        padding: "9px 12px", background: T.surface, border: borderLine,
+                                        padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12,
                                         color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none",
                                     }}
                                 >
@@ -811,7 +812,7 @@ export default function FundingPage() {
                                     <option value="ccd">Compulsory Convertible Debenture (CCD)</option>
                                     <option value="revenue_share">Revenue Share</option>
                                 </select>
-                                <div style={{ display: "flex", border: borderLine }}>
+                                <div style={{ display: "flex", border: borderLine, borderRadius: 12 }}>
                                     {(["all", "active", "pending_approval", "completed"] as const).map((tab) => (
                                         <button
                                             key={tab}
@@ -840,7 +841,7 @@ export default function FundingPage() {
                     </div>
                 ) : viewMode === "rounds" ? (
                     filteredCampaigns.length === 0 ? (
-                        <div style={{ textAlign: "center", padding: "72px 24px", border: `1px dashed ${T.borderStrong}`, background: T.card }}>
+                        <div style={{ textAlign: "center", padding: "72px 24px", border: `1px dashed ${T.borderStrong}`, borderRadius: 12, background: T.card }}>
                             <Building2 size={28} style={{ color: T.textDim, margin: "0 auto 12px" }} />
                             <h3 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>No matching raise rounds</h3>
                             <p style={{ fontSize: 12, color: T.textMuted, margin: "0 0 18px" }}>
@@ -875,7 +876,7 @@ export default function FundingPage() {
                                         key={cid}
                                         onClick={() => router.push(`/funding/${cid}`)}
                                         style={{
-                                            background: T.card, border: borderLine, borderTop: `2px solid ${statusColor}`,
+                                            background: T.card, border: borderLine, borderRadius: 14, borderTop: `2px solid ${statusColor}`,
                                             padding: 22, display: "flex", flexDirection: "column", justifyContent: "space-between",
                                             gap: 18, cursor: "pointer", transition: "border-color 0.2s",
                                         }}
@@ -889,13 +890,13 @@ export default function FundingPage() {
                                                     <span style={{
                                                         padding: "2px 8px", fontFamily: T.mono, fontSize: 8, fontWeight: 700,
                                                         textTransform: "uppercase", letterSpacing: "0.08em",
-                                                        background: T.surface, border: `1px solid ${statusColor}40`, color: statusColor,
+                                                        background: T.surface, border: `1px solid color-mix(in srgb, ${statusColor} 25%, transparent)`, borderRadius: 8, color: statusColor,
                                                     }}>
                                                         {c.status.replace("_", " ")}
                                                     </span>
                                                     <span style={{
                                                         padding: "2px 8px", fontFamily: T.mono, fontSize: 8, fontWeight: 700,
-                                                        textTransform: "uppercase", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                                        textTransform: "uppercase", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8, color: T.gold,
                                                     }}>
                                                         {(c.instrument_type || "safe").toUpperCase()}
                                                     </span>
@@ -903,7 +904,7 @@ export default function FundingPage() {
                                                         <span style={{
                                                             display: "inline-flex", alignItems: "center", gap: 3,
                                                             padding: "2px 6px", fontFamily: T.mono, fontSize: 8, fontWeight: 700,
-                                                            background: T.upBg, color: T.up, border: "1px solid rgba(91,175,133,0.3)",
+                                                            background: T.upBg, color: T.up, border: "1px solid rgba(16, 185, 129,0.3)", borderRadius: 8,
                                                         }}>
                                                             <ShieldCheck size={9} /> KYB
                                                         </span>
@@ -943,19 +944,19 @@ export default function FundingPage() {
 
                                             {/* Institutional Terms Grid */}
                                             <div className="grid grid-cols-2" style={{ gap: 8 }}>
-                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine }}>
+                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine, borderRadius: 12 }}>
                                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Valuation / Cap</div>
                                                     <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.text, marginTop: 2 }}>{formatINR(c.valuation)}</div>
                                                 </div>
-                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine }}>
+                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine, borderRadius: 12 }}>
                                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Target Raise</div>
                                                     <div style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: T.gold, marginTop: 2 }}>{formatINR(c.funding_goal)}</div>
                                                 </div>
-                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine }}>
+                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine, borderRadius: 12 }}>
                                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Min Ticket</div>
                                                     <div style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 600, color: T.text, marginTop: 2 }}>{formatINR(c.min_investment)}</div>
                                                 </div>
-                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine }}>
+                                                <div style={{ padding: "10px 12px", background: T.surface, border: borderLine, borderRadius: 12 }}>
                                                     <div style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase" }}>Indicative Equity</div>
                                                     <div style={{ fontFamily: T.mono, fontSize: 12, fontWeight: 600, color: T.text, marginTop: 2 }}>{c.equity_offered}%</div>
                                                 </div>
@@ -987,7 +988,7 @@ export default function FundingPage() {
                                                         router.push(`/funding/${cid}`);
                                                     }}
                                                     style={{
-                                                        padding: "9px 10px", background: T.surface, border: borderLine,
+                                                        padding: "9px 10px", background: T.surface, border: borderLine, borderRadius: 12,
                                                         color: T.text, fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         textTransform: "uppercase", cursor: "pointer",
                                                     }}
@@ -1000,7 +1001,7 @@ export default function FundingPage() {
                                                     style={{ textDecoration: "none" }}
                                                 >
                                                     <button style={{
-                                                        width: "100%", padding: "9px 10px", background: T.gold, border: `1px solid ${T.gold}`,
+                                                        width: "100%", padding: "9px 10px", background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12,
                                                         color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         textTransform: "uppercase", cursor: "pointer",
                                                         display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
@@ -1015,7 +1016,7 @@ export default function FundingPage() {
                                                     onClick={(e) => handleApproveCampaign(e, cid)}
                                                     style={{
                                                         width: "100%", padding: "8px 10px", background: T.upBg,
-                                                        border: "1px solid rgba(91,175,133,0.4)", color: T.up,
+                                                        border: "1px solid rgba(16, 185, 129,0.4)", borderRadius: 12, color: T.up,
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                                         textTransform: "uppercase", cursor: "pointer",
                                                     }}
@@ -1033,7 +1034,7 @@ export default function FundingPage() {
                     /* ── Live Pitch Sessions View ──────────────────────────── */
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                         {canLaunchRound && (
-                            <div style={{ background: T.card, border: `1px solid ${T.goldBorder}`, padding: "18px 22px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+                            <div style={{ background: T.card, border: `1px solid ${T.goldBorder}`, borderRadius: 12, padding: "18px 22px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
                                 {myPitchApp ? (
                                     <>
                                         <div>
@@ -1041,7 +1042,7 @@ export default function FundingPage() {
                                                 <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase", letterSpacing: "0.1em" }}>
                                                     Your Live Pitch Slot Application
                                                 </span>
-                                                <span style={{ padding: "2px 8px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
+                                                <span style={{ padding: "2px 8px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8, fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                                     {String(myPitchApp.status || "").replace(/_/g, " ")}
                                                 </span>
                                             </div>
@@ -1058,7 +1059,7 @@ export default function FundingPage() {
                                                     type="button"
                                                     disabled={pitchActionBusy === "kyb"}
                                                     onClick={() => handleTriggerPitchKyb(myPitchApp.id || myPitchApp._id)}
-                                                    style={{ padding: "9px 14px", background: T.surface, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
+                                                    style={{ padding: "9px 14px", background: T.surface, border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer" }}
                                                 >
                                                     {pitchActionBusy === "kyb" ? "Checking KYB..." : "Run Automated KYB"}
                                                 </button>
@@ -1110,7 +1111,7 @@ export default function FundingPage() {
                         )}
 
                         {filteredSessions.length === 0 ? (
-                            <div style={{ textAlign: "center", padding: "72px 24px", border: `1px dashed ${T.borderStrong}`, background: T.card }}>
+                            <div style={{ textAlign: "center", padding: "72px 24px", border: `1px dashed ${T.borderStrong}`, borderRadius: 12, background: T.card }}>
                                 <Play size={28} style={{ color: T.textDim, margin: "0 auto 12px" }} />
                                 <h3 style={{ fontSize: 16, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>No scheduled pitch sessions</h3>
                                 <p style={{ fontSize: 12, color: T.textMuted, margin: "0 0 16px" }}>
@@ -1138,7 +1139,7 @@ export default function FundingPage() {
                                             key={sid}
                                             onClick={() => router.push(`/funding/${sid}`)}
                                             style={{
-                                                background: T.card, border: borderLine, padding: 22,
+                                                background: T.card, border: borderLine, borderRadius: 14, padding: 22,
                                                 display: "flex", flexDirection: "column", justifyContent: "space-between",
                                                 gap: 16, cursor: "pointer",
                                             }}
@@ -1149,7 +1150,7 @@ export default function FundingPage() {
                                                         padding: "2px 8px", fontFamily: T.mono, fontSize: 8, fontWeight: 700, textTransform: "uppercase",
                                                         background: s.status === "live" ? "#EF4444" : T.goldMuted,
                                                         color: s.status === "live" ? "#FFF" : T.gold,
-                                                        border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`,
+                                                        border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`, borderRadius: 8,
                                                     }}>
                                                         {s.status}
                                                     </span>
@@ -1178,7 +1179,7 @@ export default function FundingPage() {
                                                 <button style={{
                                                     width: "100%", marginTop: 14, padding: "9px 12px",
                                                     background: s.status === "live" ? "#EF4444" : "transparent",
-                                                    border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`,
+                                                    border: s.status === "live" ? "none" : `1px solid ${T.goldBorder}`, borderRadius: 12,
                                                     color: s.status === "live" ? "#FFF" : T.gold,
                                                     fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer",
                                                 }}>
@@ -1202,7 +1203,7 @@ export default function FundingPage() {
                 }}>
                     <div style={{
                         width: "100%", maxWidth: 820, maxHeight: "90vh", overflowY: "auto",
-                        background: T.card, border: `1px solid ${T.borderStrong}`, padding: 28,
+                        background: T.card, border: `1px solid ${T.borderStrong}`, borderRadius: 14, padding: 28,
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 14, marginBottom: 20 }}>
                             <div>
@@ -1221,7 +1222,7 @@ export default function FundingPage() {
                         <form onSubmit={handleLaunchRound} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                             {/* Canonical Company Context */}
                             {!selectedCompany ? (
-                                <div style={{ padding: 16, background: T.warnBg, border: `1px solid ${T.warn}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                <div style={{ padding: 16, background: T.warnBg, border: `1px solid ${T.warn}`, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                                     <div>
                                         <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                             Primary Company Required
@@ -1230,12 +1231,12 @@ export default function FundingPage() {
                                             Register your startup entity & legal documents once in My Company before launching a funding round.
                                         </div>
                                     </div>
-                                    <Link href="/company" style={{ padding: "8px 14px", background: T.gold, color: "#0B0D14", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", textDecoration: "none" }}>
+                                    <Link href="/company" style={{ padding: "8px 14px", background: T.gold, color: "var(--accent-contrast, #FFFFFF)", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", textDecoration: "none" }}>
                                         Open My Company
                                     </Link>
                                 </div>
                             ) : (
-                                <div style={{ padding: 14, background: T.surface, border: `1px solid ${T.goldBorder}`, display: "flex", flexDirection: "column", gap: 10 }}>
+                                <div style={{ padding: 14, background: T.surface, border: `1px solid ${T.goldBorder}`, borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                                         <span style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textTransform: "uppercase", letterSpacing: "0.1em", display: "inline-flex", alignItems: "center", gap: 6 }}>
                                             <Building2 size={12} /> Registered Company Entity
@@ -1254,7 +1255,7 @@ export default function FundingPage() {
                                                     applyRegisteredCompany(co);
                                                 }
                                             }}
-                                            style={{ width: "100%", padding: 9, background: T.card, border: borderLine, color: T.text, fontSize: 12 }}
+                                            style={{ width: "100%", padding: 9, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}
                                         >
                                             {registeredCompanies.map((c) => (
                                                 <option key={c.id} value={c.id}>
@@ -1288,11 +1289,11 @@ export default function FundingPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 14 }}>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Round Title *</label>
-                                    <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Seed Round — Post-Money SAFE" style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Seed Round — Post-Money SAFE" style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Security Instrument</label>
-                                    <select value={instrumentType} onChange={(e) => setInstrumentType(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
+                                    <select value={instrumentType} onChange={(e) => setInstrumentType(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}>
                                         <option value="safe">Post-Money SAFE</option>
                                         <option value="equity">Priced Equity</option>
                                         <option value="ccd">CCD</option>
@@ -1303,60 +1304,60 @@ export default function FundingPage() {
 
                             <div>
                                 <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Investment Thesis & Business Overview *</label>
-                                <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} placeholder="Explain unit economics, traction, moat, and capital deployment..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} placeholder="Explain unit economics, traction, moat, and capital deployment..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                             </div>
 
                             {/* Capital Terms */}
                             <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 12 }}>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Valuation / Cap (₹)</label>
-                                    <input type="number" value={valuation} onChange={(e) => setValuation(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={valuation} onChange={(e) => setValuation(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Target Goal (₹)</label>
-                                    <input type="number" value={fundingGoal} onChange={(e) => setFundingGoal(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={fundingGoal} onChange={(e) => setFundingGoal(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Equity Offered (%)</label>
-                                    <input type="number" step="0.1" value={equityOffered} onChange={(e) => setEquityOffered(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" step="0.1" value={equityOffered} onChange={(e) => setEquityOffered(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Min Close (%)</label>
-                                    <input type="number" value={minThreshold} onChange={(e) => setMinThreshold(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={minThreshold} onChange={(e) => setMinThreshold(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Min Ticket (₹)</label>
-                                    <input type="number" value={minTicket} onChange={(e) => setMinTicket(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={minTicket} onChange={(e) => setMinTicket(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Max Ticket (₹)</label>
-                                    <input type="number" value={maxTicket} onChange={(e) => setMaxTicket(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={maxTicket} onChange={(e) => setMaxTicket(e.target.value)} required style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>SAFE Discount (%)</label>
-                                    <input type="number" value={safeDiscount} onChange={(e) => setSafeDiscount(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={safeDiscount} onChange={(e) => setSafeDiscount(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Close Window (Days)</label>
-                                    <input type="number" value={deadlineDays} onChange={(e) => setDeadlineDays(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={deadlineDays} onChange={(e) => setDeadlineDays(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                             </div>
 
                             {/* Real Financial Disclosures */}
-                            <div style={{ padding: 16, background: T.surface, border: borderLine }}>
+                            <div style={{ padding: 16, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                 <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase", marginBottom: 10 }}>
                                     Reported Financial Telemetry (Audited in Data Room)
                                 </div>
                                 <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 10 }}>
-                                    <input type="number" value={mrr} onChange={(e) => setMrr(e.target.value)} placeholder="MRR (₹)" style={{ padding: 9, background: T.card, border: borderLine, color: T.text, fontSize: 12 }} />
-                                    <input type="number" value={burnRate} onChange={(e) => setBurnRate(e.target.value)} placeholder="Monthly Burn (₹)" style={{ padding: 9, background: T.card, border: borderLine, color: T.text, fontSize: 12 }} />
-                                    <input type="number" value={runwayMonths} onChange={(e) => setRunwayMonths(e.target.value)} placeholder="Runway (Months)" style={{ padding: 9, background: T.card, border: borderLine, color: T.text, fontSize: 12 }} />
-                                    <input type="number" value={payingCustomers} onChange={(e) => setPayingCustomers(e.target.value)} placeholder="Paying Customers" style={{ padding: 9, background: T.card, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={mrr} onChange={(e) => setMrr(e.target.value)} placeholder="MRR (₹)" style={{ padding: 9, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={burnRate} onChange={(e) => setBurnRate(e.target.value)} placeholder="Monthly Burn (₹)" style={{ padding: 9, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={runwayMonths} onChange={(e) => setRunwayMonths(e.target.value)} placeholder="Runway (Months)" style={{ padding: 9, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                                    <input type="number" value={payingCustomers} onChange={(e) => setPayingCustomers(e.target.value)} placeholder="Paying Customers" style={{ padding: 9, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                             </div>
 
                             {/* Structured Use of Funds */}
-                            <div style={{ padding: 16, background: T.surface, border: borderLine }}>
+                            <div style={{ padding: 16, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
                                     <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                         Use of Funds Allocation (Must = 100%)
@@ -1375,14 +1376,14 @@ export default function FundingPage() {
                                     ].map((item) => (
                                         <div key={item.label}>
                                             <label style={{ display: "block", fontFamily: T.mono, fontSize: 8, color: T.textDim, marginBottom: 4 }}>{item.label}</label>
-                                            <input type="number" min={0} max={60} value={item.val} onChange={(e) => item.set(Number(e.target.value) || 0)} style={{ width: "100%", padding: 8, background: T.card, border: borderLine, color: T.text, fontSize: 12 }} />
+                                            <input type="number" min={0} max={60} value={item.val} onChange={(e) => item.set(Number(e.target.value) || 0)} style={{ width: "100%", padding: 8, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
                             {/* Milestone Escrow Tranches */}
-                            <div style={{ padding: 16, background: T.surface, border: borderLine }}>
+                            <div style={{ padding: 16, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
                                     <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                         Escrow Release Tranches (Must = 100%)
@@ -1397,13 +1398,13 @@ export default function FundingPage() {
                                             <input
                                                 value={t.label}
                                                 onChange={(e) => setTranches((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))}
-                                                style={{ padding: 8, background: T.card, border: borderLine, color: T.text, fontSize: 12 }}
+                                                style={{ padding: 8, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}
                                             />
                                             <input
                                                 type="number"
                                                 value={t.pct}
                                                 onChange={(e) => setTranches((prev) => prev.map((x, i) => (i === idx ? { ...x, pct: Number(e.target.value) || 0 } : x)))}
-                                                style={{ padding: 8, background: T.card, border: borderLine, color: T.text, fontSize: 12 }}
+                                                style={{ padding: 8, background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}
                                             />
                                         </div>
                                     ))}
@@ -1411,7 +1412,7 @@ export default function FundingPage() {
                             </div>
 
                             {/* Secure Vault Compliance Documents */}
-                            <div style={{ padding: 16, background: T.surface, border: borderLine }}>
+                            <div style={{ padding: 16, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
                                     <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                         Mandatory Secure Vault Compliance Locker (Encrypted SHA-256)
@@ -1462,7 +1463,7 @@ export default function FundingPage() {
                             </div>
 
                             <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
-                                <button type="button" onClick={() => setShowLaunchModal(false)} style={{ padding: "10px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 10, textTransform: "uppercase", cursor: "pointer" }}>
+                                <button type="button" onClick={() => setShowLaunchModal(false)} style={{ padding: "10px 18px", background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted, fontFamily: T.mono, fontSize: 10, textTransform: "uppercase", cursor: "pointer" }}>
                                     Cancel
                                 </button>
                                 <button type="submit" disabled={submittingRound} style={{ padding: "10px 24px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", opacity: submittingRound ? 0.6 : 1 }}>
@@ -1482,7 +1483,7 @@ export default function FundingPage() {
                 }}>
                     <div style={{
                         width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto",
-                        background: T.card, border: `1px solid ${T.goldBorder}`, padding: 28,
+                        background: T.card, border: `1px solid ${T.goldBorder}`, borderRadius: 14, padding: 28,
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
                             <div>
@@ -1500,7 +1501,7 @@ export default function FundingPage() {
 
                         <form onSubmit={handleSubmitPitchApplication} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                             {!selectedCompany ? (
-                                <div style={{ padding: 14, background: T.warnBg, border: `1px solid ${T.warn}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                <div style={{ padding: 14, background: T.warnBg, border: `1px solid ${T.warn}`, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                                     <div>
                                         <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.gold, textTransform: "uppercase" }}>
                                             Primary Company Required
@@ -1514,7 +1515,7 @@ export default function FundingPage() {
                                     </Link>
                                 </div>
                             ) : (
-                                <div style={{ padding: 14, background: T.surface, border: `1px solid ${T.goldBorder}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                <div style={{ padding: 14, background: T.surface, border: `1px solid ${T.goldBorder}`, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                                     <div>
                                         <div style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, textTransform: "uppercase" }}>
                                             Using Registered Company
@@ -1532,26 +1533,26 @@ export default function FundingPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 12 }}>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Problem Statement *</label>
-                                    <textarea rows={2} required value={pitchProblem} onChange={(e) => setPitchProblem(e.target.value)} placeholder="Customer pain point being solved..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <textarea rows={2} required value={pitchProblem} onChange={(e) => setPitchProblem(e.target.value)} placeholder="Customer pain point being solved..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Solution & Moat *</label>
-                                    <textarea rows={2} required value={pitchSolution} onChange={(e) => setPitchSolution(e.target.value)} placeholder="How your product solves it uniquely..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <textarea rows={2} required value={pitchSolution} onChange={(e) => setPitchSolution(e.target.value)} placeholder="How your product solves it uniquely..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Target Market *</label>
-                                    <input required value={pitchMarket} onChange={(e) => setPitchMarket(e.target.value)} placeholder="TAM / ICP segment..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input required value={pitchMarket} onChange={(e) => setPitchMarket(e.target.value)} placeholder="TAM / ICP segment..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Revenue Model *</label>
-                                    <input required value={pitchRevModel} onChange={(e) => setPitchRevModel(e.target.value)} placeholder="B2B SaaS subscription, take-rate..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input required value={pitchRevModel} onChange={(e) => setPitchRevModel(e.target.value)} placeholder="B2B SaaS subscription, take-rate..." style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 12 }}>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Round Type</label>
-                                    <select value={pitchRoundType} onChange={(e) => setPitchRoundType(e.target.value as any)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }}>
+                                    <select value={pitchRoundType} onChange={(e) => setPitchRoundType(e.target.value as any)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }}>
                                         <option value="safe">SAFE</option>
                                         <option value="equity">Equity</option>
                                         <option value="revenue_share">Revenue Share</option>
@@ -1559,31 +1560,31 @@ export default function FundingPage() {
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Soft Cap (₹)</label>
-                                    <input type="number" required value={pitchSoftCap} onChange={(e) => setPitchSoftCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" required value={pitchSoftCap} onChange={(e) => setPitchSoftCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 <div>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Hard Cap (₹)</label>
-                                    <input type="number" required value={pitchHardCap} onChange={(e) => setPitchHardCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                    <input type="number" required value={pitchHardCap} onChange={(e) => setPitchHardCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                 </div>
                                 {pitchRoundType === "equity" ? (
                                     <div>
                                         <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Equity (%)</label>
-                                        <input type="number" step="0.1" value={pitchEquityPct} onChange={(e) => setPitchEquityPct(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                        <input type="number" step="0.1" value={pitchEquityPct} onChange={(e) => setPitchEquityPct(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                     </div>
                                 ) : pitchRoundType === "revenue_share" ? (
                                     <div>
                                         <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Rev Share (%)</label>
-                                        <input type="number" step="0.1" value={pitchRevSharePct} onChange={(e) => setPitchRevSharePct(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                        <input type="number" step="0.1" value={pitchRevSharePct} onChange={(e) => setPitchRevSharePct(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                     </div>
                                 ) : (
                                     <div>
                                         <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>Valuation Cap (₹)</label>
-                                        <input type="number" value={pitchSafeCap} onChange={(e) => setPitchSafeCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                                        <input type="number" value={pitchSafeCap} onChange={(e) => setPitchSafeCap(e.target.value)} style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                                     </div>
                                 )}
                             </div>
 
-                            <div style={{ padding: 14, background: T.surface, border: borderLine, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                            <div style={{ padding: 14, background: T.surface, border: borderLine, borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                                 <div style={{ flex: "1 1 260px" }}>
                                     <label style={{ display: "block", fontFamily: T.mono, fontSize: 9, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 }}>
                                         Session Slot Duration: {pitchDurationMins} mins
@@ -1607,7 +1608,7 @@ export default function FundingPage() {
                             />
 
                             <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
-                                <button type="button" onClick={() => setShowPitchModal(false)} style={{ padding: "10px 18px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 10, textTransform: "uppercase", cursor: "pointer" }}>
+                                <button type="button" onClick={() => setShowPitchModal(false)} style={{ padding: "10px 18px", background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted, fontFamily: T.mono, fontSize: 10, textTransform: "uppercase", cursor: "pointer" }}>
                                     Cancel
                                 </button>
                                 <button type="submit" disabled={submittingPitch} style={{ padding: "10px 22px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer", opacity: submittingPitch ? 0.6 : 1 }}>

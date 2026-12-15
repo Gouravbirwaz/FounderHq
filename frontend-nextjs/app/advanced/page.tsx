@@ -16,18 +16,19 @@ import {
     ExternalLink,
     Zap,
     Brain,
+    Sparkles,
 } from "lucide-react";
 
 // ─── Design Tokens (matches billing, news/[id], and prospects/[id]) ──────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    goldDim:      "#B8892A",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    upBorder:     "rgba(91,175,133,0.25)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    goldDim:      "var(--text-secondary, #A1A1AA)",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    upBorder:     "rgba(16, 185, 129,0.25)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
     neutral:      "#6B7280",
     neutralBg:    "rgba(107,114,128,0.08)",
@@ -68,10 +69,28 @@ export default function AdvancedFeaturesDashboard() {
 
     const agentSuites = [
         {
+            id: "operator-agent",
+            icon: Sparkles,
+            badge: "Dynamic @Tag Agent",
+            badgeStyle: { color: T.gold, background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12 },
+            title: "FounderHQ Dynamic Operator Agent",
+            tagline: "Tag @leads, @email, @vendors, @vault, @safe & @schedule to execute real workflows.",
+            description: "Attach any FounderHQ capability using @tags before chatting. The agent inspects your real workspace data, runs safe tasks immediately, and prepares confirmation cards before sending external emails, RFQs, or SAFE drafts.",
+            capabilities: [
+                "@Tag routing across Prospects, Cold Email, Vendors, Vault, SAFE & Schedule",
+                "Interactive Preview & Confirm execution cards for external actions",
+                "Step-by-step proactive guidance & deep links into workspace tools",
+                "Plan-aware metering (Free daily turns vs Pro multi-tag chaining)",
+            ],
+            route: "/agent",
+            cta: "Open Operator Agent",
+            primary: true,
+        },
+        {
             id: "voice",
             icon: PhoneCall,
             badge: "Active Engine",
-            badgeStyle: { color: T.up, background: T.upBg, border: `1px solid ${T.upBorder}` },
+            badgeStyle: { color: T.up, background: T.upBg, border: `1px solid ${T.upBorder}`, borderRadius: 12 },
             title: "AI Voice Dialer & Lead Calling",
             tagline: "Autonomous voice qualification & real-time inbound call dispatch.",
             description: "Deploy conversational voice agents capable of running outbound qualification campaigns and handling inbound queries. Features ultra-low latency response cycles, live sentiment analysis, and calendar booking.",
@@ -89,7 +108,7 @@ export default function AdvancedFeaturesDashboard() {
             id: "griller",
             icon: Flame,
             badge: "Simulation Ready",
-            badgeStyle: { color: T.gold, background: T.goldMuted, border: `1px solid ${T.goldBorder}` },
+            badgeStyle: { color: T.gold, background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12 },
             title: "VC Pitch Griller & Term Sheet Sim",
             tagline: "Adversarial sparring with tier-1 venture partner personas.",
             description: "Stress-test your pitch deck, elevator pitch, and financial unit economics against aggressive VC personas. Spar with metrics-focused, growth-obsessed, or product-centric partners to refine valuation defenses.",
@@ -107,7 +126,7 @@ export default function AdvancedFeaturesDashboard() {
             id: "rnd",
             icon: Brain,
             badge: "Multi-Agent Engine",
-            badgeStyle: { color: T.up, background: T.upBg, border: `1px solid ${T.upBorder}` },
+            badgeStyle: { color: T.up, background: T.upBg, border: `1px solid ${T.upBorder}`, borderRadius: 12 },
             title: "R&D Multi-Agent Research Intelligence",
             tagline: "Asynchronous supervisor-led market, competitor, financial & validation agents.",
             description: "Submit a natural-language business problem and watch specialized AI agents plan, investigate in parallel, cross-validate claims, and synthesize actionable founder reports in real time.",
@@ -125,7 +144,7 @@ export default function AdvancedFeaturesDashboard() {
             id: "email",
             icon: Mail,
             badge: "Pro Engine",
-            badgeStyle: { color: T.goldDim, background: T.goldMuted, border: `1px solid ${T.goldBorder}` },
+            badgeStyle: { color: T.goldDim, background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12 },
             title: "Autonomous Cold Email Campaigns",
             tagline: "Hyper-personalized outreach targeting institutional decision makers.",
             description: "Generate conversion-focused outbound email campaigns dispatched directly from your authenticated domain. Dynamically analyzes each recipient's profile to write tailored hooks that land in primary inboxes.",
@@ -162,7 +181,7 @@ export default function AdvancedFeaturesDashboard() {
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, border: borderLine, padding: "6px 12px", background: T.card }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, border: borderLine, borderRadius: 12, padding: "6px 12px", background: T.card }}>
                             <span style={{ width: 6, height: 6, borderRadius: "50%", background: T.up, display: "inline-block" }} />
                             <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.12em" }}>
                                 All Agent Nodes Active
@@ -185,7 +204,7 @@ export default function AdvancedFeaturesDashboard() {
                                 letterSpacing: "0.12em",
                                 textTransform: "uppercase",
                                 cursor: "pointer",
-                                borderRadius: 0,
+                                borderRadius: 12,
                                 flexShrink: 0,
                             }}
                             onMouseEnter={e => {
@@ -211,7 +230,7 @@ export default function AdvancedFeaturesDashboard() {
                             <div
                                 key={suite.id}
                                 style={{
-                                    border: borderLine,
+                                    border: borderLine, borderRadius: 14,
                                     borderTop: suite.primary ? `2px solid ${T.gold}` : borderLine,
                                     background: T.card,
                                     display: "flex",
@@ -230,7 +249,7 @@ export default function AdvancedFeaturesDashboard() {
                                                 display: "flex",
                                                 alignItems: "center",
                                                 justifyContent: "center",
-                                                border: borderLine,
+                                                border: borderLine, borderRadius: 12,
                                                 background: T.surface,
                                                 color: suite.primary ? T.gold : T.text,
                                             }}
@@ -299,17 +318,16 @@ export default function AdvancedFeaturesDashboard() {
                                             letterSpacing: "0.14em",
                                             textTransform: "uppercase",
                                             cursor: "pointer",
-                                            borderRadius: 0,
                                             transition: "all 0.15s",
                                             ...(suite.primary
                                                 ? {
                                                     background: T.gold,
-                                                    border: `1px solid ${T.gold}`,
+                                                    border: `1px solid ${T.gold}`, borderRadius: 12,
                                                     color: "#000",
                                                 }
                                                 : {
                                                     background: "transparent",
-                                                    border: borderLine,
+                                                    border: borderLine, borderRadius: 12,
                                                     color: T.text,
                                                 }),
                                         }}
@@ -340,7 +358,7 @@ export default function AdvancedFeaturesDashboard() {
                 </div>
 
                 {/* ── Architecture & Infrastructure Bar ──────────────────── */}
-                <div style={{ border: borderLine, background: T.card, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+                <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <SectionLabel>Architecture & Orchestration Protocol</SectionLabel>
                         <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em" }}>
@@ -349,7 +367,7 @@ export default function AdvancedFeaturesDashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 16 }}>
-                        <div style={{ border: borderLine, padding: 14, background: T.surface, display: "flex", flexDirection: "column", gap: 6 }}>
+                        <div style={{ border: borderLine, borderRadius: 12, padding: 14, background: T.surface, display: "flex", flexDirection: "column", gap: 6 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <Cpu size={13} style={{ color: T.goldDim }} />
                                 <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, color: T.text, textTransform: "uppercase" }}>
@@ -361,7 +379,7 @@ export default function AdvancedFeaturesDashboard() {
                             </p>
                         </div>
 
-                        <div style={{ border: borderLine, padding: 14, background: T.surface, display: "flex", flexDirection: "column", gap: 6 }}>
+                        <div style={{ border: borderLine, borderRadius: 12, padding: 14, background: T.surface, display: "flex", flexDirection: "column", gap: 6 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <Lock size={13} style={{ color: T.goldDim }} />
                                 <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, color: T.text, textTransform: "uppercase" }}>
@@ -373,7 +391,7 @@ export default function AdvancedFeaturesDashboard() {
                             </p>
                         </div>
 
-                        <div style={{ border: borderLine, padding: 14, background: T.surface, display: "flex", flexDirection: "column", gap: 6 }}>
+                        <div style={{ border: borderLine, borderRadius: 12, padding: 14, background: T.surface, display: "flex", flexDirection: "column", gap: 6 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <Activity size={13} style={{ color: T.goldDim }} />
                                 <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 600, color: T.text, textTransform: "uppercase" }}>

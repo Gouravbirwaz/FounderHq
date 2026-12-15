@@ -15,29 +15,29 @@ import { apiFetch } from "@/lib/api";
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────────
 const T = {
-    gold:         "#C9A84C",
-    goldDim:      "#8A6E2F",
-    goldBg:       "rgba(201,168,76,0.08)",
-    goldBorder:   "rgba(201,168,76,0.25)",
-    up:           "#4CAF82",
-    upBg:         "rgba(76,175,130,0.10)",
-    upBorder:     "rgba(76,175,130,0.30)",
-    warn:         "#C49A3A",
-    warnBg:       "rgba(196,154,58,0.10)",
-    warnBorder:   "rgba(196,154,58,0.35)",
-    danger:       "#C45A5A",
-    dangerBg:     "rgba(196,90,90,0.08)",
-    dangerBorder: "rgba(196,90,90,0.25)",
-    bg:           "#0A0C10",
-    surface:      "#0E1118",
-    surface2:     "#13161E",
-    surface3:     "#181C27",
-    border:       "rgba(255,255,255,0.06)",
-    borderMid:    "rgba(255,255,255,0.10)",
-    borderStrong: "rgba(255,255,255,0.15)",
-    text:         "#E8E4D9",
-    textMuted:    "#6E7285",
-    textDim:      "#3A3D4A",
+    gold:         "var(--accent-violet, #3B82F6)",
+    goldDim:      "var(--accent-cta, #2563EB)",
+    goldBg:       "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldBorder:   "var(--accent-border, rgba(59,130,246,0.34))",
+    up:           "#10B981",
+    upBg:         "rgba(16,185,129,0.10)",
+    upBorder:     "rgba(16,185,129,0.30)",
+    warn:         "#F59E0B",
+    warnBg:       "rgba(245,158,11,0.10)",
+    warnBorder:   "rgba(245,158,11,0.35)",
+    danger:       "#EF4444",
+    dangerBg:     "rgba(239,68,68,0.08)",
+    dangerBorder: "rgba(239,68,68,0.25)",
+    bg:           "var(--surface-0, #09090B)",
+    surface:      "var(--card-bg, #12141A)",
+    surface2:     "var(--surface-2, #16181F)",
+    surface3:     "var(--surface-3, #1E222D)",
+    border:       "var(--border-subtle, #1F222B)",
+    borderMid:    "var(--border-default, #27272A)",
+    borderStrong: "var(--border-hover, #3F4454)",
+    text:         "var(--text-primary, #F4F4F5)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     mono:         "'DM Mono', 'Fira Mono', 'Courier New', monospace",
     sans:         "'Outfit', 'Inter', sans-serif",
 };
@@ -189,28 +189,28 @@ function ActionButton({
     const styleMap: Record<string, React.CSSProperties> = {
         primary: {
             backgroundColor: T.gold,
-            color: "#0A0C10",
+            color: "var(--accent-contrast, #FFFFFF)",
             border: "none",
         },
         secondary: {
             backgroundColor: "transparent",
             color: T.text,
-            border: `1px solid ${T.borderStrong}`,
+            border: `1px solid ${T.borderStrong}`, borderRadius: 12,
         },
         ghost: {
             backgroundColor: "transparent",
             color: T.textMuted,
-            border: `1px solid ${T.border}`,
+            border: `1px solid ${T.border}`, borderRadius: 12,
         },
         success: {
             backgroundColor: T.up,
-            color: "#0A0C10",
+            color: "var(--accent-contrast, #FFFFFF)",
             border: "none",
         },
         danger: {
             backgroundColor: T.dangerBg,
             color: T.danger,
-            border: `1px solid ${T.dangerBorder}`,
+            border: `1px solid ${T.dangerBorder}`, borderRadius: 12,
         },
     };
 
@@ -396,7 +396,7 @@ export default function ProfilePage() {
             <div
                 className="pointer-events-none absolute inset-0 z-0"
                 style={{
-                    backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)`,
+                    backgroundImage: `radial-gradient(circle, var(--border-subtle) 1px, transparent 1px)`,
                     backgroundSize: "28px 28px",
                 }}
             />

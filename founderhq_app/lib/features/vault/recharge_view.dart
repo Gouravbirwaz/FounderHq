@@ -142,15 +142,15 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         title: Text(
           'Vault Recharge',
           style: GoogleFonts.outfit(
-            color: Colors.white,
+            color: AppTheme.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -200,7 +200,7 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
               Text(
                 'ENTER RECHARGE AMOUNT',
                 style: GoogleFonts.inter(
-                  color: const Color(0xFFA1A1AA),
+                  color: AppTheme.textSecondary,
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.2,
@@ -214,7 +214,7 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
                     style: GoogleFonts.outfit(
                       fontSize: 32,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: AppTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -225,12 +225,12 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
                       style: GoogleFonts.outfit(
                         fontSize: 32,
                         fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                        color: AppTheme.textPrimary,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
                         hintText: '0.00',
-                        hintStyle: TextStyle(color: Colors.white24),
+                        hintStyle: TextStyle(color: AppTheme.textTertiary),
                       ),
                     ),
                   ),
@@ -252,9 +252,9 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.04),
+                    color: AppTheme.darkSurface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withOpacity(0.06)),
+                    border: Border.all(color: AppTheme.darkBorder),
                   ),
                   child: Center(
                     child: Text(
@@ -262,7 +262,7 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white70,
+                        color: AppTheme.textSecondary,
                       ),
                     ),
                   ),
@@ -310,17 +310,17 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
             style: GoogleFonts.outfit(
               fontSize: 14,
               fontWeight: FontWeight.w900,
-              color: Colors.white,
+              color: AppTheme.textPrimary,
               letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 12),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 40.0),
             child: Text(
               "Launching system app chooser... Complete the payment in your preferred UPI app.",
               style: TextStyle(
-                color: Color(0xFFA1A1AA),
+                color: AppTheme.textSecondary,
                 fontSize: 12,
                 height: 1.5,
               ),
@@ -357,24 +357,24 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
           style: GoogleFonts.outfit(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: AppTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           '₹${_rechargeAmount.toStringAsFixed(2)} has been added to your vault balance.',
-          style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12),
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 48),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white.withOpacity(0.08),
+            backgroundColor: AppTheme.darkSurface,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.white.withOpacity(0.08)),
+              side: BorderSide(color: AppTheme.darkBorder),
             ),
           ),
           onPressed: () {

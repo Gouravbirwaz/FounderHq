@@ -1,30 +1,21 @@
 {
   "project_info": {
-    "project_number": "1089373221577",
-    "project_id": "founderhq-d385f",
-    "storage_bucket": "founderhq-d385f.firebasestorage.app"
+    "project_number": "983181490186",
+    "project_id": "founderhq-a68c4",
+    "storage_bucket": "founderhq-a68c4.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1089373221577:android:7b8d9252334ccc7781d318",
+        "mobilesdk_app_id": "1:983181490186:android:84366da3b63b414cfe07f3",
         "android_client_info": {
           "package_name": "com.founderhq.founderhq_app"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "1089373221577-s3m7s2n9frlu8ih9ks49um8cvbbqt6n7.apps.googleusercontent.com",
-          "client_type": 1
-        },
-        {
-          "client_id": "1089373221577-40nq892d0e8rgia0efofhf6ce2vfdt2i.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDW1ZLj8PupT5vIcNR3nyB0iQK1OqqWTxk"
+          "current_key": "AIzaSyDm13_yo6wWOpCnHcUITFjqFHnE8OsT_lg"
         }
       ],
       "services": {

@@ -12,24 +12,24 @@ import { toast, ToastProvider } from '@/components/ui/Toast';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
-    danger:       "#C46A6A",
-    dangerBg:     "rgba(196,106,106,0.08)",
+    danger:       "#EF4444",
+    dangerBg:     "rgba(239, 68, 68,0.08)",
     neutral:      "#6B7280",
     neutralBg:    "rgba(107,114,128,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -239,18 +239,12 @@ export default function HuddleLandingPage() {
             <div style={{ maxWidth: 1400, margin: "0 auto", padding: "28px 24px 80px" }}>
 
                 {/* ── Page Header ── */}
-                <div style={{ borderBottom: borderLine, paddingBottom: 20, marginBottom: 28 }}>
+                <div style={{ borderBottom: borderLine, paddingBottom: 16, marginBottom: 24 }}>
                     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
                         <div>
-                            <p style={{ fontFamily: T.mono, fontSize: 9, color: T.gold, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 6 }}>
-                                FOUNDERHQ · HUDDLE
-                            </p>
                             <h1 style={{ fontSize: 22, fontWeight: 600, color: T.text, margin: 0, letterSpacing: "-0.02em" }}>
-                                Peer &amp; Mentor Huddle Calls
+                                Huddle
                             </h1>
-                            <p style={{ fontFamily: T.mono, fontSize: 10.5, color: T.textMuted, margin: "6px 0 0" }}>
-                                Send an invitation → Recipient accepts → Room opens automatically under your active FounderHQ plan.
-                            </p>
                         </div>
                     </div>
                 </div>
@@ -259,8 +253,8 @@ export default function HuddleLandingPage() {
                 <div style={{
                     marginBottom: 28,
                     padding: "16px 20px",
-                    background: quota?.is_unlimited ? "rgba(16, 185, 129, 0.05)" : "rgba(245, 197, 99, 0.05)",
-                    border: quota?.is_unlimited ? "1px solid rgba(16, 185, 129, 0.2)" : "1px solid rgba(245, 197, 99, 0.2)",
+                    background: quota?.is_unlimited ? "rgba(16, 185, 129, 0.05)" : "var(--surface-2)",
+                    border: quota?.is_unlimited ? "1px solid rgba(16, 185, 129, 0.2)" : "1px solid var(--accent-border)", borderRadius: 12,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -270,32 +264,32 @@ export default function HuddleLandingPage() {
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                         <div style={{
                             width: 36, height: 36, borderRadius: "50%",
-                            background: quota?.is_unlimited ? "rgba(16, 185, 129, 0.12)" : "rgba(245, 197, 99, 0.12)",
-                            border: quota?.is_unlimited ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid rgba(245, 197, 99, 0.3)",
+                            background: quota?.is_unlimited ? "rgba(16, 185, 129, 0.12)" : "var(--accent-soft)",
+                            border: quota?.is_unlimited ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid var(--accent-border)",
                             display: "flex", alignItems: "center", justifyContent: "center",
-                            color: quota?.is_unlimited ? "#10b981" : "#f5c563"
+                            color: quota?.is_unlimited ? "#10b981" : "var(--accent-violet, #FFFFFF)"
                         }}>
                             <ShieldCheck size={18} />
                         </div>
                         <div>
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                                <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: quota?.is_unlimited ? "#10b981" : "#f5c563", textTransform: "uppercase" }}>
+                                <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: quota?.is_unlimited ? "#10b981" : "var(--accent-violet, #FFFFFF)", textTransform: "uppercase" }}>
                                     {quota?.plan_name || 'Starter'} Plan Active
                                 </span>
                                 <span style={{
                                     fontFamily: T.mono, fontSize: 9, padding: "1px 6px", borderRadius: 3,
-                                    background: quota?.is_unlimited ? "rgba(16, 185, 129, 0.2)" : "rgba(245, 197, 99, 0.2)",
-                                    color: quota?.is_unlimited ? "#10b981" : "#f5c563", fontWeight: 700
+                                    background: quota?.is_unlimited ? "rgba(16, 185, 129, 0.2)" : "var(--accent-soft)",
+                                    color: quota?.is_unlimited ? "#10b981" : "var(--accent-violet, #FFFFFF)", fontWeight: 700
                                 }}>
                                     {quota?.is_unlimited ? "UNLIMITED HUDDLES" : `${quota?.remaining_calls ?? 3} OF ${quota?.monthly_limit ?? 3} CALLS REMAINING`}
                                 </span>
                             </div>
                             <p style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted, margin: 0 }}>
                                 {quota?.plan === 'scale'
-                                    ? "Included in Startup Scale: Unlimited audio & video Huddles with no duration cap."
+                                    ? "Unlimited audio & video Huddles."
                                     : quota?.plan === 'pro'
-                                    ? "Included in Founder Pro: Unlimited Huddle calls up to 60 minutes per session."
-                                    : `Included in Starter: 3 monthly Huddle calls (up to 30m each). Used this month: ${quota?.used_calls ?? 0}/3.`}
+                                    ? "Unlimited Huddle calls (up to 60m per session)."
+                                    : `3 monthly calls (up to 30m each) · Used: ${quota?.used_calls ?? 0}/3.`}
                             </p>
                         </div>
                     </div>
@@ -305,8 +299,8 @@ export default function HuddleLandingPage() {
                             onClick={() => router.push("/billing")}
                             style={{
                                 padding: "7px 16px",
-                                background: "rgba(245, 197, 99, 0.12)",
-                                border: `1px solid ${T.gold}`,
+                                background: "var(--accent-soft)",
+                                border: `1px solid ${T.gold}`, borderRadius: 12,
                                 color: T.gold,
                                 fontFamily: T.mono, fontSize: 9, fontWeight: 700,
                                 letterSpacing: "0.08em", textTransform: "uppercase",
@@ -326,7 +320,7 @@ export default function HuddleLandingPage() {
                         <form
                             onSubmit={handleSendInvitation}
                             style={{
-                                border: borderLine, padding: 20, backgroundColor: T.card,
+                                border: borderLine, borderRadius: 14, padding: 20, backgroundColor: T.card,
                                 display: "flex", flexDirection: "column", gap: 18
                             }}
                         >
@@ -344,7 +338,7 @@ export default function HuddleLandingPage() {
                                         }}
                                         style={{
                                             width: "100%", paddingLeft: 36, paddingRight: 14, paddingTop: 9, paddingBottom: 9,
-                                            background: "transparent", border: borderStrong,
+                                            background: "transparent", border: borderStrong, borderRadius: 12,
                                             fontFamily: T.mono, fontSize: 11, color: T.text, outline: "none"
                                         }}
                                     />
@@ -353,7 +347,7 @@ export default function HuddleLandingPage() {
                                 {selectedUser && (
                                     <div style={{
                                         marginTop: 10, padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between",
-                                        border: `1px solid ${T.goldBorder}`, backgroundColor: T.goldMuted
+                                        border: `1px solid ${T.goldBorder}`, borderRadius: 12, backgroundColor: T.goldMuted
                                     }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                             <Users size={12} style={{ color: T.gold }} />
@@ -368,7 +362,7 @@ export default function HuddleLandingPage() {
                                 )}
 
                                 {!selectedUser && searchResults.length > 0 && (
-                                    <div style={{ marginTop: 8, border: borderStrong, maxHeight: 160, overflowY: "auto", backgroundColor: "var(--surface-1)" }}>
+                                    <div style={{ marginTop: 8, border: borderStrong, borderRadius: 12, maxHeight: 160, overflowY: "auto", backgroundColor: "var(--surface-1)" }}>
                                         {searchResults.map(u => (
                                             <div
                                                 key={u.id}
@@ -385,7 +379,7 @@ export default function HuddleLandingPage() {
                                                 <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 500 }}>{u.name}</span>
                                                 <span style={{
                                                     fontFamily: T.mono, fontSize: 8, fontWeight: 600, textTransform: "uppercase",
-                                                    padding: "2px 6px", border: `1px solid ${T.goldBorder}`, color: T.gold, backgroundColor: T.goldMuted
+                                                    padding: "2px 6px", border: `1px solid ${T.goldBorder}`, borderRadius: 8, color: T.gold, backgroundColor: T.goldMuted
                                                 }}>{u.role}</span>
                                             </div>
                                         ))}
@@ -396,14 +390,14 @@ export default function HuddleLandingPage() {
                             {/* Call Type */}
                             <div>
                                 <SectionLabel>2. Call Mode (Included in Plan)</SectionLabel>
-                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: 4, border: borderStrong, marginTop: 10, backgroundColor: "var(--surface-1)" }}>
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: 4, border: borderStrong, borderRadius: 8, marginTop: 10, backgroundColor: "var(--surface-1)" }}>
                                     <button
                                         type="button"
                                         onClick={() => setCallType('video')}
                                         style={{
                                             padding: "8px 12px", background: callType === 'video' ? T.goldMuted : 'transparent',
                                             color: callType === 'video' ? T.gold : T.textMuted,
-                                            border: callType === 'video' ? `1px solid ${T.goldBorder}` : '1px solid transparent',
+                                            border: callType === 'video' ? `1px solid ${T.goldBorder}` : '1px solid transparent', borderRadius: 12,
                                             fontFamily: T.mono, fontSize: 9.5, fontWeight: 600, textTransform: "uppercase",
                                             letterSpacing: "0.1em", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6
                                         }}
@@ -416,7 +410,7 @@ export default function HuddleLandingPage() {
                                         style={{
                                             padding: "8px 12px", background: callType === 'voice' ? T.goldMuted : 'transparent',
                                             color: callType === 'voice' ? T.gold : T.textMuted,
-                                            border: callType === 'voice' ? `1px solid ${T.goldBorder}` : '1px solid transparent',
+                                            border: callType === 'voice' ? `1px solid ${T.goldBorder}` : '1px solid transparent', borderRadius: 12,
                                             fontFamily: T.mono, fontSize: 9.5, fontWeight: 600, textTransform: "uppercase",
                                             letterSpacing: "0.1em", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6
                                         }}
@@ -437,7 +431,7 @@ export default function HuddleLandingPage() {
                                             onClick={() => setDuration(mins)}
                                             style={{
                                                 padding: "8px 0",
-                                                border: duration === mins ? `1px solid ${T.gold}` : borderStrong,
+                                                border: duration === mins ? `1px solid ${T.gold}` : borderStrong, borderRadius: 12,
                                                 backgroundColor: duration === mins ? T.goldMuted : 'transparent',
                                                 color: duration === mins ? T.gold : T.textMuted,
                                                 fontFamily: T.mono, fontSize: 10, fontWeight: 600, cursor: "pointer"
@@ -458,7 +452,7 @@ export default function HuddleLandingPage() {
                                         value={proposedTime}
                                         onChange={e => setProposedTime(e.target.value)}
                                         style={{
-                                            width: "100%", padding: "9px 12px", background: "transparent", border: borderStrong,
+                                            width: "100%", padding: "9px 12px", background: "transparent", border: borderStrong, borderRadius: 12,
                                             fontFamily: T.mono, fontSize: 11, color: T.text, outline: "none"
                                         }}
                                     />
@@ -470,7 +464,7 @@ export default function HuddleLandingPage() {
                                 disabled={scheduling || !selectedUser || !proposedTime || isQuotaExhausted}
                                 style={{
                                     width: "100%", padding: "11px 22px", background: T.goldMuted,
-                                    border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                    border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                     fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                     letterSpacing: "0.1em", textTransform: "uppercase",
                                     cursor: (scheduling || !selectedUser || !proposedTime || isQuotaExhausted) ? "not-allowed" : "pointer",
@@ -501,7 +495,7 @@ export default function HuddleLandingPage() {
                                                 setSearchQuery(m.name);
                                             }}
                                             style={{
-                                                padding: 12, border: borderStrong, display: "flex", alignItems: "center", justifyContent: "space-between",
+                                                padding: 12, border: borderStrong, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "space-between",
                                                 cursor: "pointer"
                                             }}
                                         >
@@ -519,7 +513,7 @@ export default function HuddleLandingPage() {
 
                     {/* Right Column: Invitations & Confirmed Calls */}
                     <div>
-                        <div style={{ border: borderLine, padding: 20, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 18 }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, backgroundColor: T.card, display: "flex", flexDirection: "column", gap: 18 }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 14 }}>
                                 <SectionLabel>Invitations &amp; Active Calls ({bookings.length})</SectionLabel>
                                 <button
@@ -529,7 +523,7 @@ export default function HuddleLandingPage() {
                                     }}
                                     style={{
                                         padding: 6, display: "flex", alignItems: "center", justifyContent: "center",
-                                        background: "transparent", border: borderStrong, cursor: "pointer"
+                                        background: "transparent", border: borderStrong, borderRadius: 8, cursor: "pointer"
                                     }}
                                     title="Refresh"
                                     disabled={refreshingBookings}
@@ -557,14 +551,14 @@ export default function HuddleLandingPage() {
                                         const isReady = (bk.status === "confirmed" || bk.status === "paid") && bk.meeting_link;
 
                                         return (
-                                            <div key={bk.id} style={{ display: "flex", flexDirection: "column", gap: 12, padding: 14, border: borderStrong, background: "transparent" }}>
+                                            <div key={bk.id} style={{ display: "flex", flexDirection: "column", gap: 12, padding: 14, border: borderStrong, borderRadius: 12, background: "transparent" }}>
                                                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                                         <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text }}>{displayPartner}</span>
                                                         <span style={{
                                                             fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase",
                                                             padding: "2px 6px",
-                                                            border: isOutgoing ? `1px solid ${T.goldBorder}` : `1px solid rgba(16,185,129,0.3)`,
+                                                            border: isOutgoing ? `1px solid ${T.goldBorder}` : `1px solid rgba(16,185,129,0.3)`, borderRadius: 8,
                                                             color: isOutgoing ? T.gold : T.up,
                                                             backgroundColor: isOutgoing ? T.goldMuted : T.upBg
                                                         }}>
@@ -593,7 +587,7 @@ export default function HuddleLandingPage() {
                                                                 onClick={() => handleRespondInvitation(bk.id, 'rejected')}
                                                                 disabled={respondingId === bk.id}
                                                                 style={{
-                                                                    padding: "6px 12px", background: T.dangerBg, border: `1px solid rgba(196,106,106,0.4)`, color: T.danger,
+                                                                    padding: "6px 12px", background: T.dangerBg, border: `1px solid rgba(239, 68, 68,0.4)`, borderRadius: 12, color: T.danger,
                                                                     fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase",
                                                                     cursor: respondingId === bk.id ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 5
                                                                 }}
@@ -604,7 +598,7 @@ export default function HuddleLandingPage() {
                                                                 onClick={() => handleRespondInvitation(bk.id, 'accepted')}
                                                                 disabled={respondingId === bk.id}
                                                                 style={{
-                                                                    padding: "6px 14px", background: T.upBg, border: `1px solid rgba(91,175,133,0.45)`, color: T.up,
+                                                                    padding: "6px 14px", background: T.upBg, border: `1px solid rgba(16, 185, 129,0.45)`, borderRadius: 12, color: T.up,
                                                                     fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase",
                                                                     cursor: respondingId === bk.id ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 5
                                                                 }}
@@ -617,7 +611,7 @@ export default function HuddleLandingPage() {
                                                     {bk.status === "proposed" && isOutgoing && (
                                                         <span style={{
                                                             fontFamily: T.mono, fontSize: 8.5, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase",
-                                                            padding: "3px 8px", border: `1px solid ${T.warn}40`, backgroundColor: T.warnBg, color: T.warn
+                                                            padding: "3px 8px", border: `1px solid color-mix(in srgb, ${T.warn} 25%, transparent)`, borderRadius: 8, backgroundColor: T.warnBg, color: T.warn
                                                         }}>
                                                             Invitation Sent · Awaiting Acceptance
                                                         </span>
@@ -628,7 +622,7 @@ export default function HuddleLandingPage() {
                                                             onClick={() => handleConfirmLegacyBooking(bk.id, bk.duration_minutes || 30)}
                                                             disabled={respondingId === bk.id}
                                                             style={{
-                                                                width: "100%", padding: "7px 14px", background: T.upBg, border: `1px solid rgba(91,175,133,0.4)`, color: T.up,
+                                                                width: "100%", padding: "7px 14px", background: T.upBg, border: `1px solid rgba(16, 185, 129,0.4)`, borderRadius: 12, color: T.up,
                                                                 fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer"
                                                             }}
                                                         >
@@ -640,7 +634,7 @@ export default function HuddleLandingPage() {
                                                         <button
                                                             onClick={() => router.push(bk.meeting_link!)}
                                                             style={{
-                                                                width: "100%", padding: "8px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold,
+                                                                width: "100%", padding: "8px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                                                                 fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em",
                                                                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer"
                                                             }}

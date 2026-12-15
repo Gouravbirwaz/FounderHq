@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/fundraise_provider.dart';
+import '../../core/theme/app_theme.dart';
 
 class FundraiseApplyView extends ConsumerStatefulWidget {
   const FundraiseApplyView({Key? key}) : super(key: key);
@@ -84,9 +85,9 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.white,
-          content: Text('File simulated and saved to Supabase Storage!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        SnackBar(
+          backgroundColor: AppTheme.gold,
+          content: Text('File simulated and saved to Supabase Storage!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       );
     }
@@ -131,9 +132,9 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.white,
-          content: Text('Application submitted successfully!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        SnackBar(
+          backgroundColor: AppTheme.gold,
+          content: Text('Application submitted successfully!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       );
       Navigator.pop(context, true); // Pop and signal refresh
@@ -147,15 +148,15 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF090A0C),
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('New Application', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text('New Application', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -176,7 +177,7 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                         ? Colors.cyan 
                         : done 
                             ? Colors.green 
-                            : const Color(0xFF1E1E22),
+                            : AppTheme.darkBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 );
@@ -188,9 +189,9 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF0C0C0E),
+                color: AppTheme.darkCard,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFF1E1E22)),
+                border: Border.all(color: AppTheme.darkBorder),
               ),
               child: _buildStepContent(),
             ),
@@ -204,8 +205,8 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                   OutlinedButton(
                     onPressed: () => setState(() => _currentStep--),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFA1A1AA),
-                      side: const BorderSide(color: Color(0xFF1E1E22)),
+                      foregroundColor: AppTheme.textSecondary,
+                      side: BorderSide(color: AppTheme.darkBorder),
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
@@ -234,13 +235,13 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                           setState(() => _currentStep++);
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
+                    backgroundColor: AppTheme.gold,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   child: _isSubmitting 
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : Text(_currentStep == 4 ? 'Submit' : 'Continue', style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
@@ -272,39 +273,39 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Company Details', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+        Text('Company Details', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         const SizedBox(height: 16),
         TextField(
           controller: _companyNameController,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(
             labelText: 'Company Name *',
-            labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+            labelStyle: TextStyle(color: AppTheme.textSecondary),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
             focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.cyan)),
           ),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _descriptionController,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: AppTheme.textPrimary),
           maxLines: 4,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Company Description *',
-            labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+            labelStyle: TextStyle(color: AppTheme.textSecondary),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
             focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.cyan)),
           ),
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           value: _selectedSector,
-          dropdownColor: const Color(0xFF0C0C0E),
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          dropdownColor: AppTheme.darkCard,
+          style: TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(
             labelText: 'Sector *',
-            labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+            labelStyle: TextStyle(color: AppTheme.textSecondary),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
           ),
           items: _sectors.map((s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase()))).toList(),
           onChanged: (val) => setState(() => _selectedSector = val ?? 'saas'),
@@ -312,11 +313,11 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
         const SizedBox(height: 16),
         TextField(
           controller: _websiteController,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          style: TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(
             labelText: 'Website URL',
-            labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E1E22))),
+            labelStyle: TextStyle(color: AppTheme.textSecondary),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
             focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.cyan)),
           ),
         ),
@@ -331,7 +332,7 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Founding Team', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+            Text('Founding Team', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
             IconButton(
               icon: const Icon(Icons.add_circle_outline, color: Colors.cyan),
               onPressed: () {
@@ -352,9 +353,9 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
               margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.02),
+                color: AppTheme.darkSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF1E1E22)),
+                border: Border.all(color: AppTheme.darkBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -362,7 +363,7 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Founder #${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text('Founder #${idx + 1}', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
                       if (_foundingTeam.length > 1)
                         IconButton(
                           icon: const Icon(Icons.delete_outline, color: Colors.red),
@@ -371,18 +372,18 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                     ],
                   ),
                   TextField(
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(labelText: 'Name *', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+                    style: TextStyle(color: AppTheme.textPrimary),
+                    decoration: InputDecoration(labelText: 'Name *', labelStyle: TextStyle(color: AppTheme.textSecondary)),
                     onChanged: (val) => _foundingTeam[idx]['name'] = val,
                   ),
                   TextField(
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(labelText: 'Role * (e.g. CEO)', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+                    style: TextStyle(color: AppTheme.textPrimary),
+                    decoration: InputDecoration(labelText: 'Role * (e.g. CEO)', labelStyle: TextStyle(color: AppTheme.textSecondary)),
                     onChanged: (val) => _foundingTeam[idx]['role'] = val,
                   ),
                   TextField(
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(labelText: 'LinkedIn URL', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+                    style: TextStyle(color: AppTheme.textPrimary),
+                    decoration: InputDecoration(labelText: 'LinkedIn URL', labelStyle: TextStyle(color: AppTheme.textSecondary)),
                     onChanged: (val) => _foundingTeam[idx]['linkedin_url'] = val,
                   ),
                 ],
@@ -398,20 +399,20 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Pitch & Financials', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+        Text('Pitch & Financials', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         const SizedBox(height: 24),
         
         // Pitch Deck
-        const Text('Pitch Deck PDF *', style: TextStyle(color: Color(0xFFA1A1AA), fontWeight: FontWeight.bold, fontSize: 12)),
+        Text('Pitch Deck PDF *', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold, fontSize: 12)),
         const SizedBox(height: 8),
         InkWell(
           onTap: () => _simulateUpload(true),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.01),
+              color: AppTheme.darkSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF1E1E22), style: BorderStyle.solid),
+              border: Border.all(color: AppTheme.darkBorder, style: BorderStyle.solid),
             ),
             child: _uploadingPitchDeck 
                 ? const Center(child: CircularProgressIndicator(color: Colors.cyan))
@@ -420,18 +421,18 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                         children: [
                           const Icon(Icons.check_circle_outline, color: Colors.green, size: 36),
                           const SizedBox(height: 8),
-                          const Text('Pitch Deck Loaded Successfully!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text('Pitch Deck Loaded Successfully!', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
                           const SizedBox(height: 4),
-                          Text(_pitchDeckUrl.split('/').last, style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10), overflow: TextOverflow.ellipsis),
+                          Text(_pitchDeckUrl.split('/').last, style: TextStyle(color: AppTheme.textSecondary, fontSize: 10), overflow: TextOverflow.ellipsis),
                         ],
                       )
                     : Column(
-                        children: const [
-                          Icon(Icons.upload_file, color: Colors.white38, size: 36),
+                        children: [
+                          Icon(Icons.upload_file, color: AppTheme.textTertiary, size: 36),
                           SizedBox(height: 8),
-                          Text('Simulate Pitch Deck Upload', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                          Text('Simulate Pitch Deck Upload', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
                           SizedBox(height: 4),
-                          Text('Simulates uploading directly to Supabase storage bucket', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 10)),
+                          Text('Simulates uploading directly to Supabase storage bucket', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
                         ],
                       ),
           ),
@@ -439,30 +440,30 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
         const SizedBox(height: 24),
 
         // Financial Forecast
-        const Text('Financial Forecast Sheet (Optional)', style: TextStyle(color: Color(0xFFA1A1AA), fontWeight: FontWeight.bold, fontSize: 12)),
+        Text('Financial Forecast Sheet (Optional)', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold, fontSize: 12)),
         const SizedBox(height: 8),
         InkWell(
           onTap: () => _simulateUpload(false),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.01),
+              color: AppTheme.darkSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF1E1E22), style: BorderStyle.solid),
+              border: Border.all(color: AppTheme.darkBorder, style: BorderStyle.solid),
             ),
             child: _financialsUrl.isNotEmpty
                 ? Column(
                     children: [
                       const Icon(Icons.check_circle_outline, color: Colors.green, size: 28),
                       const SizedBox(height: 6),
-                      const Text('Financials Sheet Loaded!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                      Text('Financials Sheet Loaded!', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
                     ],
                   )
                 : Column(
-                    children: const [
-                      Icon(Icons.table_view_outlined, color: Colors.white38, size: 28),
+                    children: [
+                      Icon(Icons.table_view_outlined, color: AppTheme.textTertiary, size: 28),
                       SizedBox(height: 6),
-                      Text('Simulate Financials Sheet Upload', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                      Text('Simulate Financials Sheet Upload', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 11)),
                     ],
                   ),
           ),
@@ -475,16 +476,16 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Funding Goals', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+        Text('Funding Goals', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
               child: TextField(
                 controller: _softCapController,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: AppTheme.textPrimary),
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Soft Cap Target (₹)', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+                decoration: InputDecoration(labelText: 'Soft Cap Target (₹)', labelStyle: TextStyle(color: AppTheme.textSecondary)),
               ),
             ),
             const SizedBox(width: 16),
@@ -493,7 +494,7 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                 controller: _hardCapController,
                 style: const TextStyle(color: Colors.white),
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Hard Cap Target (₹)', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+                decoration: InputDecoration(labelText: 'Hard Cap Target (₹)', labelStyle: TextStyle(color: AppTheme.textSecondary)),
               ),
             ),
           ],
@@ -501,9 +502,9 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           value: _selectedRoundType,
-          dropdownColor: const Color(0xFF0C0C0E),
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(labelText: 'Round Type', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+          dropdownColor: AppTheme.darkCard,
+          style: TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(labelText: 'Round Type', labelStyle: TextStyle(color: AppTheme.textSecondary)),
           items: const [
             DropdownMenuItem(value: 'equity', child: Text('Equity Round')),
             DropdownMenuItem(value: 'safe', child: Text('SAFE Agreement')),
@@ -517,30 +518,30 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
         if (_selectedRoundType == 'equity')
           TextField(
             controller: _equityOfferedController,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimary),
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Equity Offered (%)', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+            decoration: InputDecoration(labelText: 'Equity Offered (%)', labelStyle: TextStyle(color: AppTheme.textSecondary)),
           )
         else if (_selectedRoundType == 'safe')
           TextField(
             controller: _valuationCapController,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimary),
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Valuation Cap (₹)', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+            decoration: InputDecoration(labelText: 'Valuation Cap (₹)', labelStyle: TextStyle(color: AppTheme.textSecondary)),
           )
         else if (_selectedRoundType == 'revenue_share')
           TextField(
             controller: _revenueShareController,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimary),
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Revenue Share Percentage (%)', labelStyle: TextStyle(color: Color(0xFFA1A1AA))),
+            decoration: InputDecoration(labelText: 'Revenue Share Percentage (%)', labelStyle: TextStyle(color: AppTheme.textSecondary)),
           ),
           
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Pitch Duration', style: TextStyle(color: Color(0xFFA1A1AA), fontWeight: FontWeight.bold, fontSize: 12)),
+            Text('Pitch Duration', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold, fontSize: 12)),
             Text('${_requestedDurationMinutes.round()} Minutes', style: const TextStyle(color: Colors.cyan, fontWeight: FontWeight.bold, fontSize: 13)),
           ],
         ),
@@ -550,21 +551,21 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
           max: 1440,
           divisions: 47,
           activeColor: Colors.cyan,
-          inactiveColor: const Color(0xFF1E1E22),
+          inactiveColor: AppTheme.darkBorder,
           onChanged: (val) => setState(() => _requestedDurationMinutes = val),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.01),
+            color: AppTheme.darkSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF1E1E22)),
+            border: Border.all(color: AppTheme.darkBorder),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Estimated Slot Fee:', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 12, fontWeight: FontWeight.bold)),
+              Text('Estimated Slot Fee:', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.bold)),
               Text(
                 '₹${_calculateSlotFee(_requestedDurationMinutes).toStringAsFixed(0)}',
                 style: const TextStyle(color: Colors.green, fontSize: 15, fontWeight: FontWeight.bold),
@@ -580,7 +581,7 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Review Details', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+        Text('Review Details', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         const SizedBox(height: 16),
         _buildReviewRow('Venture Name', _companyNameController.text),
         _buildReviewRow('Sector', _selectedSector.toUpperCase()),
@@ -589,9 +590,9 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
         _buildReviewRow('Pitch Duration', '${_requestedDurationMinutes.round()} mins'),
         _buildReviewRow('Slot Fee Due', '₹${_calculateSlotFee(_requestedDurationMinutes).toStringAsFixed(0)}'),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'By submitting, you authorize automated business verification checks (KYB) to run. If successful, your application is reviewed manually by the investment committee.',
-          style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 10, height: 1.4),
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, height: 1.4),
         ),
       ],
     );
@@ -603,8 +604,8 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12, fontWeight: FontWeight.bold)),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+          Text(label, style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.bold)),
+          Text(value, style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
         ],
       ),
     );

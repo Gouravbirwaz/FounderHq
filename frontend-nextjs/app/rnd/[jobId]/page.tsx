@@ -17,9 +17,9 @@ import { toast, ToastProvider } from "@/components/ui/Toast";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-  gold: "#F5C563",
-  goldMuted: "rgba(245, 197, 99, 0.12)",
-  goldBorder: "rgba(245, 197, 99, 0.3)",
+  gold: "var(--accent-violet, #FFFFFF)",
+  goldMuted: "var(--accent-soft, rgba(59,130,246,0.14))",
+  goldBorder: "var(--accent-border, rgba(59,130,246,0.34))",
   up: "#10b981",
   upBg: "rgba(16, 185, 129, 0.08)",
   cyan: "#06b6d4",
@@ -33,7 +33,7 @@ const T = {
   textDim: "var(--text-tertiary, #64748B)",
   border: "var(--border-subtle, rgba(255,255,255,0.07))",
   borderStrong: "var(--border-default, rgba(255,255,255,0.14))",
-  card: "var(--card-bg, #0E1219)",
+  card: "var(--card-bg, #0C0C0E)",
   surface: "var(--surface-1, #121622)",
   mono: "'DM Mono', monospace",
 };
@@ -76,7 +76,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   validating:             { label: "Validating",            color: T.purple,    bg: T.purpleBg,               border: "rgba(168,85,247,0.3)" },
   retrying:               { label: "Retrying",              color: T.gold,      bg: T.goldMuted,              border: T.goldBorder },
   completed:              { label: "Completed",             color: T.up,        bg: T.upBg,                   border: "rgba(16,185,129,0.3)" },
-  partial:                { label: "Partial",               color: T.gold,      bg: T.goldMuted,              border: T.goldBorder },
+  partial:                { label: "Partial",               color: "#f59e0b",   bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.35)" },
   failed:                 { label: "Failed",                color: T.danger,    bg: T.dangerBg,               border: "rgba(239,68,68,0.3)" },
   cancelled:              { label: "Cancelled",             color: T.textDim,   bg: "rgba(100,116,139,0.08)", border: "rgba(100,116,139,0.2)" },
 };
@@ -88,7 +88,7 @@ function StatusBadge({ status, size = "sm" }: { status: string; size?: "sm" | "m
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 5,
       padding: size === "md" ? "4px 10px" : "2px 7px",
-      background: cfg.bg, border: `1px solid ${cfg.border}`,
+      background: cfg.bg, border: `1px solid ${cfg.border}`, borderRadius: 12,
       fontFamily: T.mono, fontSize: size === "md" ? 10.5 : 9,
       fontWeight: 700, color: cfg.color, letterSpacing: "0.06em",
       textTransform: "uppercase"
@@ -105,7 +105,7 @@ function StatusBadge({ status, size = "sm" }: { status: string; size?: "sm" | "m
 
 function ProgressBar({ progress, color = T.cyan }: { progress: number; color?: string }) {
   return (
-    <div style={{ height: 4, background: "rgba(255,255,255,0.06)", overflow: "hidden", borderRadius: 2 }}>
+    <div style={{ height: 4, background: "var(--border-subtle)", overflow: "hidden", borderRadius: 2 }}>
       <motion.div
         initial={{ width: 0 }}
         animate={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
@@ -140,9 +140,10 @@ function renderFindingsNode(val: any): React.ReactNode {
       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
         {val.map((item, idx) => (
           <div key={idx} style={{
-            padding: typeof item === "object" ? "9px 11px" : "3px 9px",
+            padding: typeof item === "object" ? "9px 11px" : "3px 10px",
             background: typeof item === "object" ? T.surface : "transparent",
             border: typeof item === "object" ? `1px solid ${T.border}` : "none",
+            borderRadius: typeof item === "object" ? 12 : 0,
             borderLeft: typeof item !== "object" ? `2px solid ${T.cyan}` : undefined,
             fontSize: 12,
           }}>
@@ -189,7 +190,7 @@ function ResultBlock({
       animate={{ opacity: 1, y: 0 }}
       style={{
         background: T.card,
-        border: `1px solid ${T.border}`,
+        border: `1px solid ${T.border}`, borderRadius: 12,
         overflow: "hidden",
         marginBottom: 12
       }}
@@ -218,21 +219,21 @@ function ResultBlock({
           {isPartial ? (
             <span style={{
               fontFamily: T.mono, fontSize: 8.5, color: T.danger,
-              background: T.dangerBg, border: "1px solid rgba(239,68,68,0.25)",
+              background: T.dangerBg, border: "1px solid rgba(239,68,68,0.25)", borderRadius: 8,
               padding: "1px 6px"
             }}>PARTIAL OUTPUT</span>
           ) : isValidationSection || isValidated ? (
             <span style={{
               fontFamily: T.mono, fontSize: 8.5, color: T.up,
-              background: T.upBg, border: "1px solid rgba(16,185,129,0.25)",
+              background: T.upBg, border: "1px solid rgba(16,185,129,0.25)", borderRadius: 8,
               padding: "1px 6px"
-            }}>✓ VALIDATED</span>
+            }}>VALIDATED</span>
           ) : (
             <span style={{
               fontFamily: T.mono, fontSize: 8.5, color: T.gold,
-              background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+              background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8,
               padding: "1px 6px"
-            }}>⚠️ PRELIMINARY — Awaiting Validation</span>
+            }}>PRELIMINARY — Awaiting Validation</span>
           )}
           {expanded ? <ChevronDown size={12} style={{ color: T.textDim }} /> : <ChevronRight size={12} style={{ color: T.textDim }} />}
         </div>
@@ -274,9 +275,29 @@ export default function ResearchWorkspacePage() {
   const [exporting, setExporting] = useState(false);
 
   const borderLine = `1px solid ${T.border}`;
-  const isTerminal = jobState && ["completed", "failed", "cancelled"].includes(jobState.status);
+  const selectedAgents = jobState?.selected_agents || [];
+  const failedAgentsCount = selectedAgents.filter(
+    (aid) => jobState?.agent_statuses?.[aid]?.status === "failed"
+  ).length;
+  const completedAgentsCount = Object.keys(jobState?.intermediate_results || {}).length;
+  const isPartialOutcome = Boolean(
+    jobState &&
+    (jobState.status === "partial" ||
+      (jobState.status === "completed" && failedAgentsCount > 0))
+  );
+  const effectiveStatus = isPartialOutcome ? "partial" : (jobState?.status || "pending");
+  const displayProgress =
+    isPartialOutcome && selectedAgents.length > 0
+      ? Math.min(95, Math.round((completedAgentsCount / selectedAgents.length) * 100))
+      : (jobState?.overall_progress ?? 0);
+  const canResume = Boolean(
+    jobState &&
+    (["failed", "cancelled", "partial"].includes(jobState.status) || isPartialOutcome)
+  );
+  const isTerminal = Boolean(
+    jobState && ["completed", "partial", "failed", "cancelled"].includes(jobState.status)
+  );
   const isValidated = Boolean(
-    jobState?.status === "completed" ||
     jobState?.agent_statuses?.["validation_agent"]?.status === "completed"
   );
 
@@ -375,7 +396,7 @@ export default function ResearchWorkspacePage() {
             <button
               onClick={() => router.push("/rnd")}
               style={{
-                background: "transparent", border: borderLine, padding: "5px 10px",
+                background: "transparent", border: borderLine, borderRadius: 8, padding: "5px 10px",
                 color: T.textMuted, cursor: "pointer", display: "flex", alignItems: "center", gap: 5,
                 fontFamily: T.mono, fontSize: 10
               }}
@@ -385,7 +406,7 @@ export default function ResearchWorkspacePage() {
             <button
               onClick={() => router.push("/rnd/history")}
               style={{
-                background: "transparent", border: borderLine, padding: "5px 10px",
+                background: "transparent", border: borderLine, borderRadius: 8, padding: "5px 10px",
                 color: T.textMuted, cursor: "pointer", fontFamily: T.mono, fontSize: 10
               }}
             >
@@ -396,26 +417,26 @@ export default function ResearchWorkspacePage() {
               {connected ? (
                 <><Wifi size={12} style={{ color: T.up }} /><span style={{ fontFamily: T.mono, fontSize: 9, color: T.up }}>LIVE SSE STREAM</span></>
               ) : (
-                <><WifiOff size={12} style={{ color: T.textDim }} /><span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>{isTerminal ? "COMPLETED" : "FALLBACK POLLING"}</span></>
+                <><WifiOff size={12} style={{ color: T.textDim }} /><span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>{isTerminal ? effectiveStatus.toUpperCase() : "FALLBACK POLLING"}</span></>
               )}
             </div>
           </div>
 
           {loadError ? (
-            <div style={{ background: T.dangerBg, border: "1px solid rgba(239,68,68,0.3)", padding: 18 }}>
+            <div style={{ background: T.dangerBg, border: "1px solid rgba(239,68,68,0.3)", borderRadius: 12, padding: 18 }}>
               <p style={{ fontFamily: T.mono, fontSize: 12, color: T.danger, margin: 0 }}>{loadError}</p>
             </div>
           ) : jobState ? (
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
-                  <StatusBadge status={jobState.status} size="md" />
+                  <StatusBadge status={effectiveStatus} size="md" />
                   <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.textDim }}>
                     JOB: {jobState.job_id.slice(0, 8)} · {new Date(jobState.created_at).toLocaleString()}
                   </span>
                   {jobState.current_stage && (
                     <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.gold }}>
-                      STAGE: {jobState.current_stage.replace(/_/g, " ").toUpperCase()}
+                      STAGE: {(isPartialOutcome ? "completed_partial" : jobState.current_stage).replace(/_/g, " ").toUpperCase()}
                     </span>
                   )}
                 </div>
@@ -437,7 +458,7 @@ export default function ResearchWorkspacePage() {
                       disabled={cancelling}
                       style={{
                         padding: "7px 14px", background: T.dangerBg,
-                        border: "1px solid rgba(239,68,68,0.3)", color: T.danger,
+                        border: "1px solid rgba(239,68,68,0.3)", borderRadius: 12, color: T.danger,
                         fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                         cursor: cancelling ? "not-allowed" : "pointer",
                         display: "flex", alignItems: "center", gap: 6
@@ -447,13 +468,13 @@ export default function ResearchWorkspacePage() {
                       {cancelling ? "Cancelling..." : "Cancel Job"}
                     </button>
                   )}
-                  {(jobState.status === "failed" || jobState.status === "cancelled") && (
+                  {canResume && (
                     <button
                       onClick={handleRetry}
                       disabled={retrying}
                       style={{
                         padding: "7px 14px", background: T.goldMuted,
-                        border: `1px solid ${T.goldBorder}`, color: T.gold,
+                        border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold,
                         fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                         cursor: retrying ? "not-allowed" : "pointer",
                         display: "flex", alignItems: "center", gap: 6
@@ -467,13 +488,13 @@ export default function ResearchWorkspacePage() {
                 <div style={{ width: 240 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                     <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim }}>Workflow Progress</span>
-                    <span style={{ fontFamily: T.mono, fontSize: 9, color: jobState.status === "completed" ? T.up : T.cyan, fontWeight: 700 }}>
-                      {jobState.overall_progress}%
+                    <span style={{ fontFamily: T.mono, fontSize: 9, color: effectiveStatus === "completed" ? T.up : effectiveStatus === "partial" ? "#f59e0b" : effectiveStatus === "failed" ? T.danger : T.cyan, fontWeight: 700 }}>
+                      {displayProgress}%
                     </span>
                   </div>
                   <ProgressBar
-                    progress={jobState.overall_progress}
-                    color={jobState.status === "completed" ? T.up : jobState.status === "failed" ? T.danger : T.cyan}
+                    progress={displayProgress}
+                    color={effectiveStatus === "completed" ? T.up : effectiveStatus === "partial" ? "#f59e0b" : effectiveStatus === "failed" ? T.danger : T.cyan}
                   />
                 </div>
               </div>
@@ -494,7 +515,7 @@ export default function ResearchWorkspacePage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
               {/* Research Plan Panel */}
-              <div style={{ background: T.card, border: borderLine, padding: 16 }}>
+              <div style={{ background: T.card, border: borderLine, borderRadius: 12, padding: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 12, borderBottom: borderLine, paddingBottom: 10 }}>
                   <FileText size={13} style={{ color: T.gold }} />
                   <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.text, textTransform: "uppercase", letterSpacing: "0.07em" }}>
@@ -516,7 +537,7 @@ export default function ResearchWorkspacePage() {
                     <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       {jobState.research_plan.execution_phases.map((phase, pIdx) => (
                         <div key={pIdx} style={{
-                          padding: "6px 8px", background: T.surface, border: borderLine,
+                          padding: "6px 8px", background: T.surface, border: borderLine, borderRadius: 12,
                           fontFamily: T.mono, fontSize: 9.5, color: T.textMuted
                         }}>
                           <span style={{ color: T.gold, fontWeight: 700 }}>P{pIdx + 1}:</span>{" "}
@@ -536,7 +557,7 @@ export default function ResearchWorkspacePage() {
 
               {/* Agent Status Grid */}
               {jobState.selected_agents?.length > 0 && (
-                <div style={{ background: T.card, border: borderLine, padding: 16 }}>
+                <div style={{ background: T.card, border: borderLine, borderRadius: 12, padding: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 12, borderBottom: borderLine, paddingBottom: 10 }}>
                     <Activity size={13} style={{ color: T.cyan }} />
                     <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.text, textTransform: "uppercase", letterSpacing: "0.07em" }}>
@@ -552,8 +573,8 @@ export default function ResearchWorkspacePage() {
                       return (
                         <div key={agentId} style={{
                           padding: "10px 12px",
-                          background: isRunning ? "rgba(6,182,212,0.05)" : "rgba(255,255,255,0.015)",
-                          border: isRunning ? "1px solid rgba(6,182,212,0.25)" : borderLine,
+                          background: isRunning ? "rgba(6,182,212,0.05)" : "var(--surface-1)",
+                          border: isRunning ? "1px solid rgba(6,182,212,0.25)" : borderLine, borderRadius: 12,
                         }}>
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -571,7 +592,7 @@ export default function ResearchWorkspacePage() {
                           )}
                           {agSt.error && (
                             <p style={{ fontSize: 10, color: T.danger, margin: "4px 0 0", fontFamily: T.mono }}>
-                              ⚠ {agSt.error}
+                              {agSt.error}
                             </p>
                           )}
                           {(agSt.started_at || agSt.completed_at) && (
@@ -591,7 +612,7 @@ export default function ResearchWorkspacePage() {
               )}
 
               {/* Sources Panel */}
-              <div style={{ background: T.card, border: borderLine, padding: 16 }}>
+              <div style={{ background: T.card, border: borderLine, borderRadius: 12, padding: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 12, borderBottom: borderLine, paddingBottom: 10 }}>
                   <Database size={13} style={{ color: T.textMuted }} />
                   <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.text, textTransform: "uppercase", letterSpacing: "0.07em" }}>
@@ -603,10 +624,10 @@ export default function ResearchWorkspacePage() {
                     Evidence records will stream here as agents complete.
                   </p>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 300, overflowY: "auto" }}>
+                  <div className="custom-scrollbar" style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 300, overflowY: "auto", paddingRight: 4 }}>
                     {jobState.source_references.map((src: any, idx: number) => (
                       <div key={idx} style={{
-                        padding: "7px 10px", background: T.surface, border: borderLine,
+                        padding: "7px 10px", background: T.surface, border: borderLine, borderRadius: 12,
                         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8
                       }}>
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -634,34 +655,56 @@ export default function ResearchWorkspacePage() {
 
               {/* Final Report & FounderHQ Integrations Card */}
               <AnimatePresence>
-                {jobState.status === "completed" && jobState.final_report_id && (
+                {(jobState.status === "completed" || jobState.status === "partial") && jobState.final_report_id && (
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     style={{
-                      background: "rgba(16,185,129,0.06)",
-                      border: "1px solid rgba(16,185,129,0.3)",
+                      background: isPartialOutcome ? "rgba(245,158,11,0.06)" : "rgba(16,185,129,0.06)",
+                      border: isPartialOutcome ? "1px solid rgba(245,158,11,0.35)" : "1px solid rgba(16,185,129,0.3)",
+                      borderRadius: 14,
                       padding: 20,
                       display: "flex", flexDirection: "column", gap: 14
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 14 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <CheckCircle2 size={20} style={{ color: T.up }} />
+                        {isPartialOutcome ? (
+                          <AlertTriangle size={20} style={{ color: "#f59e0b" }} />
+                        ) : (
+                          <CheckCircle2 size={20} style={{ color: T.up }} />
+                        )}
                         <div>
-                          <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.up, textTransform: "uppercase", letterSpacing: "0.07em" }}>
-                            Research Complete — Final Report Ready
+                          <div style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: isPartialOutcome ? "#f59e0b" : T.up, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+                            {isPartialOutcome
+                              ? `Partial Research Report — ${completedAgentsCount}/${selectedAgents.length} Agents Succeeded`
+                              : "Research Complete — Final Report Ready"}
                           </div>
                           <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2 }}>
-                            Persisted intelligence dossier with evidence validation is ready.
+                            {isPartialOutcome
+                              ? `${failedAgentsCount} agent${failedAgentsCount === 1 ? "" : "s"} timed out or failed. Review partial findings below or retry failed agents.`
+                              : "Persisted intelligence dossier with evidence validation is ready."}
                           </div>
                         </div>
                       </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {isPartialOutcome && canResume && (
+                          <button
+                            onClick={handleRetry}
+                            disabled={retrying}
+                            style={{
+                              padding: "8px 14px", background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.4)", borderRadius: 12,
+                              color: "#f59e0b", fontFamily: T.mono, fontSize: 10, fontWeight: 700,
+                              cursor: retrying ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6
+                            }}
+                          >
+                            <RotateCcw size={13} /> {retrying ? "Retrying..." : "Retry Failed Agents"}
+                          </button>
+                        )}
                         <button
                           onClick={() => router.push(`/rnd/reports/${jobState.final_report_id}`)}
                           style={{
-                            padding: "8px 14px", background: T.upBg, border: "1px solid rgba(16,185,129,0.4)",
+                            padding: "8px 14px", background: T.upBg, border: "1px solid rgba(16,185,129,0.4)", borderRadius: 12,
                             color: T.up, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                             cursor: "pointer", display: "flex", alignItems: "center", gap: 6
                           }}
@@ -672,7 +715,7 @@ export default function ResearchWorkspacePage() {
                           onClick={handleExportReport}
                           disabled={exporting}
                           style={{
-                            padding: "8px 14px", background: "rgba(255,255,255,0.03)", border: borderLine,
+                            padding: "8px 14px", background: "var(--surface-2)", border: borderLine, borderRadius: 12,
                             color: T.textMuted, fontFamily: T.mono, fontSize: 10,
                             cursor: exporting ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6
                           }}
@@ -684,7 +727,8 @@ export default function ResearchWorkspacePage() {
 
                     {/* FounderHQ Workspace Integration Actions */}
                     <div style={{
-                      paddingTop: 12, borderTop: "1px solid rgba(16,185,129,0.18)",
+                      paddingTop: 12,
+                      borderTop: isPartialOutcome ? "1px solid rgba(245,158,11,0.2)" : "1px solid rgba(16,185,129,0.18)",
                       display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap"
                     }}>
                       <span style={{ fontFamily: T.mono, fontSize: 9, color: T.textDim, textTransform: "uppercase" }}>
@@ -694,7 +738,7 @@ export default function ResearchWorkspacePage() {
                         onClick={handleCreateTasks}
                         disabled={creatingTasks}
                         style={{
-                          padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                          padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                           color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700,
                           cursor: creatingTasks ? "not-allowed" : "pointer",
                           display: "flex", alignItems: "center", gap: 6
@@ -707,7 +751,7 @@ export default function ResearchWorkspacePage() {
                         onClick={handleSaveDossier}
                         disabled={savingDossier || Boolean(jobState.saved_dossier_id)}
                         style={{
-                          padding: "6px 12px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.3)",
+                          padding: "6px 12px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.3)", borderRadius: 12,
                           color: T.cyan, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700,
                           cursor: savingDossier || jobState.saved_dossier_id ? "default" : "pointer",
                           display: "flex", alignItems: "center", gap: 6
@@ -726,7 +770,7 @@ export default function ResearchWorkspacePage() {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  style={{ background: T.dangerBg, border: "1px solid rgba(239,68,68,0.3)", padding: 16 }}
+                  style={{ background: T.dangerBg, border: "1px solid rgba(239,68,68,0.3)", borderRadius: 12, padding: 16 }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
@@ -735,13 +779,13 @@ export default function ResearchWorkspacePage() {
                         Errors &amp; Warnings ({jobState.errors.length})
                       </span>
                     </div>
-                    {(jobState.status === "failed" || jobState.status === "cancelled") && (
+                    {canResume && (
                       <button
                         onClick={handleRetry}
                         disabled={retrying}
                         style={{
                           padding: "5px 12px", background: T.dangerBg,
-                          border: "1px solid rgba(239,68,68,0.4)", color: T.danger,
+                          border: "1px solid rgba(239,68,68,0.4)", borderRadius: 8, color: T.danger,
                           fontFamily: T.mono, fontSize: 9.5, fontWeight: 700,
                           cursor: retrying ? "not-allowed" : "pointer",
                           display: "flex", alignItems: "center", gap: 5
@@ -756,7 +800,7 @@ export default function ResearchWorkspacePage() {
                     {jobState.errors.map((err: any, idx: number) => (
                       <div key={idx} style={{
                         padding: "9px 12px", background: "rgba(239,68,68,0.04)",
-                        border: "1px solid rgba(239,68,68,0.15)"
+                        border: "1px solid rgba(239,68,68,0.15)", borderRadius: 12
                       }}>
                         {err.agent_id && (
                           <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.danger, fontWeight: 700, display: "block", marginBottom: 2 }}>
@@ -773,7 +817,7 @@ export default function ResearchWorkspacePage() {
               )}
 
               {/* Progressive Results Panel */}
-              <div style={{ background: T.card, border: borderLine, padding: 16 }}>
+              <div style={{ background: T.card, border: borderLine, borderRadius: 12, padding: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, borderBottom: borderLine, paddingBottom: 10 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
                     <TrendingUp size={13} style={{ color: T.gold }} />

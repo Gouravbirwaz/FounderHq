@@ -19,22 +19,22 @@ class _VaultViewState extends ConsumerState<VaultView> {
     final vaultStateAsync = ref.watch(vaultBalanceProvider);
 
     if (vaultStateAsync.isLoading) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+      return Scaffold(
+        backgroundColor: AppTheme.darkBg,
+        body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
       );
     }
 
     if (vaultStateAsync.hasError) {
       return Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.darkBg,
         body: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(vaultBalanceProvider);
             await ref.read(vaultBalanceProvider.future).catchError((_){});
           },
-          color: Colors.white,
-          backgroundColor: const Color(0xFF0C0C0E),
+          color: AppTheme.textPrimary,
+          backgroundColor: AppTheme.darkCard,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
@@ -49,9 +49,9 @@ class _VaultViewState extends ConsumerState<VaultView> {
                         style: const TextStyle(color: Colors.redAccent),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Pull down to retry',
-                        style: TextStyle(color: Colors.white30, fontSize: 11),
+                        style: TextStyle(color: AppTheme.textTertiary, fontSize: 11),
                       ),
                     ],
                   ),
@@ -70,14 +70,14 @@ class _VaultViewState extends ConsumerState<VaultView> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         automaticallyImplyLeading: false,
         leadingWidth: 64,
         leading: const SizedBox.shrink(),
         centerTitle: false,
         title: Text(
           'My Vault',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w900, fontSize: 24),
         ),
       ),
       body: GlowingBackground(
@@ -86,8 +86,8 @@ class _VaultViewState extends ConsumerState<VaultView> {
             ref.invalidate(vaultBalanceProvider);
             await ref.read(vaultBalanceProvider.future).catchError((_){});
           },
-          color: Colors.white,
-          backgroundColor: const Color(0xFF0C0C0E),
+          color: AppTheme.textPrimary,
+          backgroundColor: AppTheme.darkCard,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
@@ -103,7 +103,7 @@ class _VaultViewState extends ConsumerState<VaultView> {
                     Text(
                       'AVAILABLE CASH BALANCE',
                       style: GoogleFonts.inter(
-                        color: const Color(0xFFA1A1AA),
+                        color: AppTheme.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
@@ -118,7 +118,7 @@ class _VaultViewState extends ConsumerState<VaultView> {
                           style: GoogleFonts.outfit(
                             fontSize: 32,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: AppTheme.textPrimary,
                           ),
                         ),
                         ElevatedButton.icon(
@@ -169,17 +169,17 @@ class _VaultViewState extends ConsumerState<VaultView> {
         children: [
           Text(
             title,
-            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+            style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: AppTheme.darkSurface,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               '$count',
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFA1A1AA)),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textSecondary),
             ),
           ),
         ],
@@ -193,7 +193,7 @@ class _VaultViewState extends ConsumerState<VaultView> {
       child: Center(
         child: Text(
           text,
-          style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 11),
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
           textAlign: TextAlign.center,
         ),
       ),
@@ -238,13 +238,13 @@ class _VaultViewState extends ConsumerState<VaultView> {
                         typeLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary),
                       ),
                       Text(
                         '${tx.receiptNumber} · $methodLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
                       ),
                     ],
                   ),
@@ -266,7 +266,7 @@ class _VaultViewState extends ConsumerState<VaultView> {
               ),
               Text(
                 dateStr,
-                style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
               ),
             ],
           ),

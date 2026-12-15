@@ -179,7 +179,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                   Text(
                     'ADVANCED FILTERS',
                     style: GoogleFonts.inter(
-                      color: const Color(0xFFA1A1AA),
+                      color: AppTheme.textSecondary,
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.2,
@@ -234,8 +234,8 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -281,9 +281,9 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.02),
+              color: AppTheme.darkSurface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withOpacity(0.06)),
+              border: Border.all(color: AppTheme.darkBorder),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
@@ -291,7 +291,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                 dropdownColor: AppTheme.charcoal,
                 isExpanded: true,
                 onChanged: onChanged,
-                style: GoogleFonts.inter(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w500),
                 items: items.map((val) {
                   return DropdownMenuItem(
                     value: val,
@@ -325,7 +325,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
           backgroundColor: AppTheme.charcoal,
           title: Text(
             'CSV Export Complete',
-            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+            style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -333,7 +333,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
             children: [
               Text(
                 'Successfully compiled ${items.length} prospects into CSV format.',
-                style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+                style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               Container(
@@ -342,12 +342,12 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.4),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white10),
+                  border: Border.all(color: AppTheme.darkBorder),
                 ),
                 child: SingleChildScrollView(
                   child: Text(
                     buffer.toString(),
-                    style: const TextStyle(color: Colors.white30, fontFamily: 'monospace', fontSize: 10),
+                    style: TextStyle(color: AppTheme.textTertiary, fontFamily: 'monospace', fontSize: 10),
                   ),
                 ),
               ),
@@ -366,7 +366,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
 
   Color _getScoreColor(int score) {
     if (score >= 80) return AppTheme.successGreen;
-    if (score >= 70) return Colors.white70;
+    if (score >= 70) return AppTheme.textSecondary;
     return Colors.redAccent;
   }
 
@@ -382,14 +382,14 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.white.withOpacity(0.04),
+          color: isSelected ? AppTheme.gold : AppTheme.darkSurface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isSelected ? Colors.transparent : Colors.white.withOpacity(0.08)),
+          border: Border.all(color: isSelected ? Colors.transparent : AppTheme.darkBorder),
         ),
         child: Text(
           label,
           style: GoogleFonts.inter(
-            color: isSelected ? Colors.black : Colors.white70,
+            color: isSelected ? Colors.white : AppTheme.textSecondary,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             fontSize: 11,
           ),
@@ -403,7 +403,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
     final filteredSorted = _getFilteredAndSortedResults();
     
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leadingWidth: MediaQuery.of(context).size.width < 800 ? 56 : 0,
@@ -412,13 +412,13 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
         centerTitle: false,
         title: Text(
           'Prospects',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 21),
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w800, color: AppTheme.textPrimary, fontSize: 21),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white30),
+            icon: Icon(Icons.refresh, color: AppTheme.textTertiary),
             onPressed: () => _handleSearch(initial: false),
           ),
         ],
@@ -437,11 +437,11 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                       Expanded(
                         child: TextField(
                           controller: _searchController,
-                          style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+                          style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13),
                           decoration: InputDecoration(
                             hintText: 'e.g. Find SaaS startups in Bangalore with 10-50 employees...',
-                            hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 12),
-                            prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18),
+                            hintStyle: TextStyle(color: AppTheme.textTertiary, fontSize: 12),
+                            prefixIcon: Icon(Icons.search, color: AppTheme.textTertiary, size: 18),
                             filled: true,
                             fillColor: Colors.black.withOpacity(0.25),
                             border: OutlineInputBorder(
@@ -458,10 +458,10 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppTheme.gold,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.auto_awesome, color: Colors.black, size: 18),
+                          child: const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
                         ),
                       ),
                     ],
@@ -518,17 +518,17 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.04),
+                      color: AppTheme.darkSurface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: AppTheme.darkBorder),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.filter_list, color: Color(0xFFA1A1AA), size: 14),
+                        Icon(Icons.filter_list, color: AppTheme.textSecondary, size: 14),
                         const SizedBox(width: 6),
                         Text(
                           'Filters',
-                          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -539,14 +539,14 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.04),
+                    color: AppTheme.darkSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _sortBy,
                       dropdownColor: AppTheme.charcoal,
-                      style: GoogleFonts.inter(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.bold),
                       onChanged: (val) {
                         setState(() => _sortBy = val!);
                       },
@@ -561,7 +561,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                 
                 // CSV Export
                 IconButton(
-                  icon: const Icon(Icons.download, color: Colors.white70, size: 20),
+                  icon: Icon(Icons.download, color: AppTheme.textSecondary, size: 20),
                   onPressed: () => _exportCSV(filteredSorted),
                 ),
               ],
@@ -605,11 +605,11 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                     child: Column(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.search_off, color: Colors.white.withOpacity(0.2), size: 48),
+                                        Icon(Icons.search_off, color: AppTheme.textTertiary, size: 48),
                                         const SizedBox(height: 12),
                                         Text(
                                           'No matching prospects found',
-                                          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 14),
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
@@ -664,7 +664,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                       children: [
                                                         Icon(
                                                           isPeople ? Icons.person : Icons.business,
-                                                          color: Colors.white,
+                                                          color: AppTheme.textPrimary,
                                                           size: 16,
                                                         ),
                                                         const SizedBox(width: 6),
@@ -672,7 +672,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                           child: Text(
                                                             p['name'] ?? '',
                                                             style: GoogleFonts.outfit(
-                                                              color: Colors.white,
+                                                              color: AppTheme.textPrimary,
                                                               fontWeight: FontWeight.bold,
                                                               fontSize: 16,
                                                             ),
@@ -684,12 +684,12 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                         Container(
                                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                           decoration: BoxDecoration(
-                                                            color: Colors.white.withOpacity(0.06),
+                                                            color: AppTheme.darkSurface,
                                                             borderRadius: BorderRadius.circular(4),
                                                           ),
                                                           child: Text(
                                                             p['industry'] ?? '',
-                                                            style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.bold),
+                                                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 8, fontWeight: FontWeight.bold),
                                                           ),
                                                         ),
                                                       ],
@@ -699,7 +699,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                       p['description'] ?? '',
                                                       maxLines: 2,
                                                       overflow: TextOverflow.ellipsis,
-                                                      style: GoogleFonts.inter(color: Colors.white60, fontSize: 11),
+                                                      style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 11),
                                                     ),
                                                   ],
                                                 ),
@@ -719,7 +719,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                   child: Text(
                                                     '$leadScore%',
                                                     style: GoogleFonts.outfit(
-                                                      color: Colors.white,
+                                                      color: AppTheme.textPrimary,
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.w900,
                                                     ),
@@ -735,17 +735,17 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                             scrollDirection: Axis.horizontal,
                                             child: Row(
                                               children: [
-                                                const Icon(Icons.location_on, color: Colors.white54, size: 12),
+                                                Icon(Icons.location_on, color: AppTheme.textSecondary, size: 12),
                                                 const SizedBox(width: 4),
-                                                Text(p['location'] ?? '', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                                Text(p['location'] ?? '', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
                                                 const SizedBox(width: 12),
-                                                const Icon(Icons.people, color: Colors.white54, size: 12),
+                                                Icon(Icons.people, color: AppTheme.textSecondary, size: 12),
                                                 const SizedBox(width: 4),
-                                                Text('${p['size']} members', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                                Text('${p['size']} members', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
                                                 const SizedBox(width: 12),
-                                                const Icon(Icons.monetization_on, color: Colors.white54, size: 12),
+                                                Icon(Icons.monetization_on, color: AppTheme.textSecondary, size: 12),
                                                 const SizedBox(width: 4),
-                                                Text(p['funding_stage'] ?? '', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                                Text(p['funding_stage'] ?? '', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
                                               ],
                                             ),
                                           ),
@@ -760,13 +760,13 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                 return Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.white.withOpacity(0.03),
+                                                    color: AppTheme.darkSurface,
                                                     borderRadius: BorderRadius.circular(20),
-                                                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                                                    border: Border.all(color: AppTheme.darkBorder),
                                                   ),
                                                   child: Text(
                                                     n.toString(),
-                                                    style: const TextStyle(color: Colors.white54, fontSize: 8.5, fontWeight: FontWeight.bold),
+                                                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 8.5, fontWeight: FontWeight.bold),
                                                   ),
                                                 );
                                               }).toList(),
@@ -782,21 +782,21 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                   child: Container(
                                                     padding: const EdgeInsets.symmetric(vertical: 9),
                                                     decoration: BoxDecoration(
-                                                      color: Colors.white.withOpacity(0.04),
+                                                      color: AppTheme.darkSurface,
                                                       borderRadius: BorderRadius.circular(8),
-                                                      border: Border.all(color: Colors.white.withOpacity(0.08)),
+                                                      border: Border.all(color: AppTheme.darkBorder),
                                                     ),
                                                     child: Row(
                                                       mainAxisAlignment: MainAxisAlignment.center,
                                                       children: [
                                                         Text(
                                                           isExpanded ? 'HIDE CONTACTS' : 'CONTACTS',
-                                                          style: GoogleFonts.jetBrainsMono(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                                          style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 9.5, fontWeight: FontWeight.bold),
                                                         ),
                                                         const SizedBox(width: 4),
                                                         Icon(
                                                           isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                                                          color: Colors.white70,
+                                                          color: AppTheme.textSecondary,
                                                           size: 14,
                                                         ),
                                                       ],
@@ -809,13 +809,13 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(vertical: 9),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.white,
+                                                    color: AppTheme.gold,
                                                     borderRadius: BorderRadius.circular(8),
                                                   ),
                                                   alignment: Alignment.center,
                                                   child: Text(
                                                     'FULL DETAILS ›',
-                                                    style: GoogleFonts.jetBrainsMono(color: Colors.black, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                                    style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
                                                   ),
                                                 ),
                                               ),
@@ -825,12 +825,12 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                           // Expanded contacts
                                           if (isExpanded) ...[
                                             const SizedBox(height: 12),
-                                            const Divider(color: Colors.white10),
+                                            Divider(color: AppTheme.darkBorder),
                                             const SizedBox(height: 8),
                                             Row(
                                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                               children: [
-                                                const Text('Public Email:', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                                                Text('Public Email:', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
                                                 const SizedBox(width: 8),
                                                 Expanded(
                                                   child: Text(
@@ -838,7 +838,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                     textAlign: TextAlign.right,
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                                    style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
                                                   ),
                                                 ),
                                               ],
@@ -846,7 +846,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                             const SizedBox(height: 12),
                                             Text(
                                               'DECISION MAKERS',
-                                              style: GoogleFonts.jetBrainsMono(color: Colors.white54, fontSize: 8.5, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                                              style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 8.5, fontWeight: FontWeight.bold, letterSpacing: 0.8),
                                             ),
                                             const SizedBox(height: 8),
                                             Column(
@@ -857,7 +857,7 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                   decoration: BoxDecoration(
                                                     color: Colors.black.withOpacity(0.3),
                                                     borderRadius: BorderRadius.circular(10),
-                                                    border: Border.all(color: Colors.white.withOpacity(0.06)),
+                                                    border: Border.all(color: AppTheme.darkBorder),
                                                   ),
                                                   child: Row(
                                                     children: [
@@ -869,19 +869,19 @@ class _ProspectsViewState extends ConsumerState<ProspectsView> {
                                                               dm['name'] ?? '',
                                                               maxLines: 1,
                                                               overflow: TextOverflow.ellipsis,
-                                                              style: GoogleFonts.inter(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                                                              style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 11.5, fontWeight: FontWeight.bold),
                                                             ),
                                                             const SizedBox(height: 2),
                                                             Text(
                                                               dm['role'] ?? '',
                                                               maxLines: 1,
                                                               overflow: TextOverflow.ellipsis,
-                                                              style: GoogleFonts.inter(color: Colors.white54, fontSize: 9.5),
+                                                              style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 9.5),
                                                             ),
                                                           ],
                                                         ),
                                                       ),
-                                                      const Icon(Icons.chevron_right, color: Colors.white54, size: 16),
+                                                      Icon(Icons.chevron_right, color: AppTheme.textSecondary, size: 16),
                                                     ],
                                                   ),
                                                 );

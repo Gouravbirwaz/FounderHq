@@ -5,37 +5,28 @@ import { useAuth } from '@/hooks/useAuth';
 import { io } from 'socket.io-client';
 import { Send, User, Search, MessageSquare, MoreVertical } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getHuddleServiceUrl } from '@/lib/huddle';
 
-const HUDDLE_SERVICE_URL = process.env.NEXT_PUBLIC_HUDDLE_SERVICE_URL || 'http://localhost:5001';
-
-const getBaseHuddleUrl = () => {
-    let base = HUDDLE_SERVICE_URL.replace(/\/+$/, '');
-    if (base.endsWith('/rooms')) {
-        base = base.substring(0, base.length - 6);
-    } else if (base.endsWith('/messages')) {
-        base = base.substring(0, base.length - 9);
-    }
-    return base;
-};
+const getBaseHuddleUrl = () => getHuddleServiceUrl();
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
+    gold:       "var(--accent-violet, #FFFFFF)",
+    goldMuted:  "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder: "var(--accent-border, rgba(255,255,255,0.28))",
+    up:         "#10B981",
+    upBg:       "rgba(16, 185, 129,0.08)",
+    warn:       "var(--text-secondary, #A1A1AA)",
     warnBg:     "rgba(196,160,58,0.08)",
     neutral:    "#6B7280",
     neutralBg:  "rgba(107,114,128,0.08)",
-    text:       "var(--text-primary, #F0EDE6)",
-    textMuted:  "var(--text-secondary, #8A8F9E)",
-    textDim:    "var(--text-tertiary, #4D5265)",
+    text:       "var(--text-primary, #FFFFFF)",
+    textMuted:  "var(--text-secondary, #A1A1AA)",
+    textDim:    "var(--text-tertiary, #71717A)",
     border:     "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:    "var(--surface-1, #10141F)",
-    card:       "var(--card-bg, #0E1219)",
+    surface:    "var(--surface-1, #0C0C0E)",
+    card:       "var(--card-bg, #0C0C0E)",
     mono:       "'DM Mono', monospace",
 };
 
@@ -217,7 +208,7 @@ export default function DirectMessagePage() {
 
             <div style={{ display: 'flex', height: 'calc(100vh - 180px)', gap: 20, padding: '24px' }}>
                 {/* Conversations Sidebar */}
-                <div style={{ width: 320, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: T.card, border: borderLine }}>
+                <div style={{ width: 320, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: T.card, border: borderLine, borderRadius: 12 }}>
                     <div style={{ padding: 20, borderBottom: borderStrong }}>
                         <div style={{ marginBottom: 12 }}>
                             <SectionLabel>Direct Messaging</SectionLabel>
@@ -231,7 +222,7 @@ export default function DirectMessagePage() {
                                 onChange={e => setSearchQuery(e.target.value)}
                                 style={{
                                     width: '100%', padding: '9px 12px 9px 36px',
-                                    background: 'transparent', border: borderLine,
+                                    background: 'transparent', border: borderLine, borderRadius: 12,
                                     color: T.text, fontSize: 11, outline: 'none',
                                     fontFamily: T.mono,
                                 }}
@@ -269,9 +260,9 @@ export default function DirectMessagePage() {
                                             >
                                                 <div style={{ 
                                                     width: 32, height: 32, 
-                                                    background: 'rgba(255,255,255,0.02)', 
+                                                    background: 'var(--surface-2)', 
                                                     display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                                                    border: borderStrong,
+                                                    border: borderStrong, borderRadius: 12,
                                                     color: T.gold,
                                                     fontFamily: T.mono,
                                                     fontSize: 10,
@@ -315,15 +306,15 @@ export default function DirectMessagePage() {
                                             borderLeft: `3px solid ${isSelected ? T.gold : 'transparent'}`,
                                             borderBottom: borderLine
                                         }}
-                                        onMouseEnter={e => !isSelected && (e.currentTarget.style.background = 'rgba(255,255,255,0.02)')}
+                                        onMouseEnter={e => !isSelected && (e.currentTarget.style.background = 'var(--surface-2)')}
                                         onMouseLeave={e => !isSelected && (e.currentTarget.style.background = 'transparent')}
                                     >
                                         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                                             <div style={{ 
                                                 width: 32, height: 32, 
-                                                background: 'rgba(255,255,255,0.02)', 
+                                                background: 'var(--surface-2)', 
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                border: borderStrong,
+                                                border: borderStrong, borderRadius: 12,
                                                 color: T.gold,
                                                 fontFamily: T.mono,
                                                 fontSize: 10,
@@ -355,15 +346,15 @@ export default function DirectMessagePage() {
                 {/* Chat Area */}
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                     {selectedConv ? (
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: T.card, border: borderLine }}>
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: T.card, border: borderLine, borderRadius: 12 }}>
                             {/* Chat Header */}
                             <div style={{ padding: '14px 20px', borderBottom: borderStrong, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.surface }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                                     <div style={{ 
                                         width: 32, height: 32, 
-                                        background: 'rgba(255,255,255,0.02)', 
+                                        background: 'var(--surface-2)', 
                                         display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                                        border: borderStrong,
+                                        border: borderStrong, borderRadius: 12,
                                         color: T.gold,
                                         fontFamily: T.mono,
                                         fontSize: 10,
@@ -413,8 +404,8 @@ export default function DirectMessagePage() {
                                             <div style={{
                                                 padding: '10px 14px',
                                                 background: isMe ? T.gold : T.surface,
-                                                color: isMe ? '#000000' : T.text,
-                                                border: isMe ? `1px solid ${T.gold}` : borderStrong,
+                                                color: isMe ? "var(--accent-contrast, #FFFFFF)" : T.text,
+                                                border: isMe ? `1px solid ${T.gold}` : borderStrong, borderRadius: 12,
                                                 fontFamily: T.mono,
                                                 fontSize: 11,
                                                 lineHeight: 1.5,
@@ -439,7 +430,7 @@ export default function DirectMessagePage() {
                                         onChange={e => setNewMessage(e.target.value)}
                                         style={{
                                             flex: 1, padding: '10px 14px',
-                                            background: 'transparent', border: borderLine,
+                                            background: 'transparent', border: borderLine, borderRadius: 12,
                                             color: T.text, fontSize: 11, outline: 'none',
                                             fontFamily: T.mono,
                                         }}
@@ -451,8 +442,8 @@ export default function DirectMessagePage() {
                                         disabled={!newMessage.trim()}
                                         style={{
                                             padding: "10px 20px", background: newMessage.trim() ? T.gold : 'transparent',
-                                            color: newMessage.trim() ? '#000000' : T.textDim, 
-                                            border: `1px solid ${newMessage.trim() ? T.gold : T.border}`,
+                                            color: newMessage.trim() ? "var(--accent-contrast, #FFFFFF)" : T.textDim, 
+                                            border: `1px solid ${newMessage.trim() ? T.gold : T.border}`, borderRadius: 12,
                                             fontFamily: T.mono, fontSize: 9, fontWeight: 600,
                                             letterSpacing: "0.1em", textTransform: "uppercase",
                                             cursor: newMessage.trim() ? 'pointer' : 'not-allowed',
@@ -460,7 +451,7 @@ export default function DirectMessagePage() {
                                             transition: 'all 0.15s',
                                         }}
                                         onMouseEnter={e => { if (newMessage.trim()) { (e.currentTarget as HTMLButtonElement).style.background = T.goldMuted; (e.currentTarget as HTMLButtonElement).style.color = T.gold; } }}
-                                        onMouseLeave={e => { if (newMessage.trim()) { (e.currentTarget as HTMLButtonElement).style.background = T.gold; (e.currentTarget as HTMLButtonElement).style.color = "#000000"; } }}
+                                        onMouseLeave={e => { if (newMessage.trim()) { (e.currentTarget as HTMLButtonElement).style.background = T.gold; (e.currentTarget as HTMLButtonElement).style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                     >
                                         Send
                                     </button>
@@ -468,9 +459,9 @@ export default function DirectMessagePage() {
                             </form>
                         </div>
                     ) : (
-                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', border: borderLine, backgroundColor: T.card }}>
+                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', border: borderLine, borderRadius: 12, backgroundColor: T.card }}>
                             <div style={{ textAlign: 'center', maxWidth: 320 }}>
-                                <div style={{ width: 48, height: 48, border: borderStrong, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                                <div style={{ width: 48, height: 48, border: borderStrong, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                                     <MessageSquare size={16} style={{ color: T.textDim }} />
                                 </div>
                                 <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 6, color: T.text }}>Select a Conversation</h3>

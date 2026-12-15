@@ -11,8 +11,11 @@ $RootDir = Get-Location
 
 # Microservices configuration
 $services = @(
+    @{ name = "AI Gateway"; dir = "ai-gateway"; port = 8006; type = "python"; app = "main:app" },
     @{ name = "Agentic Service"; dir = "agentic-service"; port = 8004; type = "python"; app = "main:app" },
     @{ name = "Recommendation Service"; dir = "recommendation-service"; port = 8003; type = "python"; app = "main:app" },
+    @{ name = "Fundraising Service"; dir = "fundraising-service"; port = 8007; type = "python"; app = "main:app" },
+    @{ name = "Market Service"; dir = "market-service"; port = 8008; type = "python"; app = "main:app" },
     @{ name = "Core Backend"; dir = "backend-python"; port = 8000; type = "python"; app = "main:app" },
     @{ name = "Huddle Service"; dir = "huddle-feature\server"; port = 5001; type = "node"; file = "index.js" },
     @{ name = "Fundraise Sockets"; dir = "fundraise-ws\server"; port = 5002; type = "node"; file = "index.js" },
@@ -37,6 +40,12 @@ $env:MONGO_URL = "mongodb://localhost:27017"
 $env:DB_NAME = "founderhq"
 $env:JWT_SECRET = "founderhq-super-secret-key-2024"
 $env:AGENTIC_SERVICE_URL = "http://localhost:8004"
+$env:AI_GATEWAY_URL = "http://localhost:8006"
+$env:HUDDLE_SERVICE_URL = "http://127.0.0.1:5001"
+$env:FUNDRAISE_WS_URL = "http://127.0.0.1:5002"
+$env:FUNDRAISING_SERVICE_URL = "http://127.0.0.1:8007"
+$env:MARKET_SERVICE_URL = "http://127.0.0.1:8008"
+if (-not $env:OLLAMA_BASE_URL) { $env:OLLAMA_BASE_URL = "http://localhost:11434" }
 
 # Start Microservices
 foreach ($service in $services) {
@@ -80,6 +89,9 @@ echo "`nAll services are starting in the background. Logs are in each service di
 echo "- Frontend Web (App): http://127.0.0.1:3000"
 echo "- Admin Panel: http://127.0.0.1:3001"
 echo "- Core Backend Server: http://127.0.0.1:8000"
+echo "- Fundraising Service: http://127.0.0.1:8007"
+echo "- Market Service: http://127.0.0.1:8008"
+echo "- AI Gateway: http://127.0.0.1:8006"
 echo "- Agentic Service: http://127.0.0.1:8004"
 echo "- Recommendation Service: http://127.0.0.1:8003"
 echo "- Huddle Service: http://127.0.0.1:5001"

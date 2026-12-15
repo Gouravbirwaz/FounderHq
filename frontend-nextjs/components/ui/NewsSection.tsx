@@ -18,27 +18,28 @@ import {
     Check,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { APP_THEME } from "@/lib/theme";
 
 const T = {
-    gold: "#F5C563",
-    goldMuted: "#F5C56318",
-    goldBorder: "#F5C56335",
-    goldDim: "#B8892A",
-    up: "#5BAF85",
-    upBg: "rgba(91,175,133,0.08)",
-    upBorder: "rgba(91,175,133,0.25)",
-    down: "#F43F5E",
-    downBg: "rgba(244,63,94,0.08)",
-    downBorder: "rgba(244,63,94,0.25)",
-    neutral: "#6B7280",
-    text: "var(--text-primary)",
-    textMuted: "var(--text-secondary)",
-    textDim: "var(--text-tertiary)",
-    border: "var(--border-default)",
-    borderStrong: "var(--border-hover)",
-    surface: "var(--surface-1)",
-    card: "var(--card-bg)",
-    mono: "'DM Mono', monospace",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    goldDim:      APP_THEME.textMuted,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    upBorder:     APP_THEME.upBorder,
+    down:         APP_THEME.down,
+    downBg:       APP_THEME.downBg,
+    downBorder:   APP_THEME.downBorder,
+    neutral:      APP_THEME.neutral,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
 };
 
 interface Article {
@@ -80,8 +81,8 @@ interface DailyBrief {
 const SOURCE_COLORS: Record<string, string> = {
     Inc42: T.gold,
     INC42: T.gold,
-    YourStory: "#5BAF85",
-    YOURSTORY: "#5BAF85",
+    YourStory: "#10B981",
+    YOURSTORY: "#10B981",
     Entrackr: "#38BDF8",
     ENTRACKR: "#38BDF8",
     TechCrunch: "#22D3EE",
@@ -205,14 +206,14 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
     /* ── Compact dashboard sidebar mode ── */
     if (compact) {
         return (
-            <div style={{ display: "flex", flexDirection: "column", height: "100%", background: T.card, border: borderLine }}>
+            <div style={{ display: "flex", flexDirection: "column", height: "100%", background: T.card, border: borderLine, borderRadius: 12 }}>
                 <div style={{ padding: "14px 18px", borderBottom: borderLine, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <Globe size={13} style={{ color: T.gold }} />
                         <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: T.text }}>
                             Intel Signals
                         </span>
-                        <span style={{ fontFamily: T.mono, fontSize: 8, padding: "1px 6px", background: T.goldMuted, color: T.gold, border: `1px solid ${T.goldBorder}` }}>
+                        <span style={{ fontFamily: T.mono, fontSize: 8, padding: "1px 6px", background: T.goldMuted, color: T.gold, border: `1px solid ${T.goldBorder}`, borderRadius: 8 }}>
                             {filtered.length}
                         </span>
                     </div>
@@ -301,7 +302,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                     else if (c.route) router.push(c.route);
                                 }}
                                 style={{
-                                    border: `1px solid ${idx === 2 ? T.goldBorder : T.border}`,
+                                    border: `1px solid ${idx === 2 ? T.goldBorder : T.border}`, borderRadius: 12,
                                     background: T.card,
                                     padding: "16px 18px",
                                     cursor: "pointer",
@@ -315,7 +316,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                     <span style={{ fontFamily: T.mono, fontSize: 8, color: T.gold, fontWeight: 700, letterSpacing: "0.12em" }}>
                                         {c.slot}
                                     </span>
-                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, border: borderLine, padding: "1px 6px" }}>
+                                    <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, border: borderLine, borderRadius: 8, padding: "1px 6px" }}>
                                         {c.tag}
                                     </span>
                                 </div>
@@ -354,8 +355,8 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                     textTransform: "uppercase",
                                     cursor: "pointer",
                                     ...(active
-                                        ? { background: T.gold, border: `1px solid ${T.gold}`, color: "#000" }
-                                        : { background: T.card, border: borderLine, color: T.textMuted }),
+                                        ? { background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000" }
+                                        : { background: T.card, border: borderLine, borderRadius: 12, color: T.textMuted }),
                                 }}
                             >
                                 <span>{f.label}</span>
@@ -388,7 +389,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                             gap: 6,
                             padding: "6px 14px",
                             background: "transparent",
-                            border: borderLine,
+                            border: borderLine, borderRadius: 12,
                             color: T.textMuted,
                             fontFamily: T.mono,
                             fontSize: 9,
@@ -419,7 +420,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                         <h3 style={{ fontSize: 14, fontWeight: 600, color: T.text, margin: 0 }}>Connection Disrupted</h3>
                         <button
                             onClick={() => fetchNews(true)}
-                            style={{ padding: "7px 16px", background: "transparent", border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}
+                            style={{ padding: "7px 16px", background: "transparent", border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 9, cursor: "pointer" }}
                         >
                             Retry Scanner
                         </button>
@@ -456,7 +457,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                         display: "flex",
                                         flexDirection: "column",
                                         justifyContent: "space-between",
-                                        border: item.should_note ? `1px solid ${T.goldBorder}` : borderLine,
+                                        border: item.should_note ? `1px solid ${T.goldBorder}` : borderLine, borderRadius: 12,
                                         background: T.card,
                                         cursor: "pointer",
                                         overflow: "hidden",
@@ -576,7 +577,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                                                 fontSize: 8,
                                                                 padding: "2px 6px",
                                                                 background: T.surface,
-                                                                border: borderLine,
+                                                                border: borderLine, borderRadius: 8,
                                                                 color: T.textMuted,
                                                             }}
                                                         >
@@ -609,7 +610,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                                     alignItems: "center",
                                                     gap: 4,
                                                     padding: "4px 8px",
-                                                    border: borderLine,
+                                                    border: borderLine, borderRadius: 8,
                                                     background: isShared ? T.upBg : "transparent",
                                                     color: isShared ? T.up : T.textMuted,
                                                     fontFamily: T.mono,
@@ -632,7 +633,7 @@ export function NewsSection({ compact = false }: { compact?: boolean }) {
                                                     alignItems: "center",
                                                     gap: 4,
                                                     padding: "4px 8px",
-                                                    border: borderLine,
+                                                    border: borderLine, borderRadius: 8,
                                                     background: "transparent",
                                                     color: T.textMuted,
                                                     fontFamily: T.mono,

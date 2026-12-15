@@ -6,7 +6,7 @@ from app.env_loader import load_project_env
 
 load_project_env(__file__)
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+AI_GATEWAY_URL = os.getenv("AI_GATEWAY_URL", "http://ai-gateway:8006").rstrip("/")
 
 
 def _safe_float(val: Any, default: float = 0.0) -> float:
@@ -208,46 +208,46 @@ def _compute_quantitative_diligence(app_details: Dict[str, Any]) -> Dict[str, An
 def generate_ai_diligence_report(app_details: Dict[str, Any]) -> Dict[str, Any]:
     """
     Generates quantitative underwriting scores from real campaign data, and optionally
-    enriches the executive investment summary using Gemini if GEMINI_API_KEY is configured.
+    enriches the executive investment summary via the centralized AI Gateway.
     """
     report = _compute_quantitative_diligence(app_details)
 
-    if not GEMINI_API_KEY:
-        return report
+    prompt = (
+        "You are an institutional venture capital analyst writing a concise, factual 3-sentence "
+        "diligence summary for an accredited investor. Use ONLY the provided JSON metrics—do NOT "
+        "invent TAM, revenue, or certifications not present in the input.\n\n"
+        f"Campaign Metrics:\n{json.dumps(report['metrics_snapshot'], indent=2)}\n"
+        f"Company: {app_details.get('company_name') or app_details.get('title')}\n"
+        f"Sector: {app_details.get('sector')}\n"
+        f"Instrument: {app_details.get('instrument_type')}\n"
+        f"Risk Flags: {report['risk_flags']}\n"
+    )
 
-    try:
-        prompt = (
-            "You are an institutional venture capital analyst writing a concise, factual 3-sentence "
-            "diligence summary for an accredited investor. Use ONLY the provided JSON metrics—do NOT "
-            "invent TAM, revenue, or certifications not present in the input.\n\n"
-            f"Campaign Metrics:\n{json.dumps(report['metrics_snapshot'], indent=2)}\n"
-            f"Company: {app_details.get('company_name') or app_details.get('title')}\n"
-            f"Sector: {app_details.get('sector')}\n"
-            f"Instrument: {app_details.get('instrument_type')}\n"
-            f"Risk Flags: {report['risk_flags']}\n"
-        )
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
-        )
-        with httpx.Client(timeout=8.0) as client:
-            resp = client.post(
-                url,
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-            )
-            if resp.status_code == 200:
-                data = resp.json()
-                text = (
-                    data.get("candidates", [{}])[0]
-                    .get("content", {})
-                    .get("parts", [{}])[0]
-                    .get("text", "")
-                    .strip()
+    candidate_urls = [AI_GATEWAY_URL]
+    if "ai-gateway" in AI_GATEWAY_URL:
+        candidate_urls.append("http://127.0.0.1:8006")
+
+    for base_url in candidate_urls:
+        try:
+            with httpx.Client(timeout=20.0) as client:
+                resp = client.post(
+                    f"{base_url}/api/v1/gateway/generate",
+                    json={
+                        "prompt": prompt,
+                        "task_name": "diligence_underwriting_summary",
+                        "temperature": 0.2,
+                        "max_tokens": 512,
+                    },
                 )
-                if text:
-                    report["investment_summary"] = text
-                    report["analysis_source"] = "gemini_underwriting"
-    except Exception as e:
-        print(f"Gemini diligence enrichment skipped, using quantitative summary: {e}")
+                if resp.status_code == 200:
+                    data = resp.json()
+                    text = (data.get("text") or "").strip()
+                    if text:
+                        report["investment_summary"] = text
+                        provider = data.get("provider") or "ai_gateway"
+                        report["analysis_source"] = f"{provider}_underwriting"
+                        return report
+        except Exception as e:
+            print(f"AI Gateway diligence enrichment skipped ({base_url}), trying next/fallback: {e}")
 
     return report

@@ -27,7 +27,6 @@ class HuddleLandingView extends ConsumerStatefulWidget {
 class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
   bool _isLoading = false;
   List<dynamic> _bookings = [];
-  List<dynamic> _notifications = [];
   Timer? _pollerTimer;
   double _vaultBalance = 0.0;
 
@@ -37,12 +36,10 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
     _pollerTimer = Timer.periodic(const Duration(seconds: 12), (timer) {
       if (mounted) {
         _fetchBookingsSilently();
-        _fetchNotifications();
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fetchBookings();
-      _fetchNotifications();
       _fetchBalance();
     });
   }
@@ -74,20 +71,6 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
       }
     } catch (e) {
       print("Error fetching bookings: $e");
-    }
-  }
-
-  Future<void> _fetchNotifications() async {
-    try {
-      final client = ref.read(apiClientProvider);
-      final res = await client.dio.get('/api/v1/huddle/notifications');
-      if (mounted) {
-        setState(() {
-          _notifications = res.data as List<dynamic>;
-        });
-      }
-    } catch (e) {
-      print("Error fetching notifications: $e");
     }
   }
 
@@ -237,7 +220,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                 Text(
                   'SELECT UPI PAYMENT APP',
                   style: GoogleFonts.inter(
-                    color: const Color(0xFFA1A1AA),
+                    color: AppTheme.textSecondary,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1.2,
@@ -264,12 +247,12 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                             app.icon,
                             width: 40,
                             height: 40,
-                            errorBuilder: (c, e, s) => const Icon(Icons.payment, color: Colors.white, size: 40),
+                            errorBuilder: (c, e, s) => Icon(Icons.payment, color: AppTheme.textPrimary, size: 40),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             app.name,
-                            style: const TextStyle(color: Colors.white70, fontSize: 10),
+                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -394,16 +377,6 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
     return bankMap[code] ?? code.replaceAll(RegExp(r'[^a-zA-Z]'), '').toUpperCase();
   }
 
-  Future<void> _dismissNotification(String notifId) async {
-    try {
-      final client = ref.read(apiClientProvider);
-      await client.dio.post('/api/v1/huddle/notifications/$notifId/read');
-      _fetchNotifications();
-    } catch (e) {
-      print("Error dismissing notification: $e");
-    }
-  }
-
   void _showPaymentOptions(Map<String, dynamic> bk) {
     int duration = 30;
     showModalBottomSheet(
@@ -416,7 +389,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
             final bool hasFunds = _vaultBalance >= cost;
             
             return Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppTheme.charcoal,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
@@ -429,7 +402,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                     Text(
                       'PAY HUDDLE CONSULTATION',
                       style: GoogleFonts.inter(
-                        color: const Color(0xFFA1A1AA),
+                        color: AppTheme.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
@@ -438,7 +411,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                     const SizedBox(height: 12),
                     Text(
                       'Call with: ${bk['recipient_name']}',
-                      style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
                     Row(
@@ -456,9 +429,9 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                               margin: const EdgeInsets.symmetric(horizontal: 4),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
-                                color: isSelected ? AppTheme.techBlue.withOpacity(0.15) : Colors.white.withOpacity(0.02),
+                                color: isSelected ? AppTheme.techBlue.withOpacity(0.15) : AppTheme.darkSurface,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: isSelected ? AppTheme.techBlue : Colors.white.withOpacity(0.06)),
+                                border: Border.all(color: isSelected ? AppTheme.techBlue : AppTheme.darkBorder),
                               ),
                               child: Center(
                                 child: Text(
@@ -466,7 +439,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: isSelected ? AppTheme.techBlue : Colors.white70,
+                                    color: isSelected ? AppTheme.techBlue : AppTheme.textSecondary,
                                   ),
                                 ),
                               ),
@@ -482,9 +455,9 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('TOTAL PAYMENT', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 9)),
+                            Text('TOTAL PAYMENT', style: TextStyle(color: AppTheme.textSecondary, fontSize: 9)),
                             const SizedBox(height: 4),
-                            Text('₹${cost.toStringAsFixed(0)}', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                            Text('₹${cost.toStringAsFixed(0)}', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                           ],
                         ),
                       ],
@@ -520,78 +493,30 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
     final userId = user?['id']?.toString() ?? user?['_id']?.toString() ?? '';
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
-        title: Text('Huddles Desk', style: GoogleFonts.outfit(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 22)),
+        title: Text('Huddles Desk', style: GoogleFonts.outfit(fontWeight: FontWeight.w900, color: AppTheme.textPrimary, fontSize: 22)),
         automaticallyImplyLeading: false,
         centerTitle: false,
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white30),
+            icon: Icon(Icons.refresh, color: AppTheme.textTertiary),
             onPressed: () {
               _fetchBookings();
-              _fetchNotifications();
               _fetchBalance();
             },
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (_notifications.isNotEmpty)
-            ..._notifications.where((notif) {
-              final type = (notif['type'] ?? '').toString().toLowerCase();
-              final title = (notif['title'] ?? '').toString().toLowerCase();
-              final content = (notif['content'] ?? '').toString().toLowerCase();
-              return type == 'huddle' ||
-                  title.contains('huddle') ||
-                  title.contains('call') ||
-                  content.contains('huddle') ||
-                  content.contains('call');
-            }).map((notif) {
-              return Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.amber.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.amber.withOpacity(0.3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.alarm, color: Colors.amberAccent, size: 18),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(notif['title'] ?? 'Call Starting Soon', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 2),
-                          Text(notif['content'] ?? '', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 10)),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white38, size: 16),
-                      onPressed: () => _dismissNotification(notif['id']),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          Expanded(
-            child: _isLoading 
-                ? const Center(child: CircularProgressIndicator(color: AppTheme.techBlue))
-                : SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.all(16.0),
-                    child: _buildScheduledTab(userId),
-                  ),
-          ),
-        ],
-      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: AppTheme.techBlue))
+          : SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.all(16.0),
+              child: _buildScheduledTab(userId),
+            ),
     );
   }
 
@@ -601,12 +526,12 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
       children: [
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white.withOpacity(0.04),
+            backgroundColor: AppTheme.darkSurface,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: Colors.white.withOpacity(0.08)),
+              side: BorderSide(color: AppTheme.darkBorder),
             ),
           ),
           icon: const Icon(Icons.calendar_month, color: AppTheme.techBlue, size: 18),
@@ -624,7 +549,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
         Text(
           'YOUR CONSULTATIONS',
           style: GoogleFonts.inter(
-            color: const Color(0xFFA1A1AA),
+            color: AppTheme.textSecondary,
             fontSize: 10,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.2,
@@ -636,9 +561,9 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
             padding: 32,
             child: Column(
               children: [
-                Icon(Icons.calendar_today, color: Colors.white.withOpacity(0.15), size: 36),
+                Icon(Icons.calendar_today, color: AppTheme.darkSurface, size: 36),
                 const SizedBox(height: 16),
-                const Text('No scheduled consultations found.', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 12, fontWeight: FontWeight.bold)),
+                Text('No scheduled consultations found.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.bold)),
               ],
             ),
           )
@@ -673,8 +598,8 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                         children: [
                           CircleAvatar(
                             radius: 14,
-                            backgroundColor: Colors.white.withOpacity(0.08),
-                            child: const Icon(Icons.person, color: Colors.white70, size: 14),
+                            backgroundColor: AppTheme.darkSurface,
+                            child: Icon(Icons.person, color: AppTheme.textSecondary, size: 14),
                           ),
                           const SizedBox(width: 10),
                           Column(
@@ -683,7 +608,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                               Text(displayPartner, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                               Row(
                                 children: [
-                                  Text(isOutgoing ? 'Outgoing Call' : 'Incoming Call', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 9)),
+                                  Text(isOutgoing ? 'Outgoing Call' : 'Incoming Call', style: TextStyle(color: AppTheme.textSecondary, fontSize: 9)),
                                   const SizedBox(width: 6),
                                   Icon(bk['type'] == 'voice' ? Icons.mic : Icons.videocam, color: bk['type'] == 'voice' ? AppTheme.techBlue : AppTheme.accentPurple, size: 10),
                                   const SizedBox(width: 4),
@@ -708,14 +633,14 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.access_time, color: Colors.white30, size: 12),
+                      Icon(Icons.access_time, color: AppTheme.textTertiary, size: 12),
                       const SizedBox(width: 6),
-                      Text('$dateStr at $timeStr UTC', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                      Text('$dateStr at $timeStr UTC', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                       if (bk['duration_minutes'] > 0) ...[
                         const SizedBox(width: 12),
-                        const Icon(Icons.hourglass_empty, color: Colors.white30, size: 12),
+                        Icon(Icons.hourglass_empty, color: AppTheme.textTertiary, size: 12),
                         const SizedBox(width: 4),
-                        Text('${bk['duration_minutes']} mins', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                        Text('${bk['duration_minutes']} mins', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                       ],
                     ],
                   ),
@@ -725,7 +650,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                       children: [
                         Expanded(
                           child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                             child: const Text('Accept', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                             onPressed: () => _respondProposal(bk['id'], 'accepted'),
                           ),
@@ -733,7 +658,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.white.withOpacity(0.08), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.darkBorder, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                             child: const Text('Decline', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                             onPressed: () => _respondProposal(bk['id'], 'rejected'),
                           ),
@@ -748,7 +673,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                               child: const Text('Activate Room', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                               onPressed: () => _confirmLegacyHuddle(bk['id'].toString(), (bk['duration_minutes'] as num?)?.toInt() ?? 30),
                             ),
@@ -764,15 +689,15 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                         ],
                       )
                     else
-                      const Text(
+                      Text(
                         'Accepted · Waiting for room activation.',
-                        style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 11),
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
                       ),
                   ],
                   if (canJoinRoom) ...[
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                       icon: Icon(bk['type'] == 'voice' ? Icons.mic : Icons.videocam, size: 14),
                       label: const Text('Join Huddle Call', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       onPressed: () {

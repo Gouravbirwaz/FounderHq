@@ -36,6 +36,7 @@ class GoogleAuthRequest(BaseModel):
     phone_number: Optional[str] = None
     interests: Optional[list[str]] = []
     looking_for: Optional[list[str]] = []
+    login_mode: Optional[str] = None
 
 import httpx
 from jose import jwt
@@ -180,6 +181,18 @@ async def login(body: UserLogin):
     user = await User.find_one(User.email == body.email)
     if not user or not verify_password(body.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    login_mode = (body.login_mode or "").strip().lower()
+    if login_mode == "vendor" and user.role != "vendor":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only Vendor accounts can sign in via the Vendor Portal. Please register a Vendor account or use Member Login.",
+        )
+    if login_mode == "admin" and user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only platform administrators can access the Admin Console.",
+        )
     
     session_id = str(uuid.uuid4())
     real_otp = f"{random.randint(100000, 999999)}"
@@ -187,7 +200,8 @@ async def login(body: UserLogin):
     active_otp_sessions[session_id] = {
         "email": user.email,
         "otp": real_otp,
-        "user_id": str(user.id)
+        "user_id": str(user.id),
+        "login_mode": login_mode,
     }
     
     print(f"\n==============================================")
@@ -226,7 +240,18 @@ async def google_auth(body: GoogleAuthRequest):
         name = email.split("@")[0]
 
     user = await User.find_one(User.email == email)
+    login_mode = (body.login_mode or "").strip().lower()
     if user:
+        if login_mode == "vendor" and user.role != "vendor":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only Vendor accounts can sign in via the Vendor Portal. Please register a Vendor account or use Member Login.",
+            )
+        if login_mode == "admin" and user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only platform administrators can access the Admin Console.",
+            )
         # User exists, login via OTP
         session_id = str(uuid.uuid4())
         real_otp = f"{random.randint(100000, 999999)}"
@@ -234,7 +259,8 @@ async def google_auth(body: GoogleAuthRequest):
         active_otp_sessions[session_id] = {
             "email": user.email,
             "otp": real_otp,
-            "user_id": str(user.id)
+            "user_id": str(user.id),
+            "login_mode": login_mode,
         }
         
         print(f"\n==============================================")
@@ -310,11 +336,27 @@ async def verify_otp(body: VerifyOTPRequest):
             user = await User.get(user_id)
             if not user:
                 raise HTTPException(status_code=404, detail="User not found")
+
+            login_mode = session.get("login_mode", "")
+            if login_mode == "vendor" and user.role != "vendor":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Only Vendor accounts can sign in via the Vendor Portal.",
+                )
+            if login_mode == "admin" and user.role != "admin":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Only platform administrators can access the Admin Console.",
+                )
             
             # Remove session
             active_otp_sessions.pop(session_id, None)
             
-            token = create_access_token({"sub": str(user.id)})
+            token = create_access_token({
+                "sub": str(user.id),
+                "email": user.email,
+                "role": user.role,
+            })
             return TokenResponse(
                 access_token=token,
                 user_id=str(user.id),
@@ -351,7 +393,11 @@ async def verify_otp(body: VerifyOTPRequest):
             import asyncio
             asyncio.create_task(send_registration_email(user.email, user.name, user.role))
             
-            token = create_access_token({"sub": str(user.id)})
+            token = create_access_token({
+                "sub": str(user.id),
+                "email": user.email,
+                "role": user.role,
+            })
             return TokenResponse(
                 access_token=token,
                 user_id=str(user.id),

@@ -54,26 +54,26 @@ interface CallResult {
 }
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "rgba(245, 197, 99, 0.12)",
-    goldBorder:   "rgba(245, 197, 99, 0.3)",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldBorder:   "var(--accent-border, rgba(59,130,246,0.34))",
     up:           "#10b981",
     upBg:         "rgba(16, 185, 129, 0.08)",
     cyan:         "#06b6d4",
     cyanBg:       "rgba(6, 182, 212, 0.08)",
-    warn:         "#C4A03A",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196, 160, 58, 0.08)",
     danger:       "#ef4444",
     dangerBg:     "rgba(239, 68, 68, 0.08)",
     purple:       "#a855f7",
     purpleBg:     "rgba(168, 85, 247, 0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.14))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -132,11 +132,11 @@ function StatusPill({ status, stage }: { status: CallResult["call_status"]; stag
         completed:     { color: T.up,     bg: T.upBg },
         failed:        { color: T.danger, bg: T.dangerBg },
     };
-    const c = map[status] || { color: T.textDim, bg: "rgba(255,255,255,0.04)" };
+    const c = map[status] || { color: T.textDim, bg: "var(--surface-2)" };
     return (
         <span style={{
             display: "inline-flex", alignItems: "center", gap: 5,
-            padding: "2px 8px", border: `1px solid ${c.color}35`,
+            padding: "2px 8px", border: `1px solid color-mix(in srgb, ${c.color} 21%, transparent)`, borderRadius: 8,
             background: c.bg, color: c.color,
             fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.06em",
         }}>
@@ -165,7 +165,7 @@ function BantMiniStrip({ bant }: { bant?: CallResult["bant_scores"] }) {
                         style={{
                             width: 18, height: 18, display: "inline-flex", alignItems: "center", justifyContent: "center",
                             fontFamily: T.mono, fontSize: 8.5, fontWeight: 700,
-                            border: `1px solid ${color}50`, color, background: `${color}15`,
+                            border: `1px solid color-mix(in srgb, ${color} 31%, transparent)`, borderRadius: 12, color, background: `color-mix(in srgb, ${color} 8%, transparent)`,
                         }}
                     >
                         {k[0].toUpperCase()}
@@ -449,7 +449,7 @@ export default function CallsPage() {
                             <div style={{
                                 padding: "6px 12px",
                                 background: campaignActive ? T.cyanBg : T.upBg,
-                                border: `1px solid ${campaignActive ? "rgba(6,182,212,0.35)" : "rgba(16,185,129,0.28)"}`,
+                                border: `1px solid ${campaignActive ? "rgba(6,182,212,0.35)" : "rgba(16,185,129,0.28)"}`, borderRadius: 12,
                                 display: "flex", alignItems: "center", gap: 6
                             }}>
                                 <Radio size={12} className={campaignActive ? "animate-pulse" : ""} style={{ color: campaignActive ? T.cyan : T.up }} />
@@ -461,7 +461,7 @@ export default function CallsPage() {
                             <button
                                 onClick={() => setShowQuickAdd(true)}
                                 style={{
-                                    padding: "7px 14px", background: "transparent", border: borderStrong,
+                                    padding: "7px 14px", background: "transparent", border: borderStrong, borderRadius: 12,
                                     color: T.text, fontFamily: T.mono, fontSize: 9.5, fontWeight: 600,
                                     cursor: "pointer", display: "flex", alignItems: "center", gap: 6, textTransform: "uppercase"
                                 }}
@@ -472,7 +472,7 @@ export default function CallsPage() {
                             <button
                                 onClick={() => { fetchDbLeads(); setShowDbModal(true); }}
                                 style={{
-                                    padding: "7px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                    padding: "7px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                     color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 600,
                                     cursor: "pointer", display: "flex", alignItems: "center", gap: 6, textTransform: "uppercase"
                                 }}
@@ -484,7 +484,7 @@ export default function CallsPage() {
                                 onClick={launchCampaign}
                                 disabled={isLaunching}
                                 style={{
-                                    padding: "8px 18px", background: T.upBg, border: "1px solid rgba(16,185,129,0.45)",
+                                    padding: "8px 18px", background: T.upBg, border: "1px solid rgba(16,185,129,0.45)", borderRadius: 12,
                                     color: T.up, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                                     cursor: isLaunching ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 7,
                                     textTransform: "uppercase", letterSpacing: "0.08em"
@@ -498,7 +498,7 @@ export default function CallsPage() {
                 </div>
 
                 {/* ── KPI Command Strip ── */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 1, background: T.border, border: borderLine, marginBottom: 24 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 1, background: T.border, border: borderLine, borderRadius: 12, marginBottom: 24 }}>
                     {[
                         { label: "Target Queue", value: leads.length, sub: `${activeCalls.length} active right now`, color: T.gold },
                         { label: "Sessions Analyzed", value: completedResults.length, sub: "Full transcript + BANT scored", color: T.cyan },
@@ -521,7 +521,7 @@ export default function CallsPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(340px, 1.15fr) minmax(320px, 0.85fr)", gap: 20, marginBottom: 24, alignItems: "start" }}>
 
                     {/* Left: Multi-Agent Voice Mission Configurator */}
-                    <div style={{ border: borderLine, background: T.card, padding: 20 }}>
+                    <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: 20 }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 12, marginBottom: 16 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <Cpu size={14} style={{ color: T.cyan }} />
@@ -530,7 +530,7 @@ export default function CallsPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowConfig(c => !c)}
-                                style={{ background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, padding: "3px 8px", cursor: "pointer" }}
+                                style={{ background: "transparent", border: borderLine, borderRadius: 8, color: T.textMuted, fontFamily: T.mono, fontSize: 9, padding: "3px 8px", cursor: "pointer" }}
                             >
                                 {showConfig ? "Collapse" : "Expand"}
                             </button>
@@ -546,7 +546,7 @@ export default function CallsPage() {
                                         style={{
                                             padding: "10px 12px", textAlign: "left",
                                             background: executionMode === "n8n_batch" ? T.cyanBg : T.surface,
-                                            border: executionMode === "n8n_batch" ? "1px solid rgba(6,182,212,0.45)" : borderLine,
+                                            border: executionMode === "n8n_batch" ? "1px solid rgba(6,182,212,0.45)" : borderLine, borderRadius: 12,
                                             cursor: "pointer"
                                         }}
                                     >
@@ -563,7 +563,7 @@ export default function CallsPage() {
                                         style={{
                                             padding: "10px 12px", textAlign: "left",
                                             background: executionMode === "autonomous_ai" ? T.goldMuted : T.surface,
-                                            border: executionMode === "autonomous_ai" ? `1px solid ${T.goldBorder}` : borderLine,
+                                            border: executionMode === "autonomous_ai" ? `1px solid ${T.goldBorder}` : borderLine, borderRadius: 12,
                                             cursor: "pointer"
                                         }}
                                     >
@@ -591,7 +591,7 @@ export default function CallsPage() {
                                                 localStorage.setItem("founderhq_objectives", p.objectives);
                                             }}
                                             style={{
-                                                padding: "4px 9px", background: T.surface, border: borderLine,
+                                                padding: "4px 9px", background: T.surface, border: borderLine, borderRadius: 8,
                                                 color: T.textMuted, fontFamily: T.mono, fontSize: 9, cursor: "pointer",
                                                 display: "flex", alignItems: "center", gap: 4
                                             }}
@@ -609,7 +609,7 @@ export default function CallsPage() {
                                             value={agentPersona}
                                             onChange={e => setAgentPersona(e.target.value)}
                                             style={{
-                                                padding: "8px 10px", background: T.surface, border: borderLine,
+                                                padding: "8px 10px", background: T.surface, border: borderLine, borderRadius: 12,
                                                 color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
                                             }}
                                         >
@@ -624,7 +624,7 @@ export default function CallsPage() {
                                             value={voiceProfile}
                                             onChange={e => setVoiceProfile(e.target.value)}
                                             style={{
-                                                padding: "8px 10px", background: T.surface, border: borderLine,
+                                                padding: "8px 10px", background: T.surface, border: borderLine, borderRadius: 12,
                                                 color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
                                             }}
                                         >
@@ -643,7 +643,7 @@ export default function CallsPage() {
                                         value={pitch}
                                         onChange={e => { setPitch(e.target.value); localStorage.setItem("founderhq_pitch", e.target.value); }}
                                         style={{
-                                            width: "100%", padding: "9px 12px", background: T.surface, border: borderLine,
+                                            width: "100%", padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12,
                                             color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none", resize: "vertical"
                                         }}
                                     />
@@ -657,7 +657,7 @@ export default function CallsPage() {
                                             value={objectives}
                                             onChange={e => { setObjectives(e.target.value); localStorage.setItem("founderhq_objectives", e.target.value); }}
                                             style={{
-                                                padding: "8px 10px", background: T.surface, border: borderLine,
+                                                padding: "8px 10px", background: T.surface, border: borderLine, borderRadius: 12,
                                                 color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
                                             }}
                                         />
@@ -670,7 +670,7 @@ export default function CallsPage() {
                                             style={{
                                                 padding: "8px 10px",
                                                 background: autoSchedule ? T.upBg : T.surface,
-                                                border: `1px solid ${autoSchedule ? "rgba(16,185,129,0.35)" : T.border}`,
+                                                border: `1px solid ${autoSchedule ? "rgba(16,185,129,0.35)" : T.border}`, borderRadius: 12,
                                                 color: autoSchedule ? T.up : T.textMuted,
                                                 fontFamily: T.mono, fontSize: 10, fontWeight: 700, cursor: "pointer"
                                             }}
@@ -681,7 +681,7 @@ export default function CallsPage() {
                                 </div>
 
                                 {executionMode === "n8n_batch" && (
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 12, background: T.surface, border: borderLine }}>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 12, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                         <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                                             <span style={{ fontFamily: T.mono, fontSize: 8.5, color: T.cyan, textTransform: "uppercase" }}>n8n Batch Webhook Endpoint (/webhook/cold-call-leads)</span>
                                             <input
@@ -690,7 +690,7 @@ export default function CallsPage() {
                                                 onChange={e => { setWebhookUrl(e.target.value); localStorage.setItem("founderhq_webhook_v3", e.target.value); }}
                                                 placeholder="http://localhost:5678/webhook/cold-call-leads"
                                                 style={{
-                                                    padding: "8px 10px", background: T.card, border: `1px solid rgba(6,182,212,0.35)`,
+                                                    padding: "8px 10px", background: T.card, border: `1px solid rgba(6,182,212,0.35)`, borderRadius: 12,
                                                     color: T.text, fontFamily: T.mono, fontSize: 10.5, outline: "none"
                                                 }}
                                             />
@@ -701,7 +701,7 @@ export default function CallsPage() {
                                                 <select
                                                     value={maxRetries}
                                                     onChange={e => setMaxRetries(Number(e.target.value))}
-                                                    style={{ padding: "6px 8px", background: T.card, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10 }}
+                                                    style={{ padding: "6px 8px", background: T.card, border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10 }}
                                                 >
                                                     <option value={0}>0 Retries</option>
                                                     <option value={1}>1 Retry</option>
@@ -717,7 +717,7 @@ export default function CallsPage() {
                                                     style={{
                                                         padding: "6px 8px",
                                                         background: enableVoicemail ? T.upBg : T.card,
-                                                        border: `1px solid ${enableVoicemail ? "rgba(16,185,129,0.35)" : T.border}`,
+                                                        border: `1px solid ${enableVoicemail ? "rgba(16,185,129,0.35)" : T.border}`, borderRadius: 12,
                                                         color: enableVoicemail ? T.up : T.textMuted,
                                                         fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
                                                     }}
@@ -733,7 +733,7 @@ export default function CallsPage() {
                                                     style={{
                                                         padding: "6px 8px",
                                                         background: enableFollowUpEmail ? T.upBg : T.card,
-                                                        border: `1px solid ${enableFollowUpEmail ? "rgba(16,185,129,0.35)" : T.border}`,
+                                                        border: `1px solid ${enableFollowUpEmail ? "rgba(16,185,129,0.35)" : T.border}`, borderRadius: 12,
                                                         color: enableFollowUpEmail ? T.up : T.textMuted,
                                                         fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
                                                     }}
@@ -751,7 +751,7 @@ export default function CallsPage() {
                     {/* Right: Target Dialer Queue + Live Active Agent Stream */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                         {/* Queue Card */}
-                        <div style={{ border: borderLine, background: T.card, padding: 20 }}>
+                        <div style={{ border: borderLine, borderRadius: 14, background: T.card, padding: 20 }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 10, marginBottom: 12 }}>
                                 <SectionLabel>Target Dialer Queue ({leads.length})</SectionLabel>
                                 {leads.length > 0 && (
@@ -773,7 +773,7 @@ export default function CallsPage() {
                                         <button
                                             onClick={() => setShowQuickAdd(true)}
                                             style={{
-                                                padding: "6px 12px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.35)",
+                                                padding: "6px 12px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.35)", borderRadius: 12,
                                                 color: T.cyan, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
                                             }}
                                         >
@@ -782,7 +782,7 @@ export default function CallsPage() {
                                         <button
                                             onClick={() => { fetchDbLeads(); setShowDbModal(true); }}
                                             style={{
-                                                padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                                padding: "6px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                                 color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer"
                                             }}
                                         >
@@ -797,7 +797,7 @@ export default function CallsPage() {
                                         return (
                                             <div key={lead.id} style={{
                                                 display: "flex", justifyContent: "space-between", alignItems: "center",
-                                                padding: "9px 12px", background: T.surface, border: borderLine
+                                                padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12
                                             }}>
                                                 <div style={{ minWidth: 0 }}>
                                                     <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>{lead.name}</div>
@@ -823,7 +823,7 @@ export default function CallsPage() {
 
                         {/* Live Active Operations Monitor */}
                         {activeCalls.length > 0 && (
-                            <div style={{ border: "1px solid rgba(6,182,212,0.35)", background: "rgba(6,182,212,0.04)", padding: 16 }}>
+                            <div style={{ border: "1px solid rgba(6,182,212,0.35)", borderRadius: 12, background: "rgba(6,182,212,0.04)", padding: 16 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                                     <Activity size={13} className="animate-pulse" style={{ color: T.cyan }} />
                                     <span style={{ fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, color: T.cyan, textTransform: "uppercase" }}>
@@ -836,7 +836,7 @@ export default function CallsPage() {
                                             key={ac.id}
                                             onClick={() => router.push(`/calls/${ac.id}`)}
                                             style={{
-                                                padding: "10px 12px", background: T.card, border: borderLine,
+                                                padding: "10px 12px", background: T.card, border: borderLine, borderRadius: 12,
                                                 cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center"
                                             }}
                                         >
@@ -856,7 +856,7 @@ export default function CallsPage() {
                 </div>
 
                 {/* ── Call Intelligence Ledger ── */}
-                <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, borderBottom: borderLine, paddingBottom: 14, marginBottom: 16 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                             <SectionLabel>Call Intelligence &amp; BANT Ledger ({filteredResults.length})</SectionLabel>
@@ -870,7 +870,7 @@ export default function CallsPage() {
                                     style={{
                                         padding: "5px 10px",
                                         background: filterTab === tab ? T.goldMuted : "transparent",
-                                        border: filterTab === tab ? `1px solid ${T.goldBorder}` : borderLine,
+                                        border: filterTab === tab ? `1px solid ${T.goldBorder}` : borderLine, borderRadius: 8,
                                         color: filterTab === tab ? T.gold : T.textMuted,
                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", cursor: "pointer"
                                     }}
@@ -887,7 +887,7 @@ export default function CallsPage() {
                                     onChange={e => setSearchQuery(e.target.value)}
                                     placeholder="Filter leads..."
                                     style={{
-                                        padding: "5px 10px 5px 28px", background: T.surface, border: borderLine,
+                                        padding: "5px 10px 5px 28px", background: T.surface, border: borderLine, borderRadius: 8,
                                         color: T.text, fontFamily: T.mono, fontSize: 10, outline: "none", width: 170
                                     }}
                                 />
@@ -897,7 +897,7 @@ export default function CallsPage() {
                                 onClick={fetchCallResults}
                                 disabled={isLoadingResults}
                                 style={{
-                                    padding: "5px 10px", background: "transparent", border: borderLine,
+                                    padding: "5px 10px", background: "transparent", border: borderLine, borderRadius: 8,
                                     color: T.textMuted, fontFamily: T.mono, fontSize: 9, cursor: "pointer",
                                     display: "flex", alignItems: "center", gap: 5
                                 }}
@@ -910,7 +910,7 @@ export default function CallsPage() {
                                     onClick={handleClearHistory}
                                     disabled={isClearingHistory}
                                     style={{
-                                        padding: "5px 10px", background: "transparent", border: `1px solid rgba(239,68,68,0.35)`,
+                                        padding: "5px 10px", background: "transparent", border: `1px solid rgba(239,68,68,0.35)`, borderRadius: 8,
                                         color: T.danger, fontFamily: T.mono, fontSize: 9, cursor: "pointer"
                                     }}
                                 >
@@ -928,7 +928,7 @@ export default function CallsPage() {
                             </p>
                         </div>
                     ) : (
-                        <div style={{ overflowX: "auto", border: borderLine }}>
+                        <div style={{ overflowX: "auto", border: borderLine, borderRadius: 12 }}>
                             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
                                 <thead>
                                     <tr style={{ borderBottom: borderLine }}>
@@ -977,7 +977,7 @@ export default function CallsPage() {
                                                 {r.meeting_scheduled ? (
                                                     <span style={{
                                                         fontFamily: T.mono, fontSize: 9, fontWeight: 700, padding: "2px 7px",
-                                                        background: T.upBg, border: "1px solid rgba(16,185,129,0.3)", color: T.up
+                                                        background: T.upBg, border: "1px solid rgba(16,185,129,0.3)", borderRadius: 8, color: T.up
                                                     }}>BOOKED</span>
                                                 ) : (
                                                     <span style={{ fontFamily: T.mono, fontSize: 9.5, color: T.textDim }}>—</span>
@@ -985,7 +985,7 @@ export default function CallsPage() {
                                             </td>
                                             <td style={{ padding: "13px 14px", textAlign: "right" }}>
                                                 <span style={{
-                                                    padding: "5px 12px", border: borderLine, fontFamily: T.mono, fontSize: 9,
+                                                    padding: "5px 12px", border: borderLine, borderRadius: 8, fontFamily: T.mono, fontSize: 9,
                                                     color: T.gold, textTransform: "uppercase"
                                                 }}>
                                                     Inspect →
@@ -1007,19 +1007,19 @@ export default function CallsPage() {
                         <motion.form
                             initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
                             onSubmit={handleQuickAddLead}
-                            style={{ width: "100%", maxWidth: 460, background: T.card, border: borderStrong, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}
+                            style={{ width: "100%", maxWidth: 460, background: T.card, border: borderStrong, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}
                         >
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10 }}>
                                 <SectionLabel>Add Target Prospect to AI Queue</SectionLabel>
                                 <button type="button" onClick={() => setShowQuickAdd(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer", fontFamily: T.mono, fontSize: 10 }}>CLOSE</button>
                             </div>
-                            <input required value={newName} onChange={e => setNewName(e.target.value)} placeholder="Prospect Full Name *" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                            <input required value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="Phone (+91 9876543210) *" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                            <input value={newCompany} onChange={e => setNewCompany(e.target.value)} placeholder="Company Name" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                            <input value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="Email Address" style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
-                            <textarea rows={2} value={newDetails} onChange={e => setNewDetails(e.target.value)} placeholder="Context / Pain points for Pre-Call Strategist..." style={{ padding: "9px 12px", background: T.surface, border: borderLine, color: T.text, fontSize: 12 }} />
+                            <input required value={newName} onChange={e => setNewName(e.target.value)} placeholder="Prospect Full Name *" style={{ padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                            <input required value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="Phone (+91 9876543210) *" style={{ padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                            <input value={newCompany} onChange={e => setNewCompany(e.target.value)} placeholder="Company Name" style={{ padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                            <input value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="Email Address" style={{ padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
+                            <textarea rows={2} value={newDetails} onChange={e => setNewDetails(e.target.value)} placeholder="Context / Pain points for Pre-Call Strategist..." style={{ padding: "9px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontSize: 12 }} />
                             <button type="submit" disabled={addingLead} style={{
-                                padding: "10px 16px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.4)",
+                                padding: "10px 16px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.4)", borderRadius: 12,
                                 color: T.cyan, fontFamily: T.mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", cursor: "pointer"
                             }}>
                                 {addingLead ? "Saving..." : "Save & Queue Prospect"}
@@ -1035,14 +1035,14 @@ export default function CallsPage() {
                     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
                         <motion.div
                             initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
-                            style={{ width: "100%", maxWidth: 680, background: T.card, border: borderStrong, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}
+                            style={{ width: "100%", maxWidth: 680, background: T.card, border: borderStrong, borderRadius: 14, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}
                         >
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10 }}>
                                 <SectionLabel>Select CRM Prospects for AI Calling</SectionLabel>
                                 <button onClick={() => setShowDbModal(false)} style={{ background: "transparent", border: "none", color: T.textDim, cursor: "pointer", fontFamily: T.mono, fontSize: 10 }}>CLOSE</button>
                             </div>
-                            <input value={dbSearchQuery} onChange={e => setDbSearchQuery(e.target.value)} placeholder="Search CRM leads..." style={{ padding: "8px 12px", background: T.surface, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10.5 }} />
-                            <div style={{ maxHeight: 300, overflowY: "auto", border: borderLine }}>
+                            <input value={dbSearchQuery} onChange={e => setDbSearchQuery(e.target.value)} placeholder="Search CRM leads..." style={{ padding: "8px 12px", background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10.5 }} />
+                            <div style={{ maxHeight: 300, overflowY: "auto", border: borderLine, borderRadius: 12 }}>
                                 {isLoadingDb ? (
                                     <div style={{ padding: 32, textAlign: "center", fontFamily: T.mono, fontSize: 10, color: T.textDim }}>Loading CRM leads...</div>
                                 ) : dbLeads.filter(l =>
@@ -1071,8 +1071,8 @@ export default function CallsPage() {
                                 ))}
                             </div>
                             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                                <button onClick={() => setShowDbModal(false)} style={{ padding: "7px 14px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9.5, cursor: "pointer" }}>Cancel</button>
-                                <button onClick={pullSelectedLeads} style={{ padding: "7px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer" }}>
+                                <button onClick={() => setShowDbModal(false)} style={{ padding: "7px 14px", background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted, fontFamily: T.mono, fontSize: 9.5, cursor: "pointer" }}>Cancel</button>
+                                <button onClick={pullSelectedLeads} style={{ padding: "7px 14px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer" }}>
                                     Queue Selected ({selectedDbLeads.size})
                                 </button>
                             </div>

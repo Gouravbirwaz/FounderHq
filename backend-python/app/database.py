@@ -9,6 +9,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/founderhq")
+DATABASE_READ_URL = os.getenv("DATABASE_READ_URL", DATABASE_URL)
 
 engine = create_engine(
     DATABASE_URL,
@@ -16,10 +17,18 @@ engine = create_engine(
     pool_recycle=300
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+read_engine = (
+    engine
+    if DATABASE_READ_URL == DATABASE_URL
+    else create_engine(DATABASE_READ_URL, pool_pre_ping=True, pool_recycle=300)
+)
+ReadSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=read_engine)
 Base = declarative_base()
 
 # Beanie / MongoDB Setup
 import motor.motor_asyncio
+from pymongo import ReadPreference
 from beanie import init_beanie
 from app.models.poc import POC
 from app.models.job import Job
@@ -46,9 +55,24 @@ from app.models.platform_settings import PlatformSettings
 from app.models.broadcast_log import AdminBroadcastLog
 
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
+MONGO_READ_URL = os.getenv("MONGO_READ_URL", MONGO_URL)
 DB_NAME = os.getenv("DB_NAME", "founderhq")
 
 client = motor.motor_asyncio.AsyncIOMotorClient(MONGO_URL)
+read_client = (
+    client
+    if MONGO_READ_URL == MONGO_URL and "replicaSet=" not in MONGO_URL
+    else motor.motor_asyncio.AsyncIOMotorClient(
+        MONGO_READ_URL,
+        read_preference=ReadPreference.SECONDARY_PREFERRED,
+    )
+)
+
+
+def get_read_mongo_db():
+    """Return Motor database handle routed to the MongoDB read replica when configured."""
+    return read_client[DB_NAME]
+
 
 def get_sql_db():
     db = SessionLocal()
@@ -57,7 +81,16 @@ def get_sql_db():
     finally:
         db.close()
 
-async def init_db():
+
+def get_read_sql_db():
+    """SQLAlchemy session dependency routed to PostgreSQL read replica (falls back to primary)."""
+    db = ReadSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+async def init_db(seed_users: bool = True):
     # Initialize Beanie (MongoDB)
     await init_beanie(
         database=client[DB_NAME],
@@ -78,6 +111,14 @@ async def init_db():
     from app.models.lead import Lead
     from app.models.subscription import Subscription
     from app.models.transaction import Transaction
+    from app.models.vendor_marketplace import (
+        QuoteRequest,
+        QuoteRequestTarget,
+        VendorProfile,
+        VendorQuote,
+        VendorReview,
+        VendorShortlistItem,
+    )
     
     # Ensure pgvector extension is enabled FIRST before creating tables with Vector columns
     from sqlalchemy import text
@@ -126,6 +167,12 @@ async def init_db():
             if not res.fetchone():
                 conn.execute(text("ALTER TABLE users ADD COLUMN call_credits FLOAT DEFAULT 10.0"))
                 print("Added 'call_credits' column to users table.")
+
+            # Check if fcm_token column exists
+            res = conn.execute(text("SELECT column_name FROM information_schema.columns WHERE table_name='users' AND column_name='fcm_token'"))
+            if not res.fetchone():
+                conn.execute(text("ALTER TABLE users ADD COLUMN fcm_token VARCHAR(512)"))
+                print("Added 'fcm_token' column to users table.")
     except Exception as db_err:
         print(f"Error checking/adding missing columns to users table: {db_err}")
 
@@ -178,7 +225,10 @@ async def init_db():
     except Exception as idx_err:
         print(f"HNSW index creation failed: {idx_err}")
 
-    # Seed developer bypass user if it doesn't exist
+    # Seed developer/admin/vendor users only from the primary core backend
+    if not seed_users:
+        return
+
     from app.auth import hash_password
 
     dev_user = await User.find_one(User.email == "dev@founderhq.com")
@@ -212,3 +262,25 @@ async def init_db():
         gourav_user.hashed_password = hash_password("Gourav@123")
         await gourav_user.save()
         print("Updated Gourav Admin User credentials and role!")
+
+    # Seed demo vendor account matching Vendor Portal login hint
+    vendor_user = await User.find_one(User.email == "vendor@founderhq.com")
+    if not vendor_user:
+        vendor_acc = User(
+            name="Apex Advisory Partner",
+            email="vendor@founderhq.com",
+            hashed_password=hash_password("Vendor@123"),
+            role="vendor",
+            phone_number="+91 98765 43210",
+            company="Apex Advisory LLP",
+            is_verified=True,
+            vetting_badge=False,
+        )
+        await vendor_acc.insert()
+        print("Seeded Demo Vendor User into the database!")
+    else:
+        vendor_user.role = "vendor"
+        vendor_user.hashed_password = hash_password("Vendor@123")
+        vendor_user.is_verified = True
+        await vendor_user.save()
+        print("Updated Demo Vendor User credentials and role!")

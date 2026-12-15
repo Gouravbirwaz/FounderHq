@@ -1575,6 +1575,35 @@ async def cancel_allocation(
         return {"status": "cancelled"}
 
 
+@router.get("/my-allocations")
+async def get_my_allocations(user: User = Depends(get_current_user)):
+    """List the current user's active/settled escrow allocations across campaigns."""
+    allocs = await RoundAllocation.find(
+        RoundAllocation.investor_id == str(user.id),
+        RoundAllocation.status != "cancelled",
+    ).sort("-created_at").to_list()
+
+    campaign_ids = list({a.campaign_id for a in allocs if a.campaign_id})
+    campaigns_map: Dict[str, Campaign] = {}
+    for cid in campaign_ids:
+        try:
+            c = await Campaign.get(cid)
+            if c:
+                campaigns_map[cid] = c
+        except Exception:
+            pass
+
+    results = []
+    for a in allocs:
+        d = a.model_dump()
+        d["id"] = str(a.id)
+        camp = campaigns_map.get(a.campaign_id)
+        d["campaign_title"] = camp.title if camp else "Venture Round"
+        d["campaign_status"] = camp.status if camp else "active"
+        results.append(d)
+    return results
+
+
 @router.get("/campaigns/{campaign_id}/allocations")
 async def get_allocations_ledger(campaign_id: str, user: User = Depends(get_current_user)):
     campaign = await Campaign.get(campaign_id)

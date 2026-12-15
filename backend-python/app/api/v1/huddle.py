@@ -132,22 +132,11 @@ async def request_huddle(
             user_id=str(recipient.id),
             title="New Huddle Invitation",
             body=f"{current_user.name} invited you to a {duration}m {payload.type} huddle on {time_str}.",
-            notification_type="huddle"
+            notification_type="huddle",
+            persist_in_app=False,
         )
     except Exception as e:
         print(f"Failed to send huddle proposal FCM notification: {e}")
-
-    try:
-        from app.services.notification_service import send_notification
-        await send_notification(
-            user_id=str(recipient.id),
-            title=f"Huddle Invitation from {current_user.name}",
-            content=f"{current_user.name} invited you to a {duration}m {payload.type} huddle on {time_str}. Accept in Huddle to start.",
-            notification_type="huddle",
-            link="/huddle",
-        )
-    except Exception as e:
-        print(f"Failed to send in-app huddle invitation notification: {e}")
 
     return BookingResponse(
         id=str(booking.id),
@@ -243,6 +232,7 @@ async def respond_huddle_in_app(
                 title="Huddle invitation declined",
                 body=f"{booking.recipient_name} declined your huddle invitation.",
                 notification_type="huddle",
+                persist_in_app=False,
             )
         except Exception:
             pass
@@ -305,7 +295,8 @@ async def respond_huddle_proposal(
                     user_id=str(requester.id),
                     title="Huddle invitation declined",
                     body=f"{booking.recipient_name} declined your huddle request.",
-                    notification_type="huddle"
+                    notification_type="huddle",
+                    persist_in_app=False,
                 )
             except Exception as e:
                 print(f"Failed to send rejection FCM notification: {e}")
@@ -566,31 +557,20 @@ async def get_huddle_bookings(current_user: User = Depends(get_current_user)):
 
 @router.get("/notifications")
 async def get_notifications(current_user: User = Depends(get_current_user)):
-    """In-app notifications fetch (moved from vault)"""
-    notifs = await Notification.find(
-        Notification.user_id == str(current_user.id),
-        Notification.read == False
-    ).sort("-created_at").to_list()
-    
-    return [{
-        "id": str(n.id),
-        "title": n.title,
-        "content": n.content,
-        "type": n.type,
-        "read": n.read,
-        "created_at": n.created_at
-    } for n in notifs]
+    """In-app huddle notifications are disabled; return an empty list for compatibility."""
+    return []
 
 
 @router.post("/notifications/{notif_id}/read")
 async def read_notification(notif_id: str, current_user: User = Depends(get_current_user)):
-    """In-app notification read confirm (moved from vault)"""
-    notif = await Notification.get(notif_id)
-    if not notif or notif.user_id != str(current_user.id):
-        raise HTTPException(status_code=404, detail="Notification not found")
-        
-    notif.read = True
-    await notif.save()
+    """In-app huddle notification read confirm (legacy no-op/mark-read)."""
+    try:
+        notif = await Notification.get(notif_id)
+        if notif and notif.user_id == str(current_user.id):
+            notif.read = True
+            await notif.save()
+    except Exception:
+        pass
     return {"status": "success"}
 
 
@@ -628,7 +608,8 @@ async def _send_huddle_notifications(booking, requester, cost, room_code):
                     user_id=str(recipient.id),
                     title="Huddle confirmed",
                     body=f"Your call with {requester.name} is confirmed and ready to join.",
-                    notification_type="huddle"
+                    notification_type="huddle",
+                    persist_in_app=False,
                 )
             except Exception as e:
                 print(f"Failed to send recipient FCM: {e}")
@@ -638,30 +619,10 @@ async def _send_huddle_notifications(booking, requester, cost, room_code):
                     user_id=str(requester.id),
                     title="Huddle confirmed",
                     body=f"Your call with {booking.recipient_name} is confirmed and ready to join.",
-                    notification_type="huddle"
+                    notification_type="huddle",
+                    persist_in_app=False,
                 )
             except Exception as e:
                 print(f"Failed to send requester FCM: {e}")
-
-        # Dispatch In-App DB Notifications for TopBar
-        try:
-            from app.services.notification_service import send_notification
-            await send_notification(
-                user_id=str(requester.id),
-                title=f"Huddle Confirmed: {booking.recipient_name}",
-                content=f"Your {booking.duration_minutes}m meeting with {booking.recipient_name} is confirmed for {time_str}.",
-                notification_type="huddle",
-                link=f"/huddle/{room_code}"
-            )
-            if recipient:
-                await send_notification(
-                    user_id=str(recipient.id),
-                    title=f"Huddle Confirmed: {requester.name}",
-                    content=f"Your {booking.duration_minutes}m meeting with {requester.name} is confirmed for {time_str}.",
-                    notification_type="huddle",
-                    link=f"/huddle/{room_code}"
-                )
-        except Exception as notif_err:
-            print(f"Failed to record in-app huddle DB notifications: {notif_err}")
     except Exception as e:
         print(f"Failed to send confirmation emails: {e}")

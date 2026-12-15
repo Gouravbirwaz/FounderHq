@@ -22,15 +22,15 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
   late TabController _tabController;
   final math.Random _random = math.Random();
 
-  // Binance dark mode colors
-  final Color binanceBg = const Color(0xFF12161A);
-  final Color binancePanel = const Color(0xFF161A1E);
-  final Color binanceCard = const Color(0xFF1E2329);
-  final Color binanceGreen = const Color(0xFF0ECB81);
-  final Color binanceRed = const Color(0xFFF6465D);
-  final Color binanceTextPrimary = const Color(0xFFEAECEF);
-  final Color binanceTextSecondary = const Color(0xFF848E9C);
-  final Color binanceBorder = const Color(0xFF2B3139);
+  // Reactive terminal palette synced to AppTheme
+  Color get binanceBg => AppTheme.darkBg;
+  Color get binancePanel => AppTheme.darkCard;
+  Color get binanceCard => AppTheme.darkSurface;
+  Color get binanceGreen => AppTheme.emerald;
+  Color get binanceRed => AppTheme.roseRed;
+  Color get binanceTextPrimary => AppTheme.textPrimary;
+  Color get binanceTextSecondary => AppTheme.textSecondary;
+  Color get binanceBorder => AppTheme.darkBorder;
 
   @override
   void initState() {
@@ -96,7 +96,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                     backgroundColor: binanceGreen,
                     content: Text(
                       'Price alert created for $ticker at ₹${threshold.toStringAsFixed(2)}!',
-                      style: GoogleFonts.inter(color: Colors.black, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                   ),
                 );
@@ -108,7 +108,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
               ),
               child: Text(
                 'Set Alert',
-                style: GoogleFonts.inter(color: Colors.black, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -246,7 +246,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
               ),
               child: Text(
                 type,
-                style: GoogleFonts.inter(color: Colors.black, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -274,8 +274,8 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
               builder: (context, ref, child) {
                 final analysisAsync = ref.watch(stockAnalysisProvider(ticker));
                 return analysisAsync.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: AppTheme.gold),
                   ),
                   error: (err, stack) => Center(
                     child: Padding(
@@ -352,13 +352,13 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.1),
+                                color: AppTheme.darkSurface,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 condition.toUpperCase(),
                                 style: GoogleFonts.inter(
-                                  color: Colors.white,
+                                  color: AppTheme.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 11,
                                   letterSpacing: 0.5,
@@ -429,7 +429,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                             Text(
                               '$competitorIndex/100',
                               style: GoogleFonts.inter(
-                                color: Colors.white,
+                                color: AppTheme.textPrimary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
                               ),
@@ -442,7 +442,7 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                           child: LinearProgressIndicator(
                             value: competitorIndex / 100.0,
                             backgroundColor: binanceBorder,
-                            color: Colors.white,
+                            color: AppTheme.textPrimary,
                             minHeight: 4,
                           ),
                         ),
@@ -1156,18 +1156,18 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
                 child: ElevatedButton(
                   onPressed: () => _showAnalysisModal(context, ticker),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: AppTheme.gold,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     padding: EdgeInsets.zero,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.analytics, size: 16, color: Colors.black),
+                      const Icon(Icons.analytics, size: 16, color: Colors.white),
                       const SizedBox(width: 8),
                       Text(
                         'Founder Strategic Analysis',
-                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black),
+                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                     ],
                   ),

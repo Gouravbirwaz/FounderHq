@@ -413,6 +413,32 @@ async def test_sse_requires_token(app_no_auth, sample_job_id):
     assert response.status_code == 401
 
 
+@pytest.mark.asyncio
+async def test_resume_partial_job(app, founder_id, sample_job_id):
+    mock_job = _make_job(sample_job_id, founder_id, status="partial")
+    mock_job.startup_context = {}
+    mock_job.intermediate_results = {"competitor_intelligence_agent": {"status": "completed"}}
+    mock_job.agent_statuses = {
+        "competitor_intelligence_agent": {"status": "completed"},
+        "research_agent": {"status": "failed", "error": "timed out"},
+    }
+    mock_job.errors = [{"agent_id": "research_agent", "message": "timed out"}]
+
+    with (
+        patch("app.api.v1.rnd.ResearchJob") as MockResearchJob,
+        patch("app.api.v1.rnd.publish_research_event", return_value=True) as mock_pub,
+    ):
+        MockResearchJob.find_one = AsyncMock(return_value=mock_job)
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(f"/rnd/research/jobs/{sample_job_id}/resume")
+
+    assert response.status_code == 200
+    assert mock_job.errors == []
+    assert mock_job.agent_statuses["research_agent"]["status"] == "pending"
+    mock_pub.assert_called_once()
+
+
 
 @pytest.mark.asyncio
 async def test_cancel_job_forbidden_for_other_user(app_other_user, founder_id, sample_job_id):
@@ -553,4 +579,30 @@ async def test_sse_requires_token(app_no_auth, sample_job_id):
     async with AsyncClient(transport=ASGITransport(app=app_no_auth), base_url="http://test") as client:
         response = await client.get(f"/rnd/research/jobs/{sample_job_id}/events")
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_resume_partial_job(app, founder_id, sample_job_id):
+    mock_job = _make_job(sample_job_id, founder_id, status="partial")
+    mock_job.startup_context = {}
+    mock_job.intermediate_results = {"competitor_intelligence_agent": {"status": "completed"}}
+    mock_job.agent_statuses = {
+        "competitor_intelligence_agent": {"status": "completed"},
+        "research_agent": {"status": "failed", "error": "timed out"},
+    }
+    mock_job.errors = [{"agent_id": "research_agent", "message": "timed out"}]
+
+    with (
+        patch("app.api.v1.rnd.ResearchJob") as MockResearchJob,
+        patch("app.api.v1.rnd.publish_research_event", return_value=True) as mock_pub,
+    ):
+        MockResearchJob.find_one = AsyncMock(return_value=mock_job)
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(f"/rnd/research/jobs/{sample_job_id}/resume")
+
+    assert response.status_code == 200
+    assert mock_job.errors == []
+    assert mock_job.agent_statuses["research_agent"]["status"] == "pending"
+    mock_pub.assert_called_once()
 

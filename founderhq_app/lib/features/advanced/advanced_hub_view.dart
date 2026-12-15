@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import 'pitch_griller_view.dart';
 import 'rnd_studio_view.dart';
+import '../agent/agent_chat_view.dart';
 
 class AdvancedHubView extends StatelessWidget {
   const AdvancedHubView({Key? key}) : super(key: key);
@@ -33,6 +34,20 @@ class AdvancedHubView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           _AgentCard(
+            badge: 'AUTONOMOUS COPILOT',
+            badgeColor: AppTheme.emerald,
+            icon: Icons.smart_toy_outlined,
+            title: 'FounderHQ Agent',
+            subtitle: 'Chat with your cross-platform AI agent using @tags, tool calls, and instant actions.',
+            highlights: const [],
+            ctaLabel: 'OPEN AGENT CHAT',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AgentChatView()),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _AgentCard(
             badge: '5-ROUND SPARRING',
             badgeColor: AppTheme.gold,
             icon: Icons.local_fire_department_outlined,
@@ -48,7 +63,7 @@ class AdvancedHubView extends StatelessWidget {
           const SizedBox(height: 16),
           _AgentCard(
             badge: 'RESEARCH INTELLIGENCE',
-            badgeColor: Colors.white,
+            badgeColor: AppTheme.textPrimary,
             icon: Icons.psychology_outlined,
             title: 'R&D Research Studio',
             subtitle: 'Audit market white-spaces, competitor moats, failure pre-mortems, and wedges.',
@@ -153,7 +168,7 @@ class _AgentCard extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 ctaLabel,
-                style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.black),
+                style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ),
           ],

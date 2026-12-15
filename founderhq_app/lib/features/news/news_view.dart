@@ -54,7 +54,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
       if (mounted) {
         setState(() => _sharedIds.add(id));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Signal posted to Community feed.'),
             backgroundColor: AppTheme.darkCard,
           ),
@@ -102,20 +102,20 @@ class _NewsViewState extends ConsumerState<NewsView> {
         titleSpacing: isMobile ? 4 : 20,
         title: Text(
           'Intel Brief',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 21),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 21),
         ),
         actions: [
           IconButton(
             onPressed: _syncFeeds,
             icon: _refreshing
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Icon(Icons.refresh, color: Colors.white70, size: 20),
+                : Icon(Icons.refresh, color: AppTheme.textSecondary, size: 20),
             tooltip: 'Sync Live Feeds',
           ),
         ],
       ),
       body: RefreshIndicator(
-        color: Colors.white,
+        color: AppTheme.gold,
         backgroundColor: AppTheme.darkCard,
         onRefresh: _syncFeeds,
         child: newsAsync.when(
@@ -190,7 +190,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                     decoration: BoxDecoration(
                                       color: AppTheme.darkCard,
                                       borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(color: idx == 2 ? Colors.white24 : AppTheme.darkBorder),
+                                      border: Border.all(color: idx == 2 ? AppTheme.textTertiary : AppTheme.darkBorder),
                                     ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +200,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                           children: [
                                             Text(
                                               (c['slot'] ?? '').toString(),
-                                              style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.bold),
+                                              style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 8.5, fontWeight: FontWeight.bold),
                                             ),
                                             Text(
                                               (c['tag'] ?? '').toString().toUpperCase(),
@@ -213,7 +213,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                           (c['headline'] ?? '').toString(),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.3),
+                                          style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.3),
                                         ),
                                         const Spacer(),
                                         Text(
@@ -253,15 +253,15 @@ class _NewsViewState extends ConsumerState<NewsView> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             decoration: BoxDecoration(
-                              color: selected ? Colors.white : AppTheme.darkCard,
+                              color: selected ? AppTheme.gold : AppTheme.darkCard,
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: selected ? Colors.white : AppTheme.darkBorder),
+                              border: Border.all(color: selected ? AppTheme.gold : AppTheme.darkBorder),
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               label.toUpperCase(),
                               style: GoogleFonts.jetBrainsMono(
-                                color: selected ? Colors.black : AppTheme.textSecondary,
+                                color: selected ? Colors.white : AppTheme.textSecondary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -317,7 +317,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                 color: AppTheme.darkCard,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: item['should_note'] == true ? Colors.white30 : AppTheme.darkBorder,
+                                  color: item['should_note'] == true ? AppTheme.textTertiary : AppTheme.darkBorder,
                                 ),
                               ),
                               child: Column(
@@ -337,8 +337,8 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                         Container(
                                           margin: const EdgeInsets.only(right: 6),
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
-                                          child: Text('FOR YOU', style: GoogleFonts.jetBrainsMono(color: Colors.black, fontSize: 8, fontWeight: FontWeight.bold)),
+                                          decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(4)),
+                                          child: Text('FOR YOU', style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
                                         ),
                                       ],
                                       Text(
@@ -350,7 +350,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                   const SizedBox(height: 10),
                                   Text(
                                     (item['title'] ?? 'Headline').toString(),
-                                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700, height: 1.25),
+                                    style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700, height: 1.25),
                                   ),
                                   if ((item['impact_reason'] ?? '').toString().isNotEmpty) ...[
                                     const SizedBox(height: 10),
@@ -367,7 +367,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                         children: [
                                           Text(
                                             item['impact_reason'].toString(),
-                                            style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                            style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 9.5, fontWeight: FontWeight.bold),
                                           ),
                                           if ((item['founder_takeaway'] ?? '').toString().isNotEmpty) ...[
                                             const SizedBox(height: 4),
@@ -389,10 +389,10 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                           .map((t) => Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.white.withOpacity(0.06),
+                                                  color: AppTheme.darkSurface,
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
-                                                child: Text(t.toString(), style: GoogleFonts.jetBrainsMono(color: Colors.white70, fontSize: 9)),
+                                                child: Text(t.toString(), style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 9)),
                                               ))
                                           .toList(),
                                     ),
@@ -403,14 +403,14 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                       Expanded(
                                         child: OutlinedButton.icon(
                                           onPressed: isShared || isSharing ? null : () => _discussInCommunity(item),
-                                          icon: Icon(isShared ? Icons.check : Icons.forum_outlined, size: 13, color: isShared ? AppTheme.emerald : Colors.white),
+                                          icon: Icon(isShared ? Icons.check : Icons.forum_outlined, size: 13, color: isShared ? AppTheme.emerald : AppTheme.textPrimary),
                                           label: Text(
                                             isShared ? 'POSTED' : (isSharing ? '...' : 'DISCUSS'),
-                                            style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: isShared ? AppTheme.emerald : Colors.white, fontWeight: FontWeight.bold),
+                                            style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: isShared ? AppTheme.emerald : AppTheme.textPrimary, fontWeight: FontWeight.bold),
                                           ),
                                           style: OutlinedButton.styleFrom(
                                             padding: const EdgeInsets.symmetric(vertical: 8),
-                                            side: const BorderSide(color: AppTheme.darkBorder),
+                                            side: BorderSide(color: AppTheme.darkBorder),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                           ),
                                         ),
@@ -419,11 +419,11 @@ class _NewsViewState extends ConsumerState<NewsView> {
                                       Expanded(
                                         child: OutlinedButton.icon(
                                           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RndStudioView())),
-                                          icon: const Icon(Icons.psychology_outlined, size: 13, color: Colors.white),
-                                          label: Text('R&D AUDIT', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: Colors.white, fontWeight: FontWeight.bold)),
+                                          icon: Icon(Icons.psychology_outlined, size: 13, color: AppTheme.textPrimary),
+                                          label: Text('R&D AUDIT', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
                                           style: OutlinedButton.styleFrom(
                                             padding: const EdgeInsets.symmetric(vertical: 8),
-                                            side: const BorderSide(color: AppTheme.darkBorder),
+                                            side: BorderSide(color: AppTheme.darkBorder),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                           ),
                                         ),

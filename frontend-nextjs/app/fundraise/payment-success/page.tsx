@@ -22,7 +22,7 @@ function FundraisePaymentSuccessContent() {
                     <CheckCircle2 size={36} className="animate-pulse" />
                 </div>
 
-                <h1 className="text-2xl font-black text-white tracking-tight">Slot Payment Successful</h1>
+                <h1 className="text-2xl font-black text-[var(--text-primary)] tracking-tight">Slot Payment Successful</h1>
                 <p className="text-xs text-[var(--accent-emerald)] font-black uppercase tracking-wider mt-1.5">Fundraising Slot Secured</p>
                 <p className="text-xs text-[var(--text-tertiary)] mt-3 leading-relaxed">
                     Your ecosystem vault balance has been debited. The system has notified administrators to allocate a pitching slot for your venture.
@@ -32,11 +32,11 @@ function FundraisePaymentSuccessContent() {
                 <div className="mt-8 p-4 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl text-left space-y-3.5 text-xs">
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Venture Company:</span>
-                        <span className="font-bold text-white">{company}</span>
+                        <span className="font-bold text-[var(--text-primary)]">{company}</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2.5">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Payment Method:</span>
-                        <span className="font-bold text-white flex items-center gap-1">
+                        <span className="font-bold text-[var(--text-primary)] flex items-center gap-1">
                             <Landmark size={12} className="text-[var(--accent-cyan)]" />
                             Ecosystem Vault
                         </span>
@@ -47,7 +47,7 @@ function FundraisePaymentSuccessContent() {
                     </div>
                     <div className="flex justify-between items-center">
                         <span className="text-[var(--text-tertiary)] font-semibold uppercase tracking-wider text-[9px]">Receipt Number:</span>
-                        <span className="font-mono font-bold text-white select-all bg-black/20 px-2 py-0.5 rounded border border-[var(--border-subtle)]">{receipt}</span>
+                        <span className="font-mono font-bold text-[var(--text-primary)] select-all bg-[var(--surface-1)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">{receipt}</span>
                     </div>
                 </div>
 
@@ -72,7 +72,7 @@ export default function FundraisePaymentSuccessPage() {
         <DashboardLayout>
             <Suspense fallback={
                 <div className="flex items-center justify-center py-32">
-                    <span className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                    <span className="w-8 h-8 border-2 border-[var(--border-default)] border-t-[var(--accent-primary)] rounded-full animate-spin" />
                 </div>
             }>
                 <FundraisePaymentSuccessContent />

@@ -12,24 +12,25 @@ import {
     DollarSign, ArrowUpRight, RefreshCw, X, Filter, Download
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { APP_THEME } from "@/lib/theme";
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
-    warnBg:       "rgba(196,160,58,0.08)",
-    neutral:      "#6B7280",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
-    border:       "var(--border-subtle, rgba(255,255,255,0.07))",
-    borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
-    mono:         "'DM Mono', monospace",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    neutral:      APP_THEME.neutral,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
 };
 
 export default function SafeDeskPage() {
@@ -239,7 +240,7 @@ export default function SafeDeskPage() {
                                     height: "54px",
                                     padding: "0 22px",
                                     backgroundColor: T.gold,
-                                    color: "#000000",
+                                    color: "var(--accent-contrast, #FFFFFF)",
                                     border: "none",
                                     borderRadius: "12px",
                                     fontSize: "12px",
@@ -349,7 +350,7 @@ export default function SafeDeskPage() {
                                 padding: "8px 18px",
                                 borderRadius: "8px",
                                 backgroundColor: T.gold,
-                                color: "#000000",
+                                color: "var(--accent-contrast, #FFFFFF)",
                                 border: "none",
                                 fontFamily: T.mono,
                                 fontSize: "11px",
@@ -391,7 +392,7 @@ export default function SafeDeskPage() {
                                                 textTransform: "uppercase",
                                                 backgroundColor: isExec ? T.upBg : T.goldMuted,
                                                 color: isExec ? T.up : T.gold,
-                                                border: `1px solid ${isExec ? T.up : T.gold}30`
+                                                border: `1px solid color-mix(in srgb, ${isExec ? T.up : T.gold} 19%, transparent)`
                                             }}>
                                                 {safe.status.replace("_", " ")}
                                             </span>
@@ -506,7 +507,7 @@ export default function SafeDeskPage() {
                                 overflowY: "auto",
                                 backgroundColor: "#111827",
                                 borderRadius: "20px",
-                                border: "1px solid rgba(255, 255, 255, 0.15)",
+                                border: "1px solid var(--border-default)",
                                 boxShadow: "0 25px 60px rgba(0, 0, 0, 0.9)",
                                 position: "relative",
                                 padding: "32px 24px"
@@ -519,7 +520,7 @@ export default function SafeDeskPage() {
                                     position: "absolute",
                                     top: "16px",
                                     right: "16px",
-                                    background: "rgba(255, 255, 255, 0.1)",
+                                    background: "var(--surface-3)",
                                     border: "none",
                                     color: "#FFFFFF",
                                     borderRadius: "50%",

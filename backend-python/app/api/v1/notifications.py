@@ -80,19 +80,26 @@ async def list_notifications(
     """
     if user:
         user_id_str = str(user.id)
-        # Count unread
+        # Count unread (exclude huddle notifications)
         unread_count = await Notification.find(
             Notification.user_id == user_id_str,
-            Notification.read == False
+            Notification.read == False,
+            Notification.type != "huddle",
         ).count()
         
-        query = Notification.find(Notification.user_id == user_id_str)
+        query = Notification.find(
+            Notification.user_id == user_id_str,
+            Notification.type != "huddle",
+        )
         if unread_only:
             query = query.find(Notification.read == False)
     else:
         # Development / preview fallback: show most recent system notifications
-        unread_count = await Notification.find(Notification.read == False).count()
-        query = Notification.find()
+        unread_count = await Notification.find(
+            Notification.read == False,
+            Notification.type != "huddle",
+        ).count()
+        query = Notification.find(Notification.type != "huddle")
         if unread_only:
             query = query.find(Notification.read == False)
 
@@ -160,16 +167,39 @@ async def delete_notification(
 async def trigger_test_notification(
     user: Optional[User] = Depends(get_optional_user)
 ):
-    """Create a sample test alert to verify real-time notification delivery."""
+    """Create a sample test alert and dispatch an FCM push to verify mobile delivery."""
+    from app.services import fcm_service
+
     user_id_str = str(user.id) if user else "test_founder_1"
-    
+    title = "Institutional Alert Test"
+    content = "Dual-channel notification engine is operational: in-app telemetry & mobile push active."
+
     test_notif = Notification(
         user_id=user_id_str,
-        title="Institutional Alert Test",
-        content="Dual-channel notification engine is operational: in-app telemetry & institutional email active.",
+        title=title,
+        content=content,
         type="general",
         link="/safe",
         read=False
     )
     await test_notif.insert()
-    return {"status": "success", "notification": _map_notification(test_notif)}
+
+    fcm_sent = False
+    has_fcm_token = bool(getattr(user, "fcm_token", None)) if user else False
+    if user:
+        fcm_sent = await fcm_service.send_fcm_notification(
+            user_id=user_id_str,
+            title=title,
+            body=content,
+            notification_type="general",
+            data={"link": "/safe"},
+            persist_in_app=False,
+        )
+
+    return {
+        "status": "success",
+        "fcm_sent": fcm_sent,
+        "has_fcm_token": has_fcm_token,
+        "fcm_error": None if fcm_sent else fcm_service.LAST_FCM_ERROR,
+        "notification": _map_notification(test_notif),
+    }

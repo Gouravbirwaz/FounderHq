@@ -66,7 +66,7 @@ export function useResearchSSE(jobId: string | null) {
         const data: ResearchJobState = await resp.json();
         setJobState(data);
         setError(null);
-        if (["completed", "failed", "cancelled"].includes(data.status)) {
+        if (["completed", "partial", "failed", "cancelled"].includes(data.status)) {
           terminalRef.current = true;
         } else {
           terminalRef.current = false;
@@ -106,7 +106,7 @@ export function useResearchSSE(jobId: string | null) {
           return;
         }
         setJobState(data);
-        if (["completed", "failed", "cancelled"].includes(data.status)) {
+        if (["completed", "partial", "failed", "cancelled"].includes(data.status)) {
           terminalRef.current = true;
           es.close();
           setConnected(false);

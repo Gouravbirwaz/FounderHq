@@ -25,6 +25,7 @@ from app.agents.job_updater import (
     update_job_status,
     set_job_plan,
     update_agent_status,
+    clear_agent_errors,
     add_intermediate_result,
     complete_job,
     fail_job,
@@ -42,7 +43,7 @@ RESEARCH_QUEUE = "research_jobs_queue"
 RESEARCH_DLQ = "research_dlq"
 RESEARCH_ROUTING_TRIGGER = "research.requested"
 
-AGENT_TIMEOUT_SECONDS = int(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))
+AGENT_TIMEOUT_SECONDS = int(os.getenv("AGENT_TIMEOUT_SECONDS", "240"))
 MAX_RETRIES = int(os.getenv("RESEARCH_MAX_RETRIES", "3"))
 
 _WORKER_STATUS: Dict[str, Any] = {
@@ -193,8 +194,10 @@ async def _run_single_agent_with_timeout(
     context: Dict[str, Any],
     plan: Dict[str, Any],
     execution_id: str,
+    timeout_seconds: Optional[int] = None,
 ) -> Optional[Dict[str, Any]]:
     """Run one agent with timeout, progressive DB updates, and partial-failure isolation."""
+    effective_timeout = timeout_seconds or AGENT_TIMEOUT_SECONDS
     if await is_job_cancelled(job_id):
         await update_agent_status(job_id, agent_id, "cancelled", progress=0)
         return None
@@ -221,7 +224,7 @@ async def _run_single_agent_with_timeout(
     try:
         agent_result = await asyncio.wait_for(
             run_agent(agent_id, job_id, original_request, context, plan),
-            timeout=AGENT_TIMEOUT_SECONDS,
+            timeout=effective_timeout,
         )
         if agent_result.get("status") == "failed":
             err_msg = agent_result.get("error", f"{agent_id} returned failed status")
@@ -255,7 +258,7 @@ async def _run_single_agent_with_timeout(
         return agent_result
 
     except asyncio.TimeoutError:
-        err_msg = f"{agent_id} timed out after {AGENT_TIMEOUT_SECONDS}s"
+        err_msg = f"{agent_id} timed out after {effective_timeout}s"
         await record_agent_error(job_id, agent_id, err_msg)
         await _emit_event(
             "research.agent.failed",
@@ -388,6 +391,9 @@ async def run_research_job(message_body: Dict[str, Any]) -> None:
             if not agents_to_run:
                 continue
 
+            if existing_job.get("errors"):
+                await clear_agent_errors(job_id, agents_to_run)
+
             is_validation_phase = agents_to_run == ["validation_agent"]
             if is_validation_phase:
                 await update_job_status(job_id, "validating", current_stage="validating")
@@ -407,6 +413,7 @@ async def run_research_job(message_body: Dict[str, Any]) -> None:
                 "intermediate_results": intermediate_results,
             }
 
+            phase_agent_timeout = min(450, max(AGENT_TIMEOUT_SECONDS, 150 * len(agents_to_run)))
             tasks = [
                 _run_single_agent_with_timeout(
                     agent_id=aid,
@@ -417,6 +424,7 @@ async def run_research_job(message_body: Dict[str, Any]) -> None:
                     context=context,
                     plan=plan,
                     execution_id=execution_id,
+                    timeout_seconds=phase_agent_timeout,
                 )
                 for aid in agents_to_run
             ]
@@ -451,6 +459,27 @@ async def run_research_job(message_body: Dict[str, Any]) -> None:
         if await is_job_cancelled(job_id):
             return
 
+        succeeded_agents = [
+            aid for aid in selected_agents
+            if aid in intermediate_results and (intermediate_results[aid] or {}).get("status") != "failed"
+        ]
+        failed_agents = [aid for aid in selected_agents if aid not in succeeded_agents]
+
+        if not succeeded_agents:
+            err_summary = "All selected research agents failed or timed out."
+            await fail_job(job_id, err_summary)
+            await _emit_event(
+                "research.failed",
+                job_id,
+                founder_id,
+                {"error": err_summary, "failed_agents": failed_agents},
+                startup_id=startup_id,
+                status="failed",
+                execution_id=execution_id,
+            )
+            logger.warning("[ResearchWorker] Job %s failed: no agent produced results.", job_id)
+            return
+
         # Step 3: Synthesize final ResearchReport
         await update_job_status(job_id, "running", overall_progress=95, current_stage="generating_report")
         await _emit_event(
@@ -465,7 +494,10 @@ async def run_research_job(message_body: Dict[str, Any]) -> None:
         )
 
         validation_data = (intermediate_results.get("validation_agent") or {}).get("findings") or {}
-        is_validated = "validation_agent" in intermediate_results and (intermediate_results["validation_agent"].get("status") != "failed")
+        is_validated = (
+            "validation_agent" in intermediate_results
+            and (intermediate_results["validation_agent"].get("status") not in ("failed", "partial"))
+        )
 
         sections = []
         all_sources: List[Dict[str, Any]] = []
@@ -525,27 +557,50 @@ async def run_research_job(message_body: Dict[str, Any]) -> None:
             "created_at": _utcnow(),
         }
         saved_id = await save_research_report(report_doc)
+
+        is_partial = len(failed_agents) > 0
+        final_status = "partial" if is_partial else "completed"
+        final_stage = "completed_partial" if is_partial else "completed"
+        final_progress = (
+            max(10, min(95, round((len(succeeded_agents) / max(1, len(selected_agents))) * 100)))
+            if is_partial
+            else 100
+        )
+
         await complete_job(
             job_id=job_id,
             report_id=saved_id or report_id,
             validation_results=validation_data,
-            overall_progress=100,
+            overall_progress=final_progress,
+            status=final_status,
+            current_stage=final_stage,
         )
-        await update_job_status(job_id, "completed", overall_progress=100, current_stage="completed")
         await notify_founder_completion(founder_id, job_id, report_doc["title"], saved_id or report_id)
         await asyncio.to_thread(_publish_notification_event_sync, founder_id, job_id, report_doc["title"])
         await _emit_event(
             "research.completed",
             job_id,
             founder_id,
-            {"report_id": saved_id or report_id, "overall_confidence": overall_conf},
+            {
+                "report_id": saved_id or report_id,
+                "overall_confidence": overall_conf,
+                "status": final_status,
+                "failed_agents": failed_agents,
+            },
             startup_id=startup_id,
-            status="completed",
-            progress=100,
+            status=final_status,
+            progress=final_progress,
             execution_id=execution_id,
         )
         _WORKER_STATUS["processed_jobs"] += 1
-        logger.info("[ResearchWorker] Completed job %s -> report %s", job_id, saved_id or report_id)
+        logger.info(
+            "[ResearchWorker] Finished job %s (%s, %d/%d agents) -> report %s",
+            job_id,
+            final_status,
+            len(succeeded_agents),
+            len(selected_agents),
+            saved_id or report_id,
+        )
 
     except Exception as exc:
         logger.exception("[ResearchWorker] Unhandled failure for job %s: %s", job_id, exc)

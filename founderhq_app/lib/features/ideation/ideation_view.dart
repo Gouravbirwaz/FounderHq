@@ -7,24 +7,25 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
 import '../../core/providers/company_provider.dart';
 import '../../core/providers/fundraise_provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../company/company_view.dart';
 import '../fundraise/fundraise_live_session_view.dart';
 import '../fundraise/fundraise_session_detail_view.dart';
 import '../vault/campaign_detail_view.dart';
 
 class _FT {
-  static const Color bg = Color(0xFF000000);
-  static const Color card = Color(0xFF0C0C0E);
-  static const Color surface = Color(0xFF121216);
-  static const Color border = Color(0xFF1E1E24);
-  static const Color gold = Color(0xFFFFFFFF);
-  static const Color goldSoft = Color(0x18FFFFFF);
-  static const Color up = Color(0xFF10B981);
-  static const Color warn = Color(0xFFA1A1AA);
-  static const Color down = Color(0xFFEF4444);
-  static const Color text = Color(0xFFFFFFFF);
-  static const Color textMuted = Color(0xFFA1A1AA);
-  static const Color textDim = Color(0xFF71717A);
+  static Color get bg => AppTheme.darkBg;
+  static Color get card => AppTheme.darkCard;
+  static Color get surface => AppTheme.darkSurface;
+  static Color get border => AppTheme.darkBorder;
+  static Color get gold => AppTheme.gold;
+  static Color get goldSoft => AppTheme.goldSoft;
+  static Color get up => AppTheme.emerald;
+  static Color get warn => AppTheme.textSecondary;
+  static Color get down => AppTheme.roseRed;
+  static Color get text => AppTheme.textPrimary;
+  static Color get textMuted => AppTheme.textSecondary;
+  static Color get textDim => AppTheme.textTertiary;
 }
 
 String _formatInrCompact(dynamic raw) {
@@ -71,7 +72,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
         backgroundColor: Colors.transparent,
         builder: (ctx) => Container(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _FT.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(top: BorderSide(color: _FT.border)),
@@ -92,7 +93,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
                   Navigator.pop(ctx);
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCompanyView()));
                 },
-                style: ElevatedButton.styleFrom(backgroundColor: _FT.gold, foregroundColor: Colors.black),
+                style: ElevatedButton.styleFrom(backgroundColor: _FT.gold, foregroundColor: Colors.white),
                 child: Text('OPEN MY COMPANY REGISTRY', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
             ],
@@ -125,7 +126,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
           builder: (ctx, setModalState) => Container(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9),
             padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _FT.card,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(top: BorderSide(color: _FT.border, width: 1.5)),
@@ -163,7 +164,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
                       labelStyle: GoogleFonts.inter(color: _FT.textMuted, fontSize: 11.5),
                       filled: true,
                       fillColor: _FT.surface,
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _FT.border)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _FT.border)),
                     ),
                     items: const [
                       DropdownMenuItem(value: 'safe', child: Text('SAFE')),
@@ -274,9 +275,9 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
                                 ),
                               );
                             },
-                      style: ElevatedButton.styleFrom(backgroundColor: _FT.gold, foregroundColor: Colors.black),
+                      style: ElevatedButton.styleFrom(backgroundColor: _FT.gold, foregroundColor: Colors.white),
                       child: submitting
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                           : Text('SUBMIT PITCH SLOT', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
                   ),
@@ -301,8 +302,8 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
         filled: true,
         fillColor: _FT.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _FT.border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _FT.gold)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _FT.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _FT.gold)),
       ),
     );
   }
@@ -337,12 +338,12 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
           if (canBookPitch)
             IconButton(
               onPressed: _openBookPitchSheet,
-              icon: const Icon(Icons.add_circle_outline, color: _FT.gold, size: 21),
+              icon: Icon(Icons.add_circle_outline, color: _FT.gold, size: 21),
               tooltip: 'Book Live Pitch Session',
             ),
           IconButton(
             onPressed: _refreshAll,
-            icon: const Icon(Icons.refresh, color: _FT.textMuted, size: 20),
+            icon: Icon(Icons.refresh, color: _FT.textMuted, size: 20),
             tooltip: 'Refresh',
           ),
         ],
@@ -441,17 +442,17 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
                       decoration: InputDecoration(
                         hintText: 'Search ventures, sectors, rounds...',
                         hintStyle: GoogleFonts.inter(color: _FT.textDim, fontSize: 13),
-                        prefixIcon: const Icon(Icons.search, color: _FT.textDim, size: 18),
+                        prefixIcon: Icon(Icons.search, color: _FT.textDim, size: 18),
                         filled: true,
                         fillColor: _FT.card,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: _FT.border),
+                          borderSide: BorderSide(color: _FT.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: _FT.gold),
+                          borderSide: BorderSide(color: _FT.gold),
                         ),
                       ),
                     ),
@@ -477,13 +478,13 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
                                     style: GoogleFonts.jetBrainsMono(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: _instrumentFilter == entry.$1 ? Colors.black : _FT.textMuted,
+                                      color: _instrumentFilter == entry.$1 ? AppTheme.textPrimary : _FT.textMuted,
                                     ),
                                   ),
                                   selected: _instrumentFilter == entry.$1,
                                   selectedColor: _FT.gold,
                                   backgroundColor: _FT.card,
-                                  side: const BorderSide(color: _FT.border),
+                                  side: BorderSide(color: _FT.border),
                                   onSelected: (_) => setState(() => _instrumentFilter = entry.$1),
                                 ),
                               ),
@@ -499,7 +500,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
             // Feed List
             if (_modeIndex == 0)
               campaignsAsync.when(
-                loading: () => const SliverFillRemaining(
+                loading: () => SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator(color: _FT.gold)),
                 ),
                 error: (_, __) => SliverFillRemaining(
@@ -538,7 +539,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.account_balance_outlined, color: _FT.textDim, size: 32),
+                              Icon(Icons.account_balance_outlined, color: _FT.textDim, size: 32),
                               const SizedBox(height: 12),
                               Text(
                                 'No active raise rounds',
@@ -577,7 +578,7 @@ class _IdeationViewState extends ConsumerState<IdeationView> {
               )
             else
               sessionsAsync.when(
-                loading: () => const SliverFillRemaining(
+                loading: () => SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator(color: _FT.gold)),
                 ),
                 error: (err, _) => SliverFillRemaining(
@@ -709,7 +710,7 @@ class _SegmentButton extends StatelessWidget {
           style: GoogleFonts.jetBrainsMono(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.black : _FT.textMuted,
+            color: selected ? Colors.white : _FT.textMuted,
           ),
         ),
       ),
@@ -776,7 +777,7 @@ class _RaiseRoundCard extends StatelessWidget {
                 _TagPill(label: instrument, color: _FT.gold, bg: _FT.goldSoft),
                 if (kyb) ...[
                   const SizedBox(width: 6),
-                  const _TagPill(label: 'KYB', color: _FT.up),
+                  _TagPill(label: 'KYB', color: _FT.up),
                 ],
                 const Spacer(),
                 Flexible(
@@ -864,7 +865,7 @@ class _RaiseRoundCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.lock_outline, size: 13, color: _FT.gold),
+                  Icon(Icons.lock_outline, size: 13, color: _FT.gold),
                   const SizedBox(width: 6),
                   Text(
                     'INSPECT TERMS & DEAL ROOM',

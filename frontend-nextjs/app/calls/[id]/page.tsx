@@ -49,9 +49,9 @@ interface CallResult {
 }
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "rgba(245, 197, 99, 0.12)",
-    goldBorder:   "rgba(245, 197, 99, 0.3)",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldBorder:   "var(--accent-border, rgba(59,130,246,0.34))",
     up:           "#10b981",
     upBg:         "rgba(16, 185, 129, 0.08)",
     cyan:         "#06b6d4",
@@ -59,13 +59,13 @@ const T = {
     danger:       "#ef4444",
     dangerBg:     "rgba(239, 68, 68, 0.08)",
     purple:       "#a855f7",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -237,7 +237,7 @@ export default function CallDetailPage() {
                 <div style={{ padding: "80px 24px", textAlign: "center" }}>
                     <AlertCircle size={32} style={{ color: T.danger, margin: "0 auto 12px" }} />
                     <p style={{ fontFamily: T.mono, fontSize: 12, color: T.textMuted }}>{errorMsg || "Session not found"}</p>
-                    <button onClick={() => router.push("/calls")} style={{ marginTop: 12, padding: "8px 16px", background: "transparent", border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 10, cursor: "pointer" }}>
+                    <button onClick={() => router.push("/calls")} style={{ marginTop: 12, padding: "8px 16px", background: "transparent", border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 10, cursor: "pointer" }}>
                         ← Back to AI Calling Center
                     </button>
                 </div>
@@ -268,7 +268,7 @@ export default function CallDetailPage() {
                         onClick={() => router.push("/calls")}
                         style={{
                             display: "flex", alignItems: "center", gap: 7, padding: "7px 14px",
-                            background: "transparent", border: borderLine, color: T.textMuted,
+                            background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted,
                             fontFamily: T.mono, fontSize: 9.5, fontWeight: 600, textTransform: "uppercase", cursor: "pointer"
                         }}
                     >
@@ -290,7 +290,7 @@ export default function CallDetailPage() {
                 </div>
 
                 {/* Multi-Stage Agent Pipeline Bar */}
-                <div style={{ border: borderLine, background: T.card, padding: 16, marginBottom: 20 }}>
+                <div style={{ border: borderLine, borderRadius: 12, background: T.card, padding: 16, marginBottom: 20 }}>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8 }}>
                         {STAGES.map((st, idx) => {
                             const done = call.call_status === "completed" || (currentStageIdx > idx);
@@ -300,7 +300,7 @@ export default function CallDetailPage() {
                                 <div key={st.key} style={{
                                     padding: "10px 12px",
                                     background: active ? T.cyanBg : done ? T.upBg : T.surface,
-                                    border: `1px solid ${active ? "rgba(6,182,212,0.4)" : done ? "rgba(16,185,129,0.25)" : T.border}`,
+                                    border: `1px solid ${active ? "rgba(6,182,212,0.4)" : done ? "rgba(16,185,129,0.25)" : T.border}`, borderRadius: 12,
                                     fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, color
                                 }}>
                                     {done ? "✓ " : active ? "● " : ""}{st.label}
@@ -314,7 +314,7 @@ export default function CallDetailPage() {
 
                     {/* Left Column: Prospect Card, BANT Scorecard, Audio */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                        <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card }}>
                             <h2 style={{ fontSize: 19, fontWeight: 700, color: T.text, margin: "0 0 4px" }}>{call.lead_name}</h2>
                             <p style={{ fontFamily: T.mono, fontSize: 10.5, color: T.gold, margin: "0 0 10px" }}>{call.lead_company || "Target Account"}</p>
                             <p style={{ fontFamily: T.mono, fontSize: 10, color: T.textMuted, margin: "0 0 4px" }}>{call.lead_phone}</p>
@@ -349,7 +349,7 @@ export default function CallDetailPage() {
                         </div>
 
                         {/* BANT Scorecard */}
-                        <div style={{ border: borderLine, padding: 18, background: T.card }}>
+                        <div style={{ border: borderLine, borderRadius: 12, padding: 18, background: T.card }}>
                             <div style={{ marginBottom: 12 }}>
                                 <SectionLabel>BANT Qualification Matrix</SectionLabel>
                             </div>
@@ -360,7 +360,7 @@ export default function CallDetailPage() {
                                         const score = item?.score ?? 0;
                                         const color = score >= 7 ? T.up : score >= 4 ? T.gold : T.danger;
                                         return (
-                                            <div key={k} style={{ padding: 10, background: T.surface, border: borderLine }}>
+                                            <div key={k} style={{ padding: 10, background: T.surface, border: borderLine, borderRadius: 12 }}>
                                                 <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, marginBottom: 4 }}>
                                                     <span style={{ color: T.text, textTransform: "uppercase" }}>{k}</span>
                                                     <span style={{ color }}>{score}/10 · {(item?.status || "unverified").toUpperCase()}</span>
@@ -379,7 +379,7 @@ export default function CallDetailPage() {
 
                         {/* Recording Audio (if available from telephony) */}
                         {call.recording_url && (
-                            <div style={{ border: borderLine, padding: 16, background: T.card }}>
+                            <div style={{ border: borderLine, borderRadius: 12, padding: 16, background: T.card }}>
                                 <SectionLabel>Call Audio Recording</SectionLabel>
                                 <audio controls src={call.recording_url} style={{ width: "100%", marginTop: 10 }} />
                             </div>
@@ -390,7 +390,7 @@ export default function CallDetailPage() {
                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
                         {/* Pre-Call Strategist Playbook */}
-                        <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10, marginBottom: 14 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                     <Cpu size={13} style={{ color: T.cyan }} />
@@ -400,7 +400,7 @@ export default function CallDetailPage() {
                                     onClick={handleRegenerateBrief}
                                     disabled={generatingBrief}
                                     style={{
-                                        padding: "5px 10px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.35)",
+                                        padding: "5px 10px", background: T.cyanBg, border: "1px solid rgba(6,182,212,0.35)", borderRadius: 8,
                                         color: T.cyan, fontFamily: T.mono, fontSize: 9, fontWeight: 700, cursor: "pointer",
                                         display: "flex", alignItems: "center", gap: 5
                                     }}
@@ -435,7 +435,7 @@ export default function CallDetailPage() {
                         </div>
 
                         {/* Live Conversational Transcript */}
-                        <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10, marginBottom: 14 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                     <MessageSquare size={13} style={{ color: T.gold }} />
@@ -453,7 +453,7 @@ export default function CallDetailPage() {
                                                 {m.speakerName}
                                             </span>
                                             <div style={{
-                                                maxWidth: "85%", padding: "9px 13px", border: borderLine,
+                                                maxWidth: "85%", padding: "9px 13px", border: borderLine, borderRadius: 12,
                                                 background: m.isAgent ? T.surface : T.goldMuted,
                                                 fontSize: 12.5, color: T.text, lineHeight: 1.5
                                             }}>
@@ -471,7 +471,7 @@ export default function CallDetailPage() {
 
                         {/* Summary, Objections & Next Steps */}
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                            <div style={{ border: borderLine, padding: 18, background: T.card }}>
+                            <div style={{ border: borderLine, borderRadius: 12, padding: 18, background: T.card }}>
                                 <SectionLabel>Key Takeaways &amp; Objections</SectionLabel>
                                 {call.summary_bullets && call.summary_bullets.length > 0 ? (
                                     <ul style={{ margin: "10px 0 0", paddingLeft: 16, fontSize: 12, color: T.textMuted, lineHeight: 1.6 }}>
@@ -490,7 +490,7 @@ export default function CallDetailPage() {
                                 )}
                             </div>
 
-                            <div style={{ border: borderLine, padding: 18, background: T.card, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                            <div style={{ border: borderLine, borderRadius: 12, padding: 18, background: T.card, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
                                 <div>
                                     <SectionLabel>Recommended Next Steps</SectionLabel>
                                     {call.next_steps && call.next_steps.length > 0 ? (
@@ -505,7 +505,7 @@ export default function CallDetailPage() {
                                     onClick={handleCreateTask}
                                     disabled={creatingTask || !call.next_steps?.length}
                                     style={{
-                                        padding: "8px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                        padding: "8px 12px", background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer",
                                         display: "flex", alignItems: "center", justifyContent: "center", gap: 6
                                     }}
@@ -518,7 +518,7 @@ export default function CallDetailPage() {
 
                         {/* Auto-Drafted Follow-Up Email */}
                         {call.follow_up_email && (
-                            <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                            <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: borderLine, paddingBottom: 10, marginBottom: 12 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                         <Mail size={13} style={{ color: T.up }} />
@@ -527,7 +527,7 @@ export default function CallDetailPage() {
                                     <button
                                         onClick={copyFollowUp}
                                         style={{
-                                            padding: "5px 10px", background: T.upBg, border: "1px solid rgba(16,185,129,0.3)",
+                                            padding: "5px 10px", background: T.upBg, border: "1px solid rgba(16,185,129,0.3)", borderRadius: 8,
                                             color: T.up, fontFamily: T.mono, fontSize: 9, fontWeight: 700, cursor: "pointer",
                                             display: "flex", alignItems: "center", gap: 5
                                         }}
@@ -545,14 +545,14 @@ export default function CallDetailPage() {
                         )}
 
                         {/* Notes */}
-                        <div style={{ border: borderLine, padding: 20, background: T.card }}>
+                        <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card }}>
                             <div style={{ marginBottom: 12 }}><SectionLabel>Founder Notes</SectionLabel></div>
                             <textarea
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
                                 rows={3}
                                 placeholder="Add custom notes for this call session..."
-                                style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none" }}
+                                style={{ width: "100%", padding: 10, background: T.surface, border: borderLine, borderRadius: 12, color: T.text, fontFamily: T.mono, fontSize: 11, outline: "none" }}
                             />
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
                                 {call.meeting_link ? (
@@ -564,7 +564,7 @@ export default function CallDetailPage() {
                                     onClick={handleSaveNotes}
                                     disabled={isSavingNotes}
                                     style={{
-                                        padding: "7px 14px", background: "transparent", border: `1px solid ${T.goldBorder}`,
+                                        padding: "7px 14px", background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                         color: T.gold, fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, cursor: "pointer",
                                         display: "flex", alignItems: "center", gap: 6
                                     }}

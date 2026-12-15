@@ -10,17 +10,17 @@ import * as React from "react";
 import { apiFetch } from "@/lib/api";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const BG       = "var(--surface-0, #08080a)";
-const BG_CARD  = "var(--card-bg, #111110)";
-const BG_LIFT  = "var(--surface-3, #1a1918)";
+const BG       = "var(--surface-0, #000000)";
+const BG_CARD  = "var(--card-bg, #0C0C0E)";
+const BG_LIFT  = "var(--surface-3, #1A1A20)";
 const BORDER   = "var(--border-subtle, rgba(255,255,255,0.07))";
 const BORDER_MED = "var(--border-default, rgba(255,255,255,0.11))";
-const GOLD     = "#F5C563";
-const GOLD_DIM = "rgba(201, 169, 110, 0.1)";
-const WHITE    = "var(--text-primary, #f5f4f0)";
-const MUTED    = "var(--text-tertiary, #7a7570)";
-const MUTED_MED = "var(--text-secondary, #9a9490)";
-const FOCUS_BORDER = "#F5C563";
+const GOLD     = "var(--accent-violet, #FFFFFF)";
+const GOLD_DIM = "var(--surface-3)";
+const WHITE    = "var(--text-primary, #FFFFFF)";
+const MUTED    = "var(--text-tertiary, #71717A)";
+const MUTED_MED = "var(--text-secondary, #A1A1AA)";
+const FOCUS_BORDER = "var(--accent-violet, #FFFFFF)";
 
 const T = {
     mono: "'DM Mono', monospace",
@@ -44,7 +44,7 @@ const MOCK_GOOGLE_ACCOUNTS = [
 // ─── Shared input style ───────────────────────────────────────────────────────
 const inputBase: React.CSSProperties = {
     width: "100%",
-    borderRadius: "0px",
+    borderRadius: "12px",
     fontSize: "12px",
     color: WHITE,
     background: BG,
@@ -349,7 +349,7 @@ export default function RegisterPage() {
                     <Link href="/" style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none" }}>
                         <div style={{
                             width: "28px", height: "28px",
-                            border: `1px solid ${BORDER}`, backgroundColor: BG_LIFT,
+                            border: `1px solid ${BORDER}`, borderRadius: 12, backgroundColor: BG_LIFT,
                             overflow: "hidden", flexShrink: 0,
                         }}>
                             <img src="/logo.png" alt="FounderHQ" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -380,7 +380,7 @@ export default function RegisterPage() {
                                 <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
                                     <div style={{
                                         width: "16px", height: "16px",
-                                        backgroundColor: GOLD_DIM, border: `1px solid ${GOLD}`,
+                                        backgroundColor: GOLD_DIM, border: `1px solid ${GOLD}`, borderRadius: 12,
                                         display: "flex", alignItems: "center", justifyContent: "center",
                                         flexShrink: 0, marginTop: "1px",
                                     }}>
@@ -423,7 +423,7 @@ export default function RegisterPage() {
                                             className="mobile-logo">
                                             <div style={{
                                                 width: "24px", height: "24px",
-                                                border: `1px solid ${BORDER}`, backgroundColor: BG_LIFT, overflow: "hidden",
+                                                border: `1px solid ${BORDER}`, borderRadius: 12, backgroundColor: BG_LIFT, overflow: "hidden",
                                             }}>
                                                 <img src="/logo.png" alt="FounderHQ" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                             </div>
@@ -456,7 +456,7 @@ export default function RegisterPage() {
                                                 gap: "6px",
                                                 padding: "4px",
                                                 backgroundColor: BG_CARD,
-                                                border: `1px solid ${BORDER}`,
+                                                border: `1px solid ${BORDER}`, borderRadius: 8,
                                             }}>
                                                 {ROLES.map((r) => (
                                                     <button
@@ -472,7 +472,7 @@ export default function RegisterPage() {
                                                             cursor: "pointer",
                                                             transition: "all 0.15s",
                                                             backgroundColor: role === r.id ? GOLD : "transparent",
-                                                            color: role === r.id ? "#000000" : MUTED,
+                                                            color: role === r.id ? "var(--accent-contrast, #FFFFFF)" : MUTED,
                                                         }}
                                                     >
                                                         {r.label.toUpperCase()}
@@ -547,7 +547,7 @@ export default function RegisterPage() {
                                                                  fontFamily: T.mono,
                                                                  backgroundColor: isSel ? GOLD : "transparent",
                                                                  color: isSel ? "#000" : MUTED,
-                                                                 border: `1px solid ${isSel ? GOLD : BORDER_MED}`,
+                                                                 border: `1px solid ${isSel ? GOLD : BORDER_MED}`, borderRadius: 8,
                                                                  cursor: "pointer",
                                                                  transition: "all 0.15s"
                                                              }}
@@ -581,7 +581,7 @@ export default function RegisterPage() {
                                                                  fontFamily: T.mono,
                                                                  backgroundColor: isSel ? GOLD : "transparent",
                                                                  color: isSel ? "#000" : MUTED,
-                                                                 border: `1px solid ${isSel ? GOLD : BORDER_MED}`,
+                                                                 border: `1px solid ${isSel ? GOLD : BORDER_MED}`, borderRadius: 8,
                                                                  cursor: "pointer",
                                                                  transition: "all 0.15s"
                                                              }}
@@ -612,9 +612,9 @@ export default function RegisterPage() {
                                                 flexShrink: 0, marginTop: "1px",
                                                 transition: "all 0.15s",
                                                 backgroundColor: agreed ? GOLD : "transparent",
-                                                border: agreed ? `1px solid ${GOLD}` : `1px solid ${BORDER_MED}`,
+                                                border: agreed ? `1px solid ${GOLD}` : `1px solid ${BORDER_MED}`, borderRadius: 12,
                                             }}>
-                                                {agreed && <Check size={9} color="#0a0a0b" strokeWidth={3} />}
+                                                {agreed && <Check size={9} color="var(--accent-contrast, #FFFFFF)" strokeWidth={3} />}
                                             </div>
                                             <span style={{ fontSize: "12px", color: MUTED, lineHeight: 1.5, fontFamily: T.mono }}>
                                                 I AGREE TO THE{" "}
@@ -639,11 +639,11 @@ export default function RegisterPage() {
                                                 justifyContent: "center",
                                                 gap: "8px",
                                                 backgroundColor: GOLD,
-                                                border: `1px solid ${GOLD}`,
+                                                border: `1px solid ${GOLD}`, borderRadius: 12,
                                                 padding: "12px",
                                                 fontSize: "11px",
                                                 fontWeight: 700,
-                                                color: "#000000",
+                                                color: "var(--accent-contrast, #FFFFFF)",
                                                 cursor: loading ? "not-allowed" : "pointer",
                                                 opacity: loading ? 0.6 : 1,
                                                 transition: "all 0.15s",
@@ -652,7 +652,7 @@ export default function RegisterPage() {
                                                 fontFamily: T.mono,
                                             }}
                                             onMouseEnter={e => { if (!loading) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = GOLD; } }}
-                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "#000000"; } }}
+                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                         >
                                             {loading ? "Creating Account…" : (
                                                 <>Create Account <ArrowRight size={12} /></>
@@ -700,6 +700,16 @@ export default function RegisterPage() {
                                             SIGN IN
                                         </Link>
                                     </p>
+                                    <p style={{
+                                        marginTop: "10px",
+                                        fontSize: "11px", color: MUTED, textAlign: "center",
+                                        fontFamily: T.mono
+                                    }}>
+                                        ARE YOU A SERVICE VENDOR?{" "}
+                                        <Link href="/vendors/register" style={{ color: GOLD, fontWeight: 600, textDecoration: "none" }}>
+                                            VENDOR REGISTRATION
+                                        </Link>
+                                    </p>
                                 </motion.div>
                             ) : (
                                 /* ── OTP View ───────────────────────────────── */
@@ -717,7 +727,7 @@ export default function RegisterPage() {
                                         <div style={{
                                             width: "48px", height: "48px",
                                             backgroundColor: GOLD_DIM,
-                                            border: `1px solid ${GOLD}`,
+                                            border: `1px solid ${GOLD}`, borderRadius: 12,
                                             display: "flex", alignItems: "center", justifyContent: "center",
                                             marginBottom: "16px",
                                         }}>
@@ -741,7 +751,7 @@ export default function RegisterPage() {
                                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                                             style={{
                                                 width: "100%",
-                                                borderRadius: "0px",
+                                                borderRadius: "12px",
                                                 textAlign: "center",
                                                 fontSize: "28px",
                                                 fontWeight: 700,
@@ -767,11 +777,11 @@ export default function RegisterPage() {
                                                 justifyContent: "center",
                                                 gap: "8px",
                                                 backgroundColor: GOLD,
-                                                border: `1px solid ${GOLD}`,
+                                                border: `1px solid ${GOLD}`, borderRadius: 12,
                                                 padding: "12px",
                                                 fontSize: "11px",
                                                 fontWeight: 700,
-                                                color: "#000000",
+                                                color: "var(--accent-contrast, #FFFFFF)",
                                                 cursor: (otpLoading || otp.length < 6) ? "not-allowed" : "pointer",
                                                 opacity: (otpLoading || otp.length < 6) ? 0.5 : 1,
                                                 transition: "all 0.15s",
@@ -780,7 +790,7 @@ export default function RegisterPage() {
                                                 letterSpacing: "0.08em"
                                             }}
                                             onMouseEnter={e => { if (otp.length >= 6) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = GOLD; } }}
-                                            onMouseLeave={e => { if (otp.length >= 6) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "#000000"; } }}
+                                            onMouseLeave={e => { if (otp.length >= 6) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                         >
                                             {otpLoading ? "Verifying…" : "Verify and activate"}
                                         </button>
@@ -822,7 +832,7 @@ export default function RegisterPage() {
                             transition={{ duration: 0.18 }}
                             style={{
                                 width: "100%", maxWidth: "400px",
-                                border: `1px solid ${BORDER_MED}`,
+                                border: `1px solid ${BORDER_MED}`, borderRadius: 14,
                                 backgroundColor: BG_CARD,
                                 padding: "32px",
                             }}
@@ -846,7 +856,7 @@ export default function RegisterPage() {
                                                     display: "flex", alignItems: "center",
                                                     justifyContent: "space-between",
                                                     padding: "12px 14px",
-                                                    border: `1px solid ${BORDER}`,
+                                                    border: `1px solid ${BORDER}`, borderRadius: 12,
                                                     backgroundColor: BG,
                                                     cursor: "pointer",
                                                     textAlign: "left",
@@ -868,7 +878,7 @@ export default function RegisterPage() {
                                                         letterSpacing: "0.08em", textTransform: "uppercase",
                                                         color: GOLD, backgroundColor: GOLD_DIM,
                                                         padding: "2px 6px",
-                                                        border: `1px solid ${GOLD}`,
+                                                        border: `1px solid ${GOLD}`, borderRadius: 8,
                                                         flexShrink: 0,
                                                     }}>
                                                         New
@@ -896,7 +906,7 @@ export default function RegisterPage() {
                                     <div style={{ textAlign: "center" }}>
                                         <div style={{
                                             width: "40px", height: "40px",
-                                            backgroundColor: GOLD_DIM, border: `1px solid ${GOLD}`,
+                                            backgroundColor: GOLD_DIM, border: `1px solid ${GOLD}`, borderRadius: 12,
                                             display: "flex", alignItems: "center", justifyContent: "center",
                                             margin: "0 auto 12px",
                                         }}>
@@ -917,7 +927,7 @@ export default function RegisterPage() {
                                         <div style={{
                                             display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "6px",
                                             padding: "4px", backgroundColor: BG,
-                                            border: `1px solid ${BORDER}`,
+                                            border: `1px solid ${BORDER}`, borderRadius: 8,
                                         }}>
                                             {ROLES.map((r) => (
                                                 <button
@@ -931,7 +941,7 @@ export default function RegisterPage() {
                                                         transition: "all 0.15s",
                                                         textTransform: "uppercase",
                                                         backgroundColor: googleRole === r.id ? GOLD : "transparent",
-                                                        color: googleRole === r.id ? "#000000" : MUTED,
+                                                        color: googleRole === r.id ? "var(--accent-contrast, #FFFFFF)" : MUTED,
                                                         fontFamily: T.mono,
                                                     }}
                                                 >
@@ -958,7 +968,7 @@ export default function RegisterPage() {
                                             style={{
                                                 flex: 1,
                                                 fontSize: "11px", fontWeight: 600, color: MUTED,
-                                                border: `1px solid ${BORDER_MED}`,
+                                                border: `1px solid ${BORDER_MED}`, borderRadius: 12,
                                                 backgroundColor: "transparent",
                                                 padding: "11px", cursor: "pointer",
                                                 fontFamily: T.mono,
@@ -972,8 +982,8 @@ export default function RegisterPage() {
                                             disabled={loading}
                                             style={{
                                                 flex: 1,
-                                                fontSize: "11px", fontWeight: 700, color: "#000000",
-                                                backgroundColor: GOLD, border: `1px solid ${GOLD}`,
+                                                fontSize: "11px", fontWeight: 700, color: "var(--accent-contrast, #FFFFFF)",
+                                                backgroundColor: GOLD, border: `1px solid ${GOLD}`, borderRadius: 12,
                                                 padding: "11px",
                                                 cursor: loading ? "not-allowed" : "pointer",
                                                 opacity: loading ? 0.6 : 1,
@@ -982,7 +992,7 @@ export default function RegisterPage() {
                                                 textTransform: "uppercase"
                                             }}
                                             onMouseEnter={e => { if (!loading) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = GOLD; } }}
-                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "#000000"; } }}
+                                            onMouseLeave={e => { if (!loading) { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = "var(--accent-contrast, #FFFFFF)"; } }}
                                         >
                                             {loading ? "Saving…" : "Save"}
                                         </button>

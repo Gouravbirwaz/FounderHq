@@ -53,7 +53,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
       case 'info_requested':
         return Colors.cyan;
       default:
-        return Colors.white54;
+        return AppTheme.textSecondary;
     }
   }
 
@@ -93,9 +93,9 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
     final success = await ref.read(fundraiseActionProvider.notifier).triggerKYB(appId);
     if (success) {
       scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.white,
-          content: Text('Automated KYB verification triggered!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        SnackBar(
+          backgroundColor: AppTheme.gold,
+          content: Text('Automated KYB verification triggered!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       );
       _refresh();
@@ -167,7 +167,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                 Text(
                   'SELECT UPI PAYMENT APP',
                   style: GoogleFonts.inter(
-                    color: const Color(0xFFA1A1AA),
+                    color: AppTheme.textSecondary,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1.2,
@@ -194,12 +194,12 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                             app.icon,
                             width: 40,
                             height: 40,
-                            errorBuilder: (c, e, s) => const Icon(Icons.payment, color: Colors.white, size: 40),
+                            errorBuilder: (c, e, s) => Icon(Icons.payment, color: AppTheme.textPrimary, size: 40),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             app.name,
-                            style: const TextStyle(color: Colors.white70, fontSize: 10),
+                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -277,9 +277,9 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
     final receiptNo = await ref.read(fundraiseActionProvider.notifier).paySlotFeeWithUPI(appId, refId);
     if (receiptNo != null) {
       scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.white,
-          content: Text('Slot fee paid successfully via UPI!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        SnackBar(
+          backgroundColor: AppTheme.gold,
+          content: Text('Slot fee paid successfully via UPI!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       );
       if (mounted) {
@@ -314,12 +314,12 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
     final isAdmin = user != null && (user['role']?.toString().toLowerCase() == 'admin' || user['role']?.toString().toLowerCase() == 'administrator');
 
     return appsAsync.when(
-      loading: () => const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+      loading: () => Scaffold(
+        backgroundColor: AppTheme.darkBg,
+        body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
       ),
       error: (err, stack) => Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.darkBg,
         body: RefreshIndicator(
           onRefresh: _refresh,
           color: Colors.cyanAccent,
@@ -343,7 +343,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                       children: [
                         Text('Error loading applications: $err', style: const TextStyle(color: Colors.redAccent)),
                         const SizedBox(height: 12),
-                        const Text('Pull down to retry', style: TextStyle(color: Colors.white30, fontSize: 11)),
+                        Text('Pull down to retry', style: TextStyle(color: AppTheme.textTertiary, fontSize: 11)),
                       ],
                     ),
                   ),
@@ -356,14 +356,14 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
       data: (applications) {
         if (applications.isEmpty) {
           return Scaffold(
-            backgroundColor: Colors.black,
+            backgroundColor: AppTheme.darkBg,
             appBar: AppBar(
               backgroundColor: Colors.transparent,
               elevation: 0,
               automaticallyImplyLeading: false,
               title: Text(
                 'Venture Fundraising',
-                style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 24, color: Colors.white),
+                style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 24, color: AppTheme.textPrimary),
               ),
             ),
             body: RefreshIndicator(
@@ -380,22 +380,22 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.02),
+                        color: AppTheme.darkSurface,
                         shape: BoxShape.circle,
                         border: Border.all(color: AppTheme.darkBorder),
                       ),
-                      child: const Icon(Icons.monetization_on_outlined, size: 48, color: Colors.white38),
+                      child: Icon(Icons.monetization_on_outlined, size: 48, color: AppTheme.textTertiary),
                     ),
                     const SizedBox(height: 24),
                     Text(
                       'Raise Venture Capital',
-                      style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                      style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Submit your venture application to pitch live to over 5,000+ verified angel investors on FounderHQ.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFFA1A1AA), height: 1.5),
+                      style: GoogleFonts.inter(fontSize: 13, color: AppTheme.textSecondary, height: 1.5),
                     ),
                     const SizedBox(height: 32),
                     ElevatedButton.icon(
@@ -439,14 +439,14 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
         final roundType = app['round_type']?.toString().toUpperCase() ?? 'EQUITY';
 
         return Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: AppTheme.darkBg,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
             automaticallyImplyLeading: false,
             title: Text(
               'Venture Dashboard',
-              style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 24, color: Colors.white),
+              style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 24, color: AppTheme.textPrimary),
             ),
             actions: [
               if (isAdmin)
@@ -501,7 +501,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                   Expanded(
                                     child: Text(
                                       app['company_name'] ?? 'Untitled Venture',
-                                      style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                                      style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -528,12 +528,12 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                               const SizedBox(height: 12),
                               Text(
                                 app['company_description'] ?? '',
-                                style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFFA1A1AA), height: 1.4),
+                                style: GoogleFonts.inter(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 16),
-                              Divider(color: Colors.white.withOpacity(0.05)),
+                              Divider(color: AppTheme.darkBorder),
                               const SizedBox(height: 12),
                               
                               // Detail Rows
@@ -556,7 +556,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                     children: [
                                       const Text('Rejection Reason:', style: TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.bold)),
                                       const SizedBox(height: 4),
-                                      Text(app['rejection_reason'], style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12)),
+                                      Text(app['rejection_reason'], style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                                     ],
                                   ),
                                 ),
@@ -576,7 +576,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                     children: [
                                       const Text('Information Requested:', style: TextStyle(color: Colors.cyan, fontSize: 11, fontWeight: FontWeight.bold)),
                                       const SizedBox(height: 4),
-                                      Text(app['info_request_message'], style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12)),
+                                      Text(app['info_request_message'], style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                                     ],
                                   ),
                                 ),
@@ -588,7 +588,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                         // Action Bar at bottom of card
                         if (status == 'pending_review' && app['kyb_status'] != 'passed') ...[
                           Container(
-                            color: Colors.white.withOpacity(0.01),
+                            color: AppTheme.darkSurface,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                             child: ElevatedButton.icon(
                               onPressed: () => _triggerKyb(app['id'] ?? app['_id']),
@@ -596,14 +596,14 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                               label: const Text('Complete KYB Business Verification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.cyan,
-                                foregroundColor: Colors.black,
+                                foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                               ),
                             ),
                           ),
                         ] else if (status == 'approved' || status == 'slot_payment_pending') ...[
                           Container(
-                            color: Colors.white.withOpacity(0.01),
+                            color: AppTheme.darkSurface,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -611,7 +611,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    const Text('Slot Fee Due:', style: TextStyle(color: Color(0xFFA1A1AA), fontSize: 12)),
+                                    Text('Slot Fee Due:', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                                     Text('₹${(app['slot_fee_amount'] ?? 10000.0).toStringAsFixed(0)}', style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 13)),
                                   ],
                                 ),
@@ -623,10 +623,10 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                     (app['slot_fee_amount'] ?? 10000.0).toDouble(),
                                   ),
                                   icon: _isLoading 
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 16,
                                         height: 16,
-                                        child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
+                                        child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
                                       )
                                     : const Icon(Icons.payment, size: 16),
                                   label: Text(
@@ -635,7 +635,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                   ),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.greenAccent,
-                                    foregroundColor: Colors.black,
+                                    foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(vertical: 12),
                                   ),
                                 ),
@@ -680,8 +680,8 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  '🚀 Active Fundraising Round',
-                                  style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                                  'Active Fundraising Round',
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.textPrimary),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -707,7 +707,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                               borderRadius: BorderRadius.circular(4),
                               child: LinearProgressIndicator(
                                 value: progressVal,
-                                backgroundColor: Colors.white10,
+                                backgroundColor: AppTheme.darkBorder,
                                 color: Colors.greenAccent,
                                 minHeight: 8,
                               ),
@@ -735,14 +735,14 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                 const SizedBox(width: 8),
                                 Text(
                                   'Launch Fundraising Round',
-                                  style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.textPrimary),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
                             Text(
                               'Your venture onboarding compliance check is verified! You can now launch your fundraising campaign round and deal room.',
-                              style: GoogleFonts.inter(fontSize: 12, color: Colors.white54, height: 1.4),
+                              style: GoogleFonts.inter(fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
                             ),
                             const SizedBox(height: 16),
                             SizedBox(
@@ -792,8 +792,8 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
           builder: (context, setModalState) {
             return Container(
               height: MediaQuery.of(context).size.height * 0.85,
-              decoration: const BoxDecoration(
-                color: Color(0xFF0F1012),
+              decoration: BoxDecoration(
+                color: AppTheme.darkCard,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(28),
                   topRight: Radius.circular(28),
@@ -823,7 +823,7 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                     children: [
                       Text(
                         'Campaign Listings Details',
-                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white30),
+                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textTertiary),
                       ),
                       const SizedBox(height: 16),
                       _buildFormTextField(titleController, 'Campaign Title'),
@@ -850,12 +850,12 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                       const SizedBox(height: 24),
                       Text(
                         'Structured Use of Funds',
-                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white30),
+                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textTertiary),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Product: 40%, Hiring: 20%, GTM: 20%, Operations: 10%, Reserve: 10% (100% total)',
-                        style: GoogleFonts.inter(fontSize: 11, color: Colors.white38),
+                        style: GoogleFonts.inter(fontSize: 11, color: AppTheme.textTertiary),
                       ),
                       const SizedBox(height: 32),
                       ElevatedButton(
@@ -933,9 +933,9 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
 
                           if (success) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                backgroundColor: Colors.white,
-                                content: Text('Fundraising campaign round launched successfully!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                              SnackBar(
+                                backgroundColor: AppTheme.gold,
+                                content: Text('Fundraising campaign round launched successfully!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                               ),
                             );
                             _refresh();
@@ -971,22 +971,22 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
       children: [
         Text(
           label,
-          style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white70, letterSpacing: 0.5),
+          style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textSecondary, letterSpacing: 0.5),
         ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white, fontSize: 13),
+          style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
           decoration: InputDecoration(
-            fillColor: Colors.white.withOpacity(0.03),
+            fillColor: AppTheme.darkSurface,
             filled: true,
-            hintStyle: const TextStyle(color: Colors.white24, fontSize: 12),
+            hintStyle: TextStyle(color: AppTheme.textTertiary, fontSize: 12),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.white.withOpacity(0.08)),
+              borderSide: BorderSide(color: AppTheme.darkBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -1004,8 +1004,8 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 12)),
-          Text(value, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+          Text(label, style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12)),
+          Text(value, style: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
         ],
       ),
     );

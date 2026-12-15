@@ -145,40 +145,40 @@ export function DocSendDrawer({
                         width: "100%",
                         maxWidth: "680px",
                         height: "100vh",
-                        backgroundColor: "#0B0E14",
-                        borderLeft: "1px solid rgba(245, 197, 99, 0.25)",
+                        backgroundColor: "var(--card-bg, #12141A)",
+                        borderLeft: "1px solid var(--border-default, #27272A)",
                         display: "flex",
                         flexDirection: "column",
                         overflow: "hidden",
                         fontFamily: "Outfit, sans-serif",
-                        boxShadow: "-20px 0 50px rgba(0, 0, 0, 0.9)"
+                        boxShadow: "-20px 0 50px rgba(0, 0, 0, 0.3)"
                     }}
                 >
                     {/* Header */}
                     <div style={{
                         padding: "20px 24px",
-                        borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                        borderBottom: "1px solid var(--border-subtle, #1F222B)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        backgroundColor: "rgba(16, 20, 31, 0.7)"
+                        backgroundColor: "var(--surface-1, #12141A)"
                     }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                             <div style={{
                                 width: "32px",
                                 height: "32px",
                                 borderRadius: "8px",
-                                backgroundColor: "rgba(245, 197, 99, 0.12)",
-                                border: "1px solid rgba(245, 197, 99, 0.3)",
+                                backgroundColor: "var(--accent-soft, rgba(59,130,246,0.14))",
+                                border: "1px solid var(--accent-border, rgba(59,130,246,0.34))",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                color: "#F5C563"
+                                color: "var(--accent-violet, #FFFFFF)"
                             }}>
                                 <BarChart3 size={16} />
                             </div>
                             <div>
-                                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#F0EDE6", margin: 0 }}>
+                                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "var(--text-primary, #FFFFFF)", margin: 0 }}>
                                     DocSend 2.0 Slide Analytics
                                 </h3>
                                 <p style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", margin: 0 }}>
@@ -207,7 +207,7 @@ export function DocSendDrawer({
 
                         {loading ? (
                             <div style={{ textAlign: "center", padding: "80px 0" }}>
-                                <RefreshCw size={24} className="animate-spin" style={{ color: "#F5C563", margin: "0 auto 12px" }} />
+                                <RefreshCw size={24} className="animate-spin" style={{ color: "var(--accent-violet, #FFFFFF)", margin: "0 auto 12px" }} />
                                 <p style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E" }}>
                                     Auditing Investor Engagement Telemetry…
                                 </p>
@@ -220,24 +220,24 @@ export function DocSendDrawer({
                                     gridTemplateColumns: "repeat(4, 1fr)",
                                     gap: "10px"
                                 }}>
-                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "#10141F", border: "1px solid rgba(255, 255, 255, 0.08)", textAlign: "center" }}>
+                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "var(--surface-2, #121216)", border: "1px solid var(--border-subtle)", textAlign: "center" }}>
                                         <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", display: "block" }}>Total Views</span>
-                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#F0EDE6" }}>{analytics.total_views}</span>
+                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)" }}>{analytics.total_views}</span>
                                     </div>
 
-                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "#10141F", border: "1px solid rgba(255, 255, 255, 0.08)", textAlign: "center" }}>
+                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "var(--surface-2, #121216)", border: "1px solid var(--border-subtle)", textAlign: "center" }}>
                                         <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", display: "block" }}>Investors</span>
-                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#F5C563" }}>{analytics.unique_investors}</span>
+                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--accent-violet, #FFFFFF)" }}>{analytics.unique_investors}</span>
                                     </div>
 
-                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "#10141F", border: "1px solid rgba(255, 255, 255, 0.08)", textAlign: "center" }}>
+                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "var(--surface-2, #121216)", border: "1px solid var(--border-subtle)", textAlign: "center" }}>
                                         <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", display: "block" }}>Avg Read Time</span>
-                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#5BAF85" }}>
+                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#10B981" }}>
                                             {Math.floor(analytics.average_duration_seconds / 60)}m {analytics.average_duration_seconds % 60}s
                                         </span>
                                     </div>
 
-                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "#10141F", border: "1px solid rgba(255, 255, 255, 0.08)", textAlign: "center" }}>
+                                    <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "var(--surface-2, #121216)", border: "1px solid var(--border-subtle)", textAlign: "center" }}>
                                         <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", display: "block" }}>Completion</span>
                                         <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#60A5FA" }}>{analytics.average_completion_percent}%</span>
                                     </div>
@@ -246,7 +246,7 @@ export function DocSendDrawer({
                                 {/* Slide-by-Slide Duration Heatmap */}
                                 <div>
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                                        <h4 style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "#F0EDE6", textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
+                                        <h4 style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)", textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
                                             Slide-by-Slide Time Heatmap
                                         </h4>
                                         <span style={{ fontSize: "10px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E" }}>
@@ -264,8 +264,8 @@ export function DocSendDrawer({
                                                     style={{
                                                         padding: "10px 14px",
                                                         borderRadius: "8px",
-                                                        backgroundColor: "#10141F",
-                                                        border: isHot ? "1px solid rgba(245, 197, 99, 0.3)" : "1px solid rgba(255, 255, 255, 0.06)",
+                                                        backgroundColor: "var(--surface-2, #121216)",
+                                                        border: isHot ? "1px solid var(--accent-border)" : "1px solid var(--border-subtle)",
                                                         display: "flex",
                                                         flexDirection: "column",
                                                         gap: "6px"
@@ -276,7 +276,7 @@ export function DocSendDrawer({
                                                             <span style={{ fontSize: "10px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E" }}>
                                                                 #{s.slide}
                                                             </span>
-                                                            <span style={{ fontSize: "12px", fontWeight: 600, color: "#F0EDE6" }}>
+                                                            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary, #FFFFFF)" }}>
                                                                 {s.title}
                                                             </span>
                                                             {isHot && (
@@ -285,26 +285,26 @@ export function DocSendDrawer({
                                                                     fontFamily: "'DM Mono', monospace",
                                                                     padding: "2px 6px",
                                                                     borderRadius: "4px",
-                                                                    backgroundColor: "rgba(245, 197, 99, 0.15)",
-                                                                    color: "#F5C563",
+                                                                    backgroundColor: "var(--accent-soft)",
+                                                                    color: "var(--accent-violet, #FFFFFF)",
                                                                     fontWeight: 700
                                                                 }}>
-                                                                    🔥 HIGH ATTENTION
+                                                                    HIGH ATTENTION
                                                                 </span>
                                                             )}
                                                         </div>
 
-                                                        <span style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", fontWeight: 700, color: isHot ? "#F5C563" : "#8A8F9E" }}>
+                                                        <span style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", fontWeight: 700, color: isHot ? "var(--accent-violet, #FFFFFF)" : "#8A8F9E" }}>
                                                             {s.avg_seconds}s
                                                         </span>
                                                     </div>
 
                                                     {/* Progress Bar */}
-                                                    <div style={{ width: "100%", height: "4px", backgroundColor: "rgba(255, 255, 255, 0.08)", borderRadius: "2px", overflow: "hidden" }}>
+                                                    <div style={{ width: "100%", height: "4px", backgroundColor: "var(--border-subtle)", borderRadius: "2px", overflow: "hidden" }}>
                                                         <div style={{
                                                             width: `${pct}%`,
                                                             height: "100%",
-                                                            backgroundColor: isHot ? "#F5C563" : "#5BAF85",
+                                                            backgroundColor: isHot ? "var(--accent-violet, #FFFFFF)" : "#10B981",
                                                             borderRadius: "2px"
                                                         }} />
                                                     </div>
@@ -318,12 +318,12 @@ export function DocSendDrawer({
                                 <div style={{
                                     padding: "16px",
                                     borderRadius: "12px",
-                                    backgroundColor: "#10141F",
-                                    border: "1px solid rgba(255, 255, 255, 0.08)"
+                                    backgroundColor: "var(--surface-2, #121216)",
+                                    border: "1px solid var(--border-subtle)"
                                 }}>
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                                         <div>
-                                            <h4 style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "#F0EDE6", margin: "0 0 2px" }}>
+                                            <h4 style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)", margin: "0 0 2px" }}>
                                                 Dynamic Viewer Anti-Leak Watermark
                                             </h4>
                                             <p style={{ fontSize: "11px", color: "#8A8F9E", margin: 0 }}>
@@ -340,9 +340,9 @@ export function DocSendDrawer({
                                                 fontFamily: "'DM Mono', monospace",
                                                 fontWeight: 700,
                                                 cursor: "pointer",
-                                                backgroundColor: watermarkEnabled ? "rgba(91, 175, 133, 0.15)" : "rgba(255, 255, 255, 0.05)",
-                                                color: watermarkEnabled ? "#5BAF85" : "#8A8F9E",
-                                                border: watermarkEnabled ? "1px solid #5BAF85" : "1px solid rgba(255, 255, 255, 0.1)"
+                                                backgroundColor: watermarkEnabled ? "rgba(16, 185, 129, 0.15)" : "var(--surface-2)",
+                                                color: watermarkEnabled ? "#10B981" : "#8A8F9E",
+                                                border: watermarkEnabled ? "1px solid #10B981" : "1px solid var(--border-default)"
                                             }}
                                         >
                                             {watermarkEnabled ? "✓ Active" : "Disabled"}
@@ -354,7 +354,7 @@ export function DocSendDrawer({
                                         height: "120px",
                                         borderRadius: "8px",
                                         backgroundColor: "#1A202C",
-                                        border: "1px solid rgba(255, 255, 255, 0.08)",
+                                        border: "1px solid var(--border-subtle)",
                                         position: "relative",
                                         overflow: "hidden",
                                         display: "flex",
@@ -374,7 +374,7 @@ export function DocSendDrawer({
                                                 justifyContent: "center",
                                                 transform: "rotate(-18deg)",
                                                 pointerEvents: "none",
-                                                color: "rgba(245, 197, 99, 0.22)",
+                                                color: "rgba(255, 255, 255, 0.22)",
                                                 fontSize: "12px",
                                                 fontFamily: "'DM Mono', monospace",
                                                 fontWeight: 800,
@@ -389,7 +389,7 @@ export function DocSendDrawer({
 
                                 {/* Viewer Log Table */}
                                 <div>
-                                    <h4 style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "#F0EDE6", textTransform: "uppercase", letterSpacing: "0.08em", margin: "0 0 12px" }}>
+                                    <h4 style={{ fontSize: "12px", fontFamily: "'DM Mono', monospace", color: "var(--text-primary, #FFFFFF)", textTransform: "uppercase", letterSpacing: "0.08em", margin: "0 0 12px" }}>
                                         Investor Access Logs & Link Management
                                     </h4>
 
@@ -400,8 +400,8 @@ export function DocSendDrawer({
                                                 style={{
                                                     padding: "12px 14px",
                                                     borderRadius: "8px",
-                                                    backgroundColor: "#10141F",
-                                                    border: sess.access_revoked ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid rgba(255, 255, 255, 0.06)",
+                                                    backgroundColor: "var(--surface-2, #121216)",
+                                                    border: sess.access_revoked ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid var(--border-subtle)",
                                                     display: "flex",
                                                     alignItems: "center",
                                                     justifyContent: "space-between"
@@ -409,13 +409,13 @@ export function DocSendDrawer({
                                             >
                                                 <div>
                                                     <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                                        <span style={{ fontSize: "12px", fontWeight: 600, color: sess.access_revoked ? "#EF4444" : "#F0EDE6" }}>
+                                                        <span style={{ fontSize: "12px", fontWeight: 600, color: sess.access_revoked ? "#EF4444" : "var(--text-primary, #FFFFFF)" }}>
                                                             {sess.viewer_email}
                                                         </span>
                                                         <span style={{ fontSize: "10px", color: "#8A8F9E" }}>({sess.viewer_firm})</span>
                                                     </div>
                                                     <div style={{ fontSize: "10px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", marginTop: "2px" }}>
-                                                        Duration: <strong style={{ color: "#F5C563" }}>{Math.floor(sess.total_seconds / 60)}m {sess.total_seconds % 60}s</strong> · Completion: {sess.completion_percent}% · IP: {sess.viewer_ip}
+                                                        Duration: <strong style={{ color: "var(--accent-violet, #FFFFFF)" }}>{Math.floor(sess.total_seconds / 60)}m {sess.total_seconds % 60}s</strong> · Completion: {sess.completion_percent}% · IP: {sess.viewer_ip}
                                                     </div>
                                                 </div>
 
@@ -429,9 +429,9 @@ export function DocSendDrawer({
                                                         fontWeight: 700,
                                                         textTransform: "uppercase",
                                                         cursor: "pointer",
-                                                        backgroundColor: sess.access_revoked ? "rgba(91, 175, 133, 0.15)" : "rgba(239, 68, 68, 0.15)",
-                                                        color: sess.access_revoked ? "#5BAF85" : "#EF4444",
-                                                        border: sess.access_revoked ? "1px solid #5BAF85" : "1px solid #EF4444"
+                                                        backgroundColor: sess.access_revoked ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)",
+                                                        color: sess.access_revoked ? "#10B981" : "#EF4444",
+                                                        border: sess.access_revoked ? "1px solid #10B981" : "1px solid #EF4444"
                                                     }}
                                                 >
                                                     {sess.access_revoked ? "Restore Access" : "Revoke Link"}

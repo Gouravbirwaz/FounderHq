@@ -152,7 +152,7 @@ class _RndStudioViewState extends ConsumerState<RndStudioView> with SingleTicker
                   padding: const EdgeInsets.only(right: 8),
                   child: ActionChip(
                     backgroundColor: AppTheme.darkCard,
-                    side: const BorderSide(color: AppTheme.darkBorder),
+                    side: BorderSide(color: AppTheme.darkBorder),
                     label: Text(t['sector']?.toString() ?? 'Blueprint', style: GoogleFonts.inter(fontSize: 11, color: AppTheme.textPrimary)),
                     onPressed: () => setState(() {
                       _sectorCtrl.text = t['sector']?.toString() ?? '';
@@ -179,9 +179,9 @@ class _RndStudioViewState extends ConsumerState<RndStudioView> with SingleTicker
           height: 48,
           child: ElevatedButton(
             onPressed: _analyzing ? null : _runAnalysis,
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.white),
             child: _analyzing
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                 : Text('GENERATE R&D DOSSIER', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w700)),
           ),
         ),
@@ -191,7 +191,7 @@ class _RndStudioViewState extends ConsumerState<RndStudioView> with SingleTicker
 
   Widget _buildDossiersTab() {
     if (_loadingDossiers) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.gold));
+      return Center(child: CircularProgressIndicator(color: AppTheme.gold));
     }
     if (_dossiers.isEmpty) {
       return Center(child: Text('No saved dossiers yet.', style: GoogleFonts.inter(color: AppTheme.textSecondary)));
@@ -250,8 +250,8 @@ class _RndStudioViewState extends ConsumerState<RndStudioView> with SingleTicker
         labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
         filled: true,
         fillColor: AppTheme.darkCard,
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppTheme.darkBorder)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppTheme.gold)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppTheme.darkBorder)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppTheme.gold)),
       ),
     );
   }
@@ -275,7 +275,7 @@ class _DossierReportView extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back, size: 15, color: AppTheme.gold),
+            icon: Icon(Icons.arrow_back, size: 15, color: AppTheme.gold),
             label: Text('NEW ANALYSIS', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: AppTheme.gold)),
           ),
         ),

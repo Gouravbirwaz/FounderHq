@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/providers/auth_provider.dart';
 import 'otp_view.dart';
+import '../../core/theme/app_theme.dart';
 
 class BottomUpRegisterSheet extends ConsumerStatefulWidget {
   final String? initialEmail;
@@ -135,7 +136,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
           height: 6,
           width: _currentStep == index ? 24 : 6,
           decoration: BoxDecoration(
-            color: _currentStep == index ? Colors.white : const Color(0xFF1E1E22),
+            color: _currentStep == index ? AppTheme.textPrimary : AppTheme.darkBorder,
             borderRadius: BorderRadius.circular(3),
           ),
         );
@@ -150,7 +151,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
       children: [
         Text(
           'Select Workspace Role',
-          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
         ),
         const SizedBox(height: 16),
         GridView.builder(
@@ -172,16 +173,16 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? Colors.white : const Color(0xFF1E1E22),
+                    color: isSelected ? Colors.white : AppTheme.darkBorder,
                     width: 2,
                   ),
-                  color: isSelected ? Colors.white.withOpacity(0.08) : Colors.transparent,
+                  color: isSelected ? AppTheme.darkSurface : Colors.transparent,
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   role.toUpperCase(),
                   style: GoogleFonts.inter(
-                    color: isSelected ? Colors.white : const Color(0xFFA1A1AA),
+                    color: isSelected ? Colors.white : AppTheme.textSecondary,
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
                     letterSpacing: 1,
@@ -198,8 +199,8 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
           child: ElevatedButton(
             onPressed: () => setState(() => _currentStep = 1),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
+              backgroundColor: AppTheme.gold,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             child: Row(
@@ -222,7 +223,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
       children: [
         Text(
           'Personal Credentials',
-          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
         ),
         const SizedBox(height: 16),
         _buildInputField(
@@ -244,11 +245,11 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
               child: OutlinedButton(
                 onPressed: () => setState(() => _currentStep = 0),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF1E1E22)),
+                  side: BorderSide(color: AppTheme.darkBorder),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: Text('Back', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                child: Text('Back', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
               ),
             ),
             const SizedBox(width: 12),
@@ -262,8 +263,8 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                   setState(() => _currentStep = 2);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
+                  backgroundColor: AppTheme.gold,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -282,17 +283,17 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
       children: [
         Text(
           'Sectors & Interests',
-          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
         ),
         const SizedBox(height: 8),
         Text(
           'Select sectors you are interested in and what you are looking for to match with the right connections.',
-          style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFA1A1AA), height: 1.4),
+          style: GoogleFonts.inter(fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
         ),
         const SizedBox(height: 20),
         Text(
           'SECTORS OF INTEREST',
-          style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA), fontWeight: FontWeight.bold, letterSpacing: 1),
+          style: GoogleFonts.inter(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.bold, letterSpacing: 1),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -313,17 +314,17 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSel ? Colors.white : Colors.transparent,
+                  color: isSel ? AppTheme.gold : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSel ? Colors.white : const Color(0xFF1E1E22),
+                    color: isSel ? AppTheme.gold : AppTheme.darkBorder,
                     width: 1.5,
                   ),
                 ),
                 child: Text(
                   sec,
                   style: GoogleFonts.inter(
-                    color: isSel ? Colors.black : Colors.white,
+                    color: isSel ? Colors.white : AppTheme.textPrimary,
                     fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                     fontSize: 12,
                   ),
@@ -335,7 +336,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
         const SizedBox(height: 24),
         Text(
           'WHAT ARE YOU LOOKING FOR?',
-          style: GoogleFonts.inter(fontSize: 10, color: const Color(0xFFA1A1AA), fontWeight: FontWeight.bold, letterSpacing: 1),
+          style: GoogleFonts.inter(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.bold, letterSpacing: 1),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -356,17 +357,17 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSel ? Colors.white : Colors.transparent,
+                  color: isSel ? AppTheme.gold : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSel ? Colors.white : const Color(0xFF1E1E22),
+                    color: isSel ? AppTheme.gold : AppTheme.darkBorder,
                     width: 1.5,
                   ),
                 ),
                 child: Text(
                   look,
                   style: GoogleFonts.inter(
-                    color: isSel ? Colors.black : Colors.white,
+                    color: isSel ? Colors.white : AppTheme.textPrimary,
                     fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                     fontSize: 12,
                   ),
@@ -382,11 +383,11 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
               child: OutlinedButton(
                 onPressed: () => setState(() => _currentStep = 1),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF1E1E22)),
+                  side: BorderSide(color: AppTheme.darkBorder),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: Text('Back', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                child: Text('Back', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
               ),
             ),
             const SizedBox(width: 12),
@@ -396,8 +397,8 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                   setState(() => _currentStep = 3);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
+                  backgroundColor: AppTheme.gold,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -417,7 +418,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
       children: [
         Text(
           'Security & Validation',
-          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
         ),
         const SizedBox(height: 16),
         _buildInputField(
@@ -445,16 +446,16 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                 width: 20,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: _agreed ? Colors.white : const Color(0xFF1E1E22), width: 1.5),
-                  color: _agreed ? Colors.white.withOpacity(0.1) : Colors.transparent,
+                  border: Border.all(color: _agreed ? AppTheme.textPrimary : AppTheme.darkBorder, width: 1.5),
+                  color: _agreed ? AppTheme.darkSurface : Colors.transparent,
                 ),
-                child: _agreed ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
+                child: _agreed ? Icon(Icons.check, size: 14, color: AppTheme.textPrimary) : null,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'I agree to terms of service & data vetting.',
-                  style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 12, fontWeight: FontWeight.w500),
+                  style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -467,11 +468,11 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
               child: OutlinedButton(
                 onPressed: () => setState(() => _currentStep = 2),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF1E1E22)),
+                  side: BorderSide(color: AppTheme.darkBorder),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: Text('Back', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                child: Text('Back', style: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
               ),
             ),
             const SizedBox(width: 12),
@@ -479,16 +480,16 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _submitRegistration,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
+                  backgroundColor: AppTheme.gold,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: _isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 18,
                         width: 18,
-                        child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
+                        child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
                       )
                     : Text('Complete', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
@@ -508,22 +509,22 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF121214),
+        color: AppTheme.darkSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: TextField(
         controller: controller,
         obscureText: isObscure,
         keyboardType: keyboardType,
-        style: GoogleFonts.inter(color: Colors.white, fontSize: 14),
+        style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 14),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 13),
-          floatingLabelStyle: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700),
+          labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 13),
+          floatingLabelStyle: GoogleFonts.inter(color: AppTheme.textPrimary, fontWeight: FontWeight.w700),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          prefixIcon: Icon(icon, color: const Color(0xFFA1A1AA), size: 18),
+          prefixIcon: Icon(icon, color: AppTheme.textSecondary, size: 18),
         ),
       ),
     );
@@ -535,10 +536,10 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Container(
       padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
-      decoration: const BoxDecoration(
-        color: Colors.black,
+      decoration: BoxDecoration(
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(top: BorderSide(color: Color(0xFF1E1E22), width: 1.5)),
+        border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 1.5)),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -550,7 +551,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                 height: 4,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E22),
+                  color: AppTheme.darkBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

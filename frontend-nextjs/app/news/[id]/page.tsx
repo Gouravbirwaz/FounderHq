@@ -33,13 +33,13 @@ import { useAuth } from "@/hooks/useAuth";
 
 // ─── Design Tokens (matches prospects/[id] and funding/[id]) ─────────────────
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    goldDim:      "#B8892A",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    upBorder:     "rgba(91,175,133,0.25)",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    goldDim:      "var(--text-secondary, #A1A1AA)",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    upBorder:     "rgba(16, 185, 129,0.25)",
     down:         "#F43F5E",
     downBg:       "rgba(244,63,94,0.08)",
     downBorder:   "rgba(244,63,94,0.25)",
@@ -58,7 +58,7 @@ const T = {
 const SOURCE_COLORS: Record<string, string> = {
     CNBC:       "#F43F5E",
     TECHCRUNCH: "#22D3EE",
-    YOURSTORY:  "#5BAF85",
+    YOURSTORY:  "#10B981",
     INC42:      T.gold,
     REUTERS:    "#FB923C",
     BLOOMBERG:  "#A855F7",
@@ -246,7 +246,7 @@ export default function NewsDetailPage() {
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <button
                             onClick={() => router.push("/news")}
-                            style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 16px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 0 }}
+                            style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 16px", background: "transparent", border: borderLine, color: T.textMuted, fontFamily: T.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", borderRadius: 12 }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = T.borderStrong; (e.currentTarget as HTMLElement).style.color = T.text; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = T.border; (e.currentTarget as HTMLElement).style.color = T.textMuted; }}
                         >
@@ -351,7 +351,7 @@ export default function NewsDetailPage() {
 
                                 {/* Hero image */}
                                 {article.image_url && (
-                                    <div style={{ border: borderLine, overflow: "hidden" }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, overflow: "hidden" }}>
                                         <img
                                             src={article.image_url}
                                             alt={article.title}
@@ -362,7 +362,7 @@ export default function NewsDetailPage() {
                                 )}
 
                                 {/* Summary / briefing */}
-                                <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
+                                <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
                                     <SectionLabel>Executive Briefing</SectionLabel>
                                     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                                         {article.summary ? (
@@ -381,7 +381,7 @@ export default function NewsDetailPage() {
 
                                 {/* Full story link */}
                                 {article.url && (
-                                    <div style={{ border: borderLine, padding: "14px 20px", background: T.card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, padding: "14px 20px", background: T.card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                             <Globe size={13} style={{ color: T.textDim, flexShrink: 0 }} />
                                             <span style={{ fontSize: 12, color: T.textMuted }}>
@@ -404,7 +404,7 @@ export default function NewsDetailPage() {
                             <div style={{ display: "flex", flexDirection: "column", gap: 20 }} className="lg:sticky lg:top-5">
 
                                 {/* AI Strategic Advisory card */}
-                                <div style={{ border: borderLine, borderTop: `2px solid ${T.gold}`, background: T.card }}>
+                                <div style={{ border: borderLine, borderRadius: 12, borderTop: `2px solid ${T.gold}`, background: T.card }}>
 
                                     {/* Card header */}
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 20px", borderBottom: borderLine }}>
@@ -415,7 +415,7 @@ export default function NewsDetailPage() {
                                                 <p style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em", margin: "3px 0 0" }}>AI Founder Intelligence</p>
                                             </div>
                                         </div>
-                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 8px", border: `1px solid ${isPro ? "rgba(91,175,133,0.35)" : T.goldBorder}`, color: isPro ? T.up : T.goldDim, background: isPro ? "rgba(91,175,133,0.08)" : T.goldMuted }}>
+                                        <span style={{ fontFamily: T.mono, fontSize: 8, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 8px", border: `1px solid ${isPro ? "rgba(16, 185, 129,0.35)" : T.goldBorder}`, borderRadius: 8, color: isPro ? T.up : T.goldDim, background: isPro ? "rgba(16, 185, 129,0.08)" : T.goldMuted }}>
                                             {isPro ? "Pro" : "Pro Preview"}
                                         </span>
                                     </div>
@@ -435,7 +435,7 @@ export default function NewsDetailPage() {
                                             </div>
 
                                             {/* Benefits list */}
-                                            <div style={{ border: borderLine, padding: "12px 16px", background: T.surface, display: "flex", flexDirection: "column", gap: 10 }}>
+                                            <div style={{ border: borderLine, borderRadius: 12, padding: "12px 16px", background: T.surface, display: "flex", flexDirection: "column", gap: 10 }}>
                                                 {[
                                                     { Icon: Target,      text: "Startup runway & sector multiple impact" },
                                                     { Icon: Zap,         text: "Actionable founder pivot playbooks" },
@@ -452,7 +452,7 @@ export default function NewsDetailPage() {
                                             <button
                                                 onClick={handleSubscribe}
                                                 disabled={subscribing}
-                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 20px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", opacity: subscribing ? 0.6 : 1, borderRadius: 0 }}
+                                                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 20px", background: T.gold, border: "none", color: "#000", fontFamily: T.mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", opacity: subscribing ? 0.6 : 1, borderRadius: 12 }}
                                             >
                                                 {subscribing ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
                                                 {subscribing ? "Activating…" : "Upgrade to Pro"}
@@ -528,7 +528,7 @@ export default function NewsDetailPage() {
                                 </div>
 
                                 {/* Sentiment Gauge */}
-                                <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
+                                <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 14 }}>
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                                         <SectionLabel>Sentiment Gauge</SectionLabel>
                                         <span style={{ fontFamily: T.mono, fontSize: 8, color: T.textDim, textTransform: "uppercase", letterSpacing: "0.1em" }}>NLP Score</span>
@@ -541,7 +541,7 @@ export default function NewsDetailPage() {
                                                 {scorePct}% — {sentimentMeta.label}
                                             </span>
                                         </div>
-                                        <div style={{ height: 4, background: T.surface, border: borderLine, overflow: "hidden" }}>
+                                        <div style={{ height: 4, background: T.surface, border: borderLine, borderRadius: 12, overflow: "hidden" }}>
                                             <div style={{ height: "100%", width: `${Math.max(4, scorePct)}%`, background: sentimentMeta.color, transition: "width 0.6s ease" }} />
                                         </div>
                                     </div>
@@ -553,7 +553,7 @@ export default function NewsDetailPage() {
 
                                 {/* Instant Takeaway + Workspaces */}
                                 {article.impact_reason && (
-                                    <div style={{ border: `1px solid ${T.goldBorder}`, padding: 18, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 8 }}>
+                                    <div style={{ border: `1px solid ${T.goldBorder}`, borderRadius: 12, padding: 18, background: T.goldMuted, display: "flex", flexDirection: "column", gap: 8 }}>
                                         <span style={{ fontFamily: T.mono, fontSize: 9, fontWeight: 700, color: T.gold, letterSpacing: "0.12em", textTransform: "uppercase" }}>
                                             Why It Matters · {article.signal_category || "Intel"}
                                         </span>
@@ -564,7 +564,7 @@ export default function NewsDetailPage() {
                                     </div>
                                 )}
 
-                                <div style={{ border: borderLine, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
+                                <div style={{ border: borderLine, borderRadius: 14, padding: 20, background: T.card, display: "flex", flexDirection: "column", gap: 12 }}>
                                     <SectionLabel>Platform Actions</SectionLabel>
                                     <button
                                         onClick={handleDiscuss}

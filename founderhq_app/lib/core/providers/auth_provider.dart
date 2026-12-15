@@ -49,11 +49,12 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> _initAuth() async {
     final token = await _storage.read(key: 'jwt');
 
-    // Register FCM token refresh listener
+    // Register FCM token refresh listener (check stored JWT, not just hydrated state)
     FirebaseMessaging.instance.onTokenRefresh.listen((fcmToken) async {
       try {
-        final client = ref.read(apiClientProvider);
-        if (state.isAuthenticated) {
+        final jwt = await _storage.read(key: 'jwt');
+        if (jwt != null && jwt.isNotEmpty) {
+          final client = ref.read(apiClientProvider);
           await client.dio.post('/api/v1/auth/fcm-token', data: {'fcm_token': fcmToken});
           print("FCM device token refreshed and synced successfully: $fcmToken");
         }
@@ -69,6 +70,28 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<void> syncFcmToken() async {
+    try {
+      final jwt = await _storage.read(key: 'jwt');
+      if (jwt == null || jwt.isEmpty) return;
+
+      String? fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken == null || fcmToken.isEmpty) {
+        await Future.delayed(const Duration(seconds: 2));
+        fcmToken = await FirebaseMessaging.instance.getToken();
+      }
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        final client = ref.read(apiClientProvider);
+        await client.dio.post('/api/v1/auth/fcm-token', data: {'fcm_token': fcmToken});
+        print("FCM device token synced successfully (${client.dio.options.baseUrl}): $fcmToken");
+      } else {
+        print("FCM getToken() returned null/empty.");
+      }
+    } catch (fcmErr) {
+      print("Failed to sync FCM token: $fcmErr");
+    }
+  }
+
   Future<void> _validateToken(String token) async {
     try {
       final client = ref.read(apiClientProvider);
@@ -81,16 +104,7 @@ class AuthNotifier extends Notifier<AuthState> {
       );
 
       // Fetch and update device FCM token
-      try {
-        final fcmToken = await FirebaseMessaging.instance.getToken();
-        if (fcmToken != null) {
-          await client.dio.post('/api/v1/auth/fcm-token', data: {'fcm_token': fcmToken});
-          print("FCM device token synced successfully: $fcmToken");
-        }
-      } catch (fcmErr) {
-        print("Failed to sync FCM token: $fcmErr");
-      }
-
+      await syncFcmToken();
     } catch (e) {
       // Token invalid or expired
       await logout();

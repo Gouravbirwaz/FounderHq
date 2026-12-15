@@ -7,21 +7,22 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../../services/deal_room_ws_service.dart';
 import '../../shared/razorpay_checkout_sheet.dart';
 
 class _DT {
-  static const Color bg = Color(0xFF000000);
-  static const Color card = Color(0xFF0C0C0E);
-  static const Color surface = Color(0xFF121216);
-  static const Color border = Color(0xFF1E1E24);
-  static const Color gold = Color(0xFFFFFFFF);
-  static const Color up = Color(0xFF10B981);
-  static const Color warn = Color(0xFFA1A1AA);
-  static const Color down = Color(0xFFEF4444);
-  static const Color text = Color(0xFFFFFFFF);
-  static const Color textMuted = Color(0xFFA1A1AA);
-  static const Color textDim = Color(0xFF71717A);
+  static Color get bg => AppTheme.darkBg;
+  static Color get card => AppTheme.darkCard;
+  static Color get surface => AppTheme.darkSurface;
+  static Color get border => AppTheme.darkBorder;
+  static Color get gold => AppTheme.gold;
+  static Color get up => AppTheme.emerald;
+  static Color get warn => AppTheme.textSecondary;
+  static Color get down => AppTheme.roseRed;
+  static Color get text => AppTheme.textPrimary;
+  static Color get textMuted => AppTheme.textSecondary;
+  static Color get textDim => AppTheme.textTertiary;
 }
 
 String _fmtInr(dynamic raw) {
@@ -144,7 +145,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
 
             return Container(
               padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: _DT.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 border: Border(top: BorderSide(color: _DT.border, width: 1.5)),
@@ -173,7 +174,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                     children: [minTicket, ((minTicket + maxTicket) / 2), maxTicket].map((preset) {
                       return ActionChip(
                         backgroundColor: _DT.surface,
-                        side: const BorderSide(color: _DT.border),
+                        side: BorderSide(color: _DT.border),
                         label: Text(_fmtInr(preset), style: GoogleFonts.jetBrainsMono(fontSize: 10, color: _DT.gold)),
                         onPressed: () => setModalState(() => amountCtrl.text = preset.toStringAsFixed(0)),
                       );
@@ -192,8 +193,8 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                       labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
                       filled: true,
                       fillColor: _DT.surface,
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _DT.border)),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _DT.gold)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _DT.border)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _DT.gold)),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -228,7 +229,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                               if (ok) {
                                 _tabController.animateTo(2);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Allocation reserved for 7 days. Submit wire proof in Allocations.'), backgroundColor: _DT.up),
+                                  SnackBar(content: Text('Allocation reserved for 7 days. Submit wire proof in Allocations.'), backgroundColor: _DT.up),
                                 );
                               } else {
                                 final err = ref.read(campaignActionProvider).error;
@@ -239,11 +240,11 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                             },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _DT.gold,
-                        foregroundColor: Colors.black,
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: submitting
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2))
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                           : Text('CONFIRM RESERVATION', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
                   ),
@@ -272,7 +273,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
         return StatefulBuilder(
           builder: (ctx, setModalState) => Container(
             padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + inset),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _DT.card,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(top: BorderSide(color: _DT.border, width: 1.5)),
@@ -293,8 +294,8 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                     labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
                     filled: true,
                     fillColor: _DT.surface,
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.gold)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _DT.border)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _DT.gold)),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -335,7 +336,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                     labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
                     filled: true,
                     fillColor: _DT.surface,
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _DT.border)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -370,7 +371,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                           },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _DT.gold,
-                      foregroundColor: Colors.black,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Text('SUBMIT SETTLEMENT PROOF', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold)),
@@ -428,7 +429,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
             backgroundColor: _DT.bg,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: _DT.text),
+              icon: Icon(Icons.arrow_back, color: _DT.text),
               onPressed: () => Navigator.pop(context),
             ),
             actions: [
@@ -455,7 +456,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                 },
               ),
               IconButton(
-                icon: const Icon(Icons.refresh, color: _DT.textMuted, size: 20),
+                icon: Icon(Icons.refresh, color: _DT.textMuted, size: 20),
                 onPressed: _refreshAll,
               ),
             ],
@@ -469,9 +470,9 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
               ),
               background: Container(
                 padding: const EdgeInsets.fromLTRB(20, 64, 20, 48),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF151412), Color(0xFF070709)],
+                    colors: [AppTheme.darkCard, AppTheme.darkSurface],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -535,7 +536,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
           ? SafeArea(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: _DT.card,
                   border: Border(top: BorderSide(color: _DT.border)),
                 ),
@@ -562,7 +563,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                       onPressed: () => _showReserveSheet(liveCamp),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _DT.gold,
-                        foregroundColor: Colors.black,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -758,7 +759,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
   Widget _buildDealRoomTab(bool isOwner) {
     final roomAsync = ref.watch(dealRoomProvider(_campaignId));
     return roomAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: _DT.gold)),
+      loading: () => Center(child: CircularProgressIndicator(color: _DT.gold)),
       error: (err, _) => Center(child: Text('Error loading Deal Room: $err', style: GoogleFonts.inter(color: _DT.textMuted))),
       data: (room) {
         final bool unlocked = room['has_signed_nda'] == true;
@@ -779,7 +780,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       activeColor: _DT.gold,
-                      checkColor: Colors.black,
+                      checkColor: Colors.white,
                       value: _ndaChecked,
                       onChanged: (v) => setState(() => _ndaChecked = v ?? false),
                       title: Text('I accept the Mutual NDA & Non-Circumvention terms', style: GoogleFonts.inter(fontSize: 12, color: _DT.text)),
@@ -793,8 +794,8 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                         labelStyle: GoogleFonts.inter(color: _DT.textMuted, fontSize: 12),
                         filled: true,
                         fillColor: _DT.surface,
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.gold)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _DT.border)),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _DT.gold)),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -815,7 +816,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                                     );
                                 if (mounted) setState(() => _signingNda = false);
                               },
-                        style: ElevatedButton.styleFrom(backgroundColor: _DT.gold, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                        style: ElevatedButton.styleFrom(backgroundColor: _DT.gold, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                         child: Text(_signingNda ? 'SIGNING...' : 'SIGN NDA & UNLOCK', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
                     ),
@@ -877,7 +878,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                     decoration: BoxDecoration(color: _DT.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: _DT.border)),
                     child: Row(
                       children: [
-                        const Icon(Icons.description_outlined, size: 18, color: _DT.gold),
+                        Icon(Icons.description_outlined, size: 18, color: _DT.gold),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -918,7 +919,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
     if (order == null || !mounted) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to initialize Razorpay order.'), backgroundColor: _DT.down),
+          SnackBar(content: Text('Failed to initialize Razorpay order.'), backgroundColor: _DT.down),
         );
       }
       return;
@@ -958,7 +959,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
   Widget _buildAllocationsTab(Map<String, dynamic> camp, String currentUserId, bool isOwner, bool isAdmin) {
     final allocAsync = ref.watch(allocationsProvider(_campaignId));
     return allocAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: _DT.gold)),
+      loading: () => Center(child: CircularProgressIndicator(color: _DT.gold)),
       error: (err, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -1038,7 +1039,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                                 onPressed: () => _payAllocationWithRazorpay(a),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: _DT.gold,
-                                  foregroundColor: Colors.black,
+                                  foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 ),
@@ -1050,7 +1051,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                               child: OutlinedButton(
                                 onPressed: () => _showWireSheet(a),
                                 style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: _DT.gold),
+                                  side: BorderSide(color: _DT.gold),
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 ),
@@ -1060,7 +1061,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                             if (st == 'soft_commitment') ...[
                               const SizedBox(width: 4),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: _DT.down, size: 18),
+                                icon: Icon(Icons.delete_outline, color: _DT.down, size: 18),
                                 onPressed: () => ref.read(campaignActionProvider.notifier).cancelAllocation(
                                       campaignId: _campaignId,
                                       allocationId: a['id'].toString(),
@@ -1083,7 +1084,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
   Widget _buildQaTab(bool isOwner) {
     final roomAsync = ref.watch(dealRoomProvider(_campaignId));
     return roomAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: _DT.gold)),
+      loading: () => Center(child: CircularProgressIndicator(color: _DT.gold)),
       error: (_, __) => Center(child: Text('Sign NDA to access Q&A.', style: GoogleFonts.inter(color: _DT.textMuted))),
       data: (room) {
         if (room['has_signed_nda'] != true) {
@@ -1138,7 +1139,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                             filled: true,
                             fillColor: _DT.card,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _DT.border)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _DT.border)),
                           ),
                         ),
                       ),
@@ -1150,7 +1151,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                           await ref.read(campaignActionProvider.notifier).askQuestion(campaignId: _campaignId, question: txt);
                           _questionCtrl.clear();
                         },
-                        icon: const Icon(Icons.send, color: _DT.gold),
+                        icon: Icon(Icons.send, color: _DT.gold),
                       ),
                     ],
                   ),

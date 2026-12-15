@@ -82,7 +82,7 @@ class _SplashViewState extends ConsumerState<SplashView> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       body: Center(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -95,16 +95,16 @@ class _SplashViewState extends ConsumerState<SplashView> with SingleTickerProvid
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: AppTheme.darkSurface,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.1),
+                      color: AppTheme.darkSurface,
                       width: 1.5,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.rocket_launch,
-                    color: Colors.white,
+                    color: AppTheme.textPrimary,
                     size: 64,
                   ),
                 ),
@@ -115,7 +115,7 @@ class _SplashViewState extends ConsumerState<SplashView> with SingleTickerProvid
                   style: GoogleFonts.outfit(
                     fontSize: 48,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: AppTheme.textPrimary,
                     letterSpacing: -1.5,
                   ),
                 ),
@@ -126,7 +126,7 @@ class _SplashViewState extends ConsumerState<SplashView> with SingleTickerProvid
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white.withOpacity(0.4),
+                    color: AppTheme.textTertiary,
                     letterSpacing: 2.0,
                   ),
                 ),

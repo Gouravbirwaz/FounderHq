@@ -19,9 +19,10 @@ const authenticate = (req, res, next) => {
 };
 
 const authenticateSocket = (socket, next) => {
-    const token = socket.handshake.auth.token || socket.handshake.headers['authorization']?.split(' ')[1];
+    const token = socket.handshake.auth?.token || socket.handshake.headers?.['authorization']?.split(' ')[1];
     if (!token) {
-        return next(new Error('Authentication error'));
+        console.warn(`Socket ${socket.id} rejected: missing auth token`);
+        return next(new Error('Authentication error: missing token'));
     }
 
     try {
@@ -29,7 +30,8 @@ const authenticateSocket = (socket, next) => {
         socket.user = { id: payload.sub, ...payload };
         next();
     } catch (err) {
-        return next(new Error('Authentication error'));
+        console.warn(`Socket ${socket.id} rejected: invalid token (${err.message})`);
+        return next(new Error('Authentication error: invalid token'));
     }
 };
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import '../core/providers/auth_provider.dart';
+import '../core/providers/theme_provider.dart';
 import 'home/home_view.dart';
 import 'ideation/ideation_view.dart';
 import 'incubator/incubator_view.dart';
@@ -16,6 +17,9 @@ import 'prospects/prospects_view.dart';
 import 'advanced/advanced_hub_view.dart';
 import 'company/company_view.dart';
 import 'league/league_view.dart';
+import 'vendors/vendor_marketplace_view.dart';
+import 'vault/document_vault_view.dart';
+import 'agent/agent_chat_view.dart';
 
 class MainView extends ConsumerStatefulWidget {
   const MainView({Key? key}) : super(key: key);
@@ -26,6 +30,22 @@ class MainView extends ConsumerStatefulWidget {
 
 class _MainViewState extends ConsumerState<MainView> {
   int _selectedIndex = 0;
+  final Set<int> _activatedTabs = {0};
+
+  void _selectTab(int index) {
+    setState(() {
+      _selectedIndex = index;
+      _activatedTabs.add(index);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      ref.read(authProvider.notifier).syncFcmToken();
+    });
+  }
 
   final List<Widget> _pages = const [
     HomeView(),              // 0: Home (Bottom Bar)
@@ -41,10 +61,13 @@ class _MainViewState extends ConsumerState<MainView> {
     ProfileView(),           // 10: Profile (Drawer)
     MyCompanyView(),         // 11: My Company Registry (Drawer)
     LeagueView(),            // 12: Startup Support Arena (Drawer)
+    VendorMarketplaceView(), // 13: Vendor Marketplace (Drawer)
+    DocumentVaultView(),     // 14: Secure Document Vault (Drawer)
+    AgentChatView(),         // 15: FounderHQ Agent (Drawer)
   ];
 
   // Mobile drawer only lists destinations not already pinned to the Bottom Bar
-  static const List<int> _mobileDrawerIndices = [11, 12, 5, 6, 7, 8, 9, 10];
+  static const List<int> _mobileDrawerIndices = [15, 13, 14, 11, 12, 5, 6, 7, 8, 9, 10];
 
   final List<Map<String, dynamic>> _menuItems = const [
     {'title': 'Home', 'icon': Icons.dashboard_outlined, 'activeIcon': Icons.dashboard},
@@ -60,13 +83,20 @@ class _MainViewState extends ConsumerState<MainView> {
     {'title': 'Profile', 'icon': Icons.person_outline, 'activeIcon': Icons.person},
     {'title': 'My Company', 'icon': Icons.business_outlined, 'activeIcon': Icons.business},
     {'title': 'Support Arena', 'icon': Icons.emoji_events_outlined, 'activeIcon': Icons.emoji_events},
+    {'title': 'Vendor Marketplace', 'icon': Icons.storefront_outlined, 'activeIcon': Icons.storefront},
+    {'title': 'Secure Vault', 'icon': Icons.lock_outline, 'activeIcon': Icons.lock},
+    {'title': 'FounderHQ Agent', 'icon': Icons.smart_toy_outlined, 'activeIcon': Icons.smart_toy},
   ];
 
   Widget _buildBottomBarItem(int pageIndex, IconData icon, IconData activeIcon, String label) {
     final isSelected = _selectedIndex == pageIndex;
+    final accent = AppTheme.accent(context);
+    final accentSoft = AppTheme.accentSoft(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _selectedIndex = pageIndex),
+        onTap: () => _selectTab(pageIndex),
         behavior: HitTestBehavior.opaque,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -75,12 +105,12 @@ class _MainViewState extends ConsumerState<MainView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.goldSoft : Colors.transparent,
+                color: isSelected ? accentSoft : Colors.transparent,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 isSelected ? activeIcon : icon,
-                color: isSelected ? AppTheme.gold : AppTheme.textSecondary,
+                color: isSelected ? accent : bodyCol,
                 size: 20,
               ),
             ),
@@ -92,10 +122,55 @@ class _MainViewState extends ConsumerState<MainView> {
               style: GoogleFonts.jetBrainsMono(
                 fontSize: 9,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppTheme.gold : AppTheme.textTertiary,
+                color: isSelected ? accent : mutedCol,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemeToggleButton({bool compact = false}) {
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final accent = AppTheme.accent(context);
+    final borderCol = AppTheme.border(context);
+    final surfaceCol = AppTheme.surface(context);
+    final titleCol = AppTheme.titleColor(context);
+    return Tooltip(
+      message: isDark ? 'Switch to Executive Slate (Light)' : 'Switch to Obsidian (Dark)',
+      child: InkWell(
+        onTap: () => ref.read(themeModeProvider.notifier).toggleTheme(),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: surfaceCol,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: borderCol),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                color: accent,
+                size: 16,
+              ),
+              if (!compact) ...[
+                const SizedBox(width: 6),
+                Text(
+                  isDark ? 'SLATE' : 'DARK',
+                  style: GoogleFonts.jetBrainsMono(
+                    color: titleCol,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -112,26 +187,35 @@ class _MainViewState extends ConsumerState<MainView> {
     final userEmail = (user?['email'] ?? '').toString();
     final userRole = (user?['role'] ?? 'founder').toString().toUpperCase();
 
+    final bgCol = AppTheme.bg(context);
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final accentCol = AppTheme.accent(context);
+    final accentSoftCol = AppTheme.accentSoft(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
+      backgroundColor: bgCol,
       drawer: !isWide
           ? Drawer(
-              backgroundColor: AppTheme.darkBg,
+              backgroundColor: bgCol,
               child: SafeArea(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Header
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: AppTheme.goldSoft,
+                              color: accentSoftCol,
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppTheme.gold.withOpacity(0.4)),
+                              border: Border.all(color: accentCol.withValues(alpha: 0.4)),
                             ),
                             child: ClipOval(
                               child: Image.asset(
@@ -139,37 +223,31 @@ class _MainViewState extends ConsumerState<MainView> {
                                 width: 24,
                                 height: 24,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.shield_outlined, color: AppTheme.gold, size: 20),
+                                errorBuilder: (_, __, ___) => Icon(Icons.shield_outlined, color: accentCol, size: 20),
                               ),
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'FounderHQ',
-                                style: GoogleFonts.outfit(
-                                  color: AppTheme.textPrimary,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'FounderHQ',
+                                  style: GoogleFonts.outfit(
+                                    color: titleCol,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                'MOBILE COMPANION',
-                                style: GoogleFonts.jetBrainsMono(
-                                  color: AppTheme.gold,
-                                  fontSize: 8.5,
-                                  letterSpacing: 1.4,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          _buildThemeToggleButton(compact: false),
                         ],
                       ),
                     ),
-                    const Divider(color: AppTheme.darkBorder, height: 1),
+                    Divider(color: borderCol, height: 1),
                     const SizedBox(height: 8),
 
                     // Navigation list (non-stacked: only pages not in bottom bar)
@@ -184,24 +262,24 @@ class _MainViewState extends ConsumerState<MainView> {
 
                           return GestureDetector(
                             onTap: () {
-                              setState(() => _selectedIndex = index);
+                              _selectTab(index);
                               Navigator.pop(context);
                             },
                             child: Container(
                               margin: const EdgeInsets.symmetric(vertical: 3),
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                               decoration: BoxDecoration(
-                                color: isSelected ? AppTheme.goldSoft : Colors.transparent,
+                                color: isSelected ? accentSoftCol : Colors.transparent,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: isSelected ? AppTheme.gold.withOpacity(0.35) : Colors.transparent,
+                                  color: isSelected ? accentCol.withValues(alpha: 0.4) : Colors.transparent,
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
                                     isSelected ? item['activeIcon'] : item['icon'],
-                                    color: isSelected ? AppTheme.gold : AppTheme.textSecondary,
+                                    color: isSelected ? accentCol : bodyCol,
                                     size: 19,
                                   ),
                                   const SizedBox(width: 12),
@@ -209,7 +287,7 @@ class _MainViewState extends ConsumerState<MainView> {
                                     child: Text(
                                       item['title'],
                                       style: GoogleFonts.inter(
-                                        color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
+                                        color: isSelected ? titleCol : bodyCol,
                                         fontSize: 13.5,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                       ),
@@ -223,17 +301,17 @@ class _MainViewState extends ConsumerState<MainView> {
                       ),
                     ),
 
-                    const Divider(color: AppTheme.darkBorder, height: 1),
+                    Divider(color: borderCol, height: 1),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 17,
-                            backgroundColor: AppTheme.goldSoft,
+                            backgroundColor: accentSoftCol,
                             child: Text(
                               userName.isNotEmpty ? userName[0].toUpperCase() : 'F',
-                              style: GoogleFonts.outfit(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 14),
+                              style: GoogleFonts.outfit(color: accentCol, fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -245,13 +323,13 @@ class _MainViewState extends ConsumerState<MainView> {
                                   userName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+                                  style: GoogleFonts.inter(color: titleCol, fontSize: 13, fontWeight: FontWeight.w600),
                                 ),
                                 Text(
                                   '$userRole · $userEmail',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.jetBrainsMono(color: AppTheme.textTertiary, fontSize: 9.5),
+                                  style: GoogleFonts.jetBrainsMono(color: mutedCol, fontSize: 9.5),
                                 ),
                               ],
                             ),
@@ -266,9 +344,9 @@ class _MainViewState extends ConsumerState<MainView> {
           : null,
       bottomNavigationBar: !isWide
           ? Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.darkCard,
-                border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 1)),
+              decoration: BoxDecoration(
+                color: cardCol,
+                border: Border(top: BorderSide(color: borderCol, width: 1)),
               ),
               child: SafeArea(
                 top: false,
@@ -292,9 +370,9 @@ class _MainViewState extends ConsumerState<MainView> {
           if (isWide)
             Container(
               width: 78,
-              decoration: const BoxDecoration(
-                color: AppTheme.darkBg,
-                border: Border(right: BorderSide(color: AppTheme.darkBorder, width: 1)),
+              decoration: BoxDecoration(
+                color: bgCol,
+                border: Border(right: BorderSide(color: borderCol, width: 1)),
               ),
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Column(
@@ -303,11 +381,13 @@ class _MainViewState extends ConsumerState<MainView> {
                   Center(
                     child: Container(
                       padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(color: AppTheme.goldSoft, shape: BoxShape.circle),
-                      child: const Icon(Icons.shield_outlined, color: AppTheme.gold, size: 20),
+                      decoration: BoxDecoration(color: accentSoftCol, shape: BoxShape.circle),
+                      child: Icon(Icons.shield_outlined, color: accentCol, size: 20),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  Center(child: _buildThemeToggleButton(compact: true)),
+                  const SizedBox(height: 12),
                   Expanded(
                     child: ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -316,20 +396,20 @@ class _MainViewState extends ConsumerState<MainView> {
                         final item = _menuItems[index];
                         final isSelected = _selectedIndex == index;
                         return GestureDetector(
-                          onTap: () => setState(() => _selectedIndex = index),
+                          onTap: () => _selectTab(index),
                           child: Tooltip(
                             message: item['title'],
                             child: Container(
                               margin: const EdgeInsets.symmetric(vertical: 4),
                               padding: const EdgeInsets.symmetric(vertical: 11),
                               decoration: BoxDecoration(
-                                color: isSelected ? AppTheme.goldSoft : Colors.transparent,
+                                color: isSelected ? accentSoftCol : Colors.transparent,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
                                 child: Icon(
                                   isSelected ? item['activeIcon'] : item['icon'],
-                                  color: isSelected ? AppTheme.gold : AppTheme.textSecondary,
+                                  color: isSelected ? accentCol : bodyCol,
                                   size: 20,
                                 ),
                               ),
@@ -346,19 +426,25 @@ class _MainViewState extends ConsumerState<MainView> {
             child: Stack(
               children: [
                 Container(
-                  color: AppTheme.darkBg,
+                  color: bgCol,
                   alignment: Alignment.topCenter,
                   child: isWide
                       ? ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 920),
                           child: IndexedStack(
                             index: _selectedIndex,
-                            children: _pages,
+                            children: List.generate(
+                              _pages.length,
+                              (i) => _activatedTabs.contains(i) ? _pages[i] : const SizedBox.shrink(),
+                            ),
                           ),
                         )
                       : IndexedStack(
                           index: _selectedIndex,
-                          children: _pages,
+                          children: List.generate(
+                            _pages.length,
+                            (i) => _activatedTabs.contains(i) ? _pages[i] : const SizedBox.shrink(),
+                          ),
                         ),
                 ),
                 if (!isWide)
@@ -372,13 +458,13 @@ class _MainViewState extends ConsumerState<MainView> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: AppTheme.darkCard.withOpacity(0.92),
+                            color: cardCol.withValues(alpha: 0.92),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppTheme.darkBorder, width: 1),
+                            border: Border.all(color: borderCol, width: 1),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.menu,
-                            color: AppTheme.gold,
+                            color: accentCol,
                             size: 19,
                           ),
                         ),

@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'calls_detail_view.dart';
 import 'package:founderhq_app/core/api_client.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/theme/app_theme.dart';
 
 class CallLead {
   final String id;
@@ -232,7 +233,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
   void _showAddLeadBottomSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0C0C0E),
+      backgroundColor: AppTheme.darkCard,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -240,9 +241,9 @@ class _CallsViewState extends ConsumerState<CallsView> {
       builder: (context) {
         return Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF0C0C0E),
+            color: AppTheme.darkCard,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: const Color(0xFF1E1E22)),
+            border: Border.all(color: AppTheme.darkBorder),
           ),
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom + 24,
@@ -261,14 +262,14 @@ class _CallsViewState extends ConsumerState<CallsView> {
                     Text(
                       "ADD SINGLE LEAD ENTRY",
                       style: GoogleFonts.outfit(
-                        color: Colors.white,
+                        color: AppTheme.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.5,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                      icon: Icon(Icons.close, color: AppTheme.textSecondary, size: 20),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -294,8 +295,8 @@ class _CallsViewState extends ConsumerState<CallsView> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -520,12 +521,12 @@ class _CallsViewState extends ConsumerState<CallsView> {
         : filteredLeads.take(50).toList();
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _fetchDbLeads,
-          color: Colors.white,
-          backgroundColor: const Color(0xFF0C0C0E),
+          color: AppTheme.gold,
+          backgroundColor: AppTheme.darkCard,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16.0),
@@ -539,11 +540,11 @@ class _CallsViewState extends ConsumerState<CallsView> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("AI Cold Dialer", style: GoogleFonts.outfit(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                      Text("AI Cold Dialer", style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
                       Text(
                         "Outbound campaign center • ${callCredits.toStringAsFixed(1)}m credits left",
                         style: GoogleFonts.outfit(
-                          color: callCredits > 0 ? Colors.white70 : const Color(0xFFEF4444),
+                          color: callCredits > 0 ? AppTheme.textSecondary : const Color(0xFFEF4444),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -555,7 +556,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                       IconButton(
                         icon: Icon(
                           _showSettings ? Icons.settings : Icons.settings_outlined,
-                          color: _showSettings ? Colors.white : Colors.white70,
+                          color: _showSettings ? AppTheme.textPrimary : AppTheme.textSecondary,
                         ),
                         onPressed: () {
                           setState(() {
@@ -581,8 +582,8 @@ class _CallsViewState extends ConsumerState<CallsView> {
                               icon: const Icon(Icons.play_arrow, size: 14),
                               label: Text("LAUNCH", style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold)),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: Colors.black,
+                                backgroundColor: AppTheme.gold,
+                                foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
@@ -620,14 +621,14 @@ class _CallsViewState extends ConsumerState<CallsView> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0C0C0E),
+                    color: AppTheme.darkCard,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF1E1E22)),
+                    border: Border.all(color: AppTheme.darkBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("OUTBOUND WEBHOOK SETTINGS", style: GoogleFonts.outfit(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                      Text("OUTBOUND WEBHOOK SETTINGS", style: GoogleFonts.outfit(color: AppTheme.textSecondary, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
                       const SizedBox(height: 12),
                       _buildTextField(_campaignController, "Campaign Label", "e.g. Outbound Batch A"),
                       const SizedBox(height: 10),
@@ -644,21 +645,21 @@ class _CallsViewState extends ConsumerState<CallsView> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0C0C0E),
+                  color: AppTheme.darkCard,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF1E1E22)),
+                  border: Border.all(color: AppTheme.darkBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("UPLOAD / LOAD LEADS LIST", style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+                    Text("UPLOAD / LOAD LEADS LIST", style: GoogleFonts.outfit(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.01),
+                        color: AppTheme.darkSurface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white.withOpacity(0.03)),
+                        border: Border.all(color: AppTheme.darkBorder),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -676,7 +677,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                               label: Text("CHOOSE CSV FILE", style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold)),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.white,
-                                side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                                side: BorderSide(color: AppTheme.darkBorder),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                               ),
@@ -691,7 +692,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                               label: Text("ADD SINGLE LEAD", style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold)),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.white,
-                                side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                                side: BorderSide(color: AppTheme.darkBorder),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                               ),
@@ -706,27 +707,27 @@ class _CallsViewState extends ConsumerState<CallsView> {
               const SizedBox(height: 24),
 
               // Search Lead Queue Section
-              Text("LEADS OUTBOUND QUEUE", style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+              Text("LEADS OUTBOUND QUEUE", style: GoogleFonts.outfit(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
               TextField(
                 controller: _searchController,
-                style: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
+                style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 12),
                 decoration: InputDecoration(
                   hintText: "Search leads by name, phone, or company...",
-                  hintStyle: GoogleFonts.outfit(color: Colors.white24, fontSize: 12),
-                  prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 16),
+                  hintStyle: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 12),
+                  prefixIcon: Icon(Icons.search, color: AppTheme.textTertiary, size: 16),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, color: Colors.white38, size: 16),
+                          icon: Icon(Icons.clear, color: AppTheme.textTertiary, size: 16),
                           onPressed: () {
                             _searchController.clear();
                           },
                         )
                       : null,
                   filled: true,
-                  fillColor: const Color(0xFF0C0C0E),
-                  enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: const Color(0xFF1E1E22)), borderRadius: BorderRadius.circular(10)),
-                  focusedBorder: OutlineInputBorder(borderSide: const BorderSide(color: Colors.white), borderRadius: BorderRadius.circular(10)),
+                  fillColor: AppTheme.darkCard,
+                  enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder), borderRadius: BorderRadius.circular(10)),
+                  focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppTheme.textPrimary), borderRadius: BorderRadius.circular(10)),
                   contentPadding: const EdgeInsets.all(12),
                 ),
               ),
@@ -741,7 +742,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                       query.isEmpty
                           ? "SHOWING TOP 5 OF ${filteredLeads.length} LEADS"
                           : "SEARCH RESULTS (TOP 50 OF ${filteredLeads.length})",
-                      style: GoogleFonts.outfit(color: Colors.white30, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                      style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                     ),
                     GestureDetector(
                       onTap: () {
@@ -774,10 +775,10 @@ class _CallsViewState extends ConsumerState<CallsView> {
 
               // Queue list
               _isLoadingDb
-                  ? const Center(
+                  ? Center(
                       child: Padding(
                         padding: EdgeInsets.all(24.0),
-                        child: CircularProgressIndicator(color: Colors.white),
+                        child: CircularProgressIndicator(color: AppTheme.gold),
                       ),
                     )
                   : displayedLeads.isEmpty
@@ -785,9 +786,9 @@ class _CallsViewState extends ConsumerState<CallsView> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(32),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0C0C0E),
+                            color: AppTheme.darkCard,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFF1E1E22)),
+                            border: Border.all(color: AppTheme.darkBorder),
                           ),
                           child: Center(
                             child: Text(
@@ -795,7 +796,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                                   ? "Outbound queue is empty. Load CSV or enter a lead above."
                                   : "No leads match your search query.",
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.outfit(color: Colors.white30, fontSize: 11, height: 1.5),
+                              style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 11, height: 1.5),
                             ),
                           ),
                         )
@@ -817,9 +818,9 @@ class _CallsViewState extends ConsumerState<CallsView> {
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0C0C0E),
+                              color: AppTheme.darkCard,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFF1E1E22)),
+                              border: Border.all(color: AppTheme.darkBorder),
                             ),
                             child: Row(
                               children: [
@@ -847,12 +848,12 @@ class _CallsViewState extends ConsumerState<CallsView> {
                                         border: Border.all(
                                           color: _selectedLeadIds.contains(lead.id)
                                               ? const Color(0xFFa855f7)
-                                              : Colors.white30,
+                                              : AppTheme.textTertiary,
                                           width: 1.5,
                                         ),
                                       ),
                                       child: _selectedLeadIds.contains(lead.id)
-                                          ? const Icon(Icons.check, color: Colors.white, size: 13)
+                                          ? Icon(Icons.check, color: AppTheme.textPrimary, size: 13)
                                           : null,
                                     ),
                                   ),
@@ -861,9 +862,9 @@ class _CallsViewState extends ConsumerState<CallsView> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(lead.name, style: GoogleFonts.outfit(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                                      Text(lead.name, style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
                                       const SizedBox(height: 2),
-                                      Text('${lead.company} • ${lead.phone}', style: GoogleFonts.outfit(color: Colors.white30, fontSize: 10)),
+                                      Text('${lead.company} • ${lead.phone}', style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10)),
                                     ],
                                   ),
                                 ),
@@ -871,7 +872,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                                   children: [
                                     _buildStatusChip(lead.status),
                                     const SizedBox(width: 8),
-                                    const Icon(Icons.chevron_right, color: Colors.white70),
+                                    Icon(Icons.chevron_right, color: AppTheme.textSecondary),
                                   ],
                                 ),
                               ],
@@ -892,14 +893,14 @@ class _CallsViewState extends ConsumerState<CallsView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0E),
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: GoogleFonts.outfit(color: Colors.white24, fontSize: 8, fontWeight: FontWeight.bold)),
+          Text(label.toUpperCase(), style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 8, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(value, style: GoogleFonts.outfit(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
         ],
@@ -911,19 +912,19 @@ class _CallsViewState extends ConsumerState<CallsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold)),
+        Text(label, style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
           maxLines: maxLines,
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 12),
           decoration: InputDecoration(
             hintText: placeholder,
-            hintStyle: GoogleFonts.outfit(color: Colors.white24, fontSize: 12),
+            hintStyle: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 12),
             filled: true,
-            fillColor: Colors.black,
-            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: const Color(0xFF1E1E22)), borderRadius: BorderRadius.circular(10)),
-            focusedBorder: OutlineInputBorder(borderSide: const BorderSide(color: Colors.white), borderRadius: BorderRadius.circular(10)),
+            fillColor: AppTheme.darkBg,
+            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder), borderRadius: BorderRadius.circular(10)),
+            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppTheme.textPrimary), borderRadius: BorderRadius.circular(10)),
             contentPadding: const EdgeInsets.all(12),
           ),
         ),
@@ -932,17 +933,17 @@ class _CallsViewState extends ConsumerState<CallsView> {
   }
 
   Widget _buildStatusChip(String status) {
-    Color bg = Colors.white12;
-    Color fg = Colors.white54;
+    Color bg = AppTheme.darkBorder;
+    Color fg = AppTheme.textSecondary;
     
     switch (status) {
       case 'idle':
-        bg = Colors.white.withOpacity(0.05);
-        fg = Colors.white38;
+        bg = AppTheme.darkSurface;
+        fg = AppTheme.textTertiary;
         break;
       case 'calling':
-        bg = Colors.white.withOpacity(0.15);
-        fg = Colors.white;
+        bg = AppTheme.darkSurface;
+        fg = AppTheme.textPrimary;
         break;
       case 'connected':
         bg = Colors.cyan.withOpacity(0.15);

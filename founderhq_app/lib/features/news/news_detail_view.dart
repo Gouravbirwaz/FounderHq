@@ -40,7 +40,7 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
       if (mounted) {
         setState(() => _shared = true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Signal posted to Community Feed.'), backgroundColor: AppTheme.darkCard),
+          SnackBar(content: Text('Signal posted to Community Feed.'), backgroundColor: AppTheme.darkCard),
         );
       }
     } catch (e) {
@@ -80,15 +80,15 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
       appBar: AppBar(
         backgroundColor: AppTheme.darkBg,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppTheme.textPrimary),
         title: Text(
           source.toUpperCase(),
-          style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.4),
+          style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.4),
         ),
         actions: [
           if (url != null && url.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.open_in_new, color: Colors.white, size: 19),
+              icon: Icon(Icons.open_in_new, color: AppTheme.textPrimary, size: 19),
               onPressed: () => _launchUrl(url),
               tooltip: 'Open Original Source',
             ),
@@ -129,7 +129,7 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
           const SizedBox(height: 14),
           Text(
             title,
-            style: GoogleFonts.outfit(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.2),
+            style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 24, fontWeight: FontWeight.w800, height: 1.2),
           ),
           if (summary.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -147,18 +147,18 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
               decoration: BoxDecoration(
                 color: AppTheme.darkCard,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white24),
+                border: Border.all(color: AppTheme.textTertiary),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'WHY THIS MATTERS',
-                    style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                    style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2),
                   ),
                   if (impactReason.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(impactReason, style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                    Text(impactReason, style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w700)),
                   ],
                   if (founderTakeaway.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -184,11 +184,11 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.auto_awesome, color: Colors.white, size: 16),
+                      Icon(Icons.auto_awesome, color: AppTheme.textPrimary, size: 16),
                       const SizedBox(width: 8),
                       Text(
                         'DEEP AI ADVISORY',
-                        style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                        style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 1.2),
                       ),
                     ],
                   ),
@@ -205,8 +205,8 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                       child: ElevatedButton(
                         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BillingView())),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
+                          backgroundColor: AppTheme.gold,
+                          foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         child: Text('UPGRADE PLAN', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
@@ -216,11 +216,11 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                     detailAsync.when(
                       data: (detail) => Text(
                         (detail['ai_note'] ?? 'No deep advisory available.').toString(),
-                        style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5, height: 1.55),
+                        style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13.5, height: 1.55),
                       ),
-                      loading: () => const Padding(
+                      loading: () => Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                        child: Center(child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2)),
                       ),
                       error: (_, __) => Text(
                         founderTakeaway.isNotEmpty ? founderTakeaway : 'Deep advisory temporarily unavailable.',
@@ -242,14 +242,14 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                   height: 46,
                   child: ElevatedButton.icon(
                     onPressed: (_sharing || _shared || id.isEmpty) ? null : () => _discussInCommunity(id),
-                    icon: Icon(_shared ? Icons.check : Icons.forum_outlined, size: 15, color: Colors.black),
+                    icon: Icon(_shared ? Icons.check : Icons.forum_outlined, size: 15, color: Colors.white),
                     label: Text(
                       _shared ? 'POSTED' : (_sharing ? '...' : 'DISCUSS'),
-                      style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black),
+                      style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
+                      backgroundColor: AppTheme.gold,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
@@ -261,10 +261,10 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                   height: 46,
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RndStudioView())),
-                    icon: const Icon(Icons.psychology_outlined, size: 15, color: Colors.white),
-                    label: Text('R&D AUDIT', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                    icon: Icon(Icons.psychology_outlined, size: 15, color: AppTheme.textPrimary),
+                    label: Text('R&D AUDIT', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppTheme.darkBorder),
+                      side: BorderSide(color: AppTheme.darkBorder),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
@@ -280,10 +280,10 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                   height: 46,
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProspectsView())),
-                    icon: const Icon(Icons.track_changes_outlined, size: 15, color: Colors.white),
-                    label: Text('FIND LEADS', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                    icon: Icon(Icons.track_changes_outlined, size: 15, color: AppTheme.textPrimary),
+                    label: Text('FIND LEADS', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppTheme.darkBorder),
+                      side: BorderSide(color: AppTheme.darkBorder),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
@@ -296,10 +296,10 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                     height: 46,
                     child: OutlinedButton.icon(
                       onPressed: () => _launchUrl(url),
-                      icon: const Icon(Icons.open_in_new, size: 15, color: Colors.white),
-                      label: Text('SOURCE', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                      icon: Icon(Icons.open_in_new, size: 15, color: AppTheme.textPrimary),
+                      label: Text('SOURCE', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppTheme.darkBorder),
+                        side: BorderSide(color: AppTheme.darkBorder),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),

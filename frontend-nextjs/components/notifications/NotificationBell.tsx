@@ -190,33 +190,33 @@ export function NotificationBell() {
             case "deal_memo":
                 return {
                     icon: Sparkles,
-                    color: "#f5c563",
-                    bg: "rgba(245, 197, 99, 0.15)",
-                    border: "rgba(245, 197, 99, 0.3)",
+                    color: "var(--text-primary)",
+                    bg: "var(--accent-soft)",
+                    border: "var(--border-default)",
                     label: "DEAL MEMO"
                 };
             case "huddle":
                 return {
                     icon: PhoneCall,
-                    color: "#a855f7",
-                    bg: "rgba(168, 85, 247, 0.12)",
-                    border: "rgba(168, 85, 247, 0.25)",
+                    color: "var(--text-primary)",
+                    bg: "var(--accent-soft)",
+                    border: "var(--border-default)",
                     label: "HUDDLE"
                 };
             case "fundraise":
                 return {
                     icon: Coins,
-                    color: "#eab308",
-                    bg: "rgba(234, 179, 8, 0.12)",
-                    border: "rgba(234, 179, 8, 0.25)",
+                    color: "#10b981",
+                    bg: "rgba(16, 185, 129, 0.12)",
+                    border: "rgba(16, 185, 129, 0.25)",
                     label: "FUNDRAISE"
                 };
             default:
                 return {
                     icon: Bell,
-                    color: "#f5c563",
-                    bg: "rgba(245, 197, 99, 0.1)",
-                    border: "rgba(245, 197, 99, 0.2)",
+                    color: "var(--text-primary)",
+                    bg: "var(--accent-soft)",
+                    border: "var(--border-default)",
                     label: "ALERT"
                 };
         }
@@ -226,7 +226,6 @@ export function NotificationBell() {
         <div style={{ position: "relative" }} ref={dropdownRef}>
             {/* Bell Trigger Button */}
             <motion.button
-                whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsOpen(!isOpen)}
                 aria-label="Notifications"
@@ -234,20 +233,20 @@ export function NotificationBell() {
                     position: "relative",
                     width: 38,
                     height: 38,
-                    borderRadius: 10,
-                    background: isOpen ? "rgba(245, 197, 99, 0.12)" : "var(--surface-1, rgba(255,255,255,0.04))",
-                    border: isOpen ? "1px solid rgba(245, 197, 99, 0.4)" : "1px solid var(--border-subtle, rgba(255,255,255,0.08))",
+                    borderRadius: 11,
+                    background: isOpen ? "var(--accent-soft)" : "var(--card-bg)",
+                    border: isOpen ? "1px solid var(--border-hover)" : "1px solid var(--border-default)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     cursor: "pointer",
-                    color: isOpen || unreadCount > 0 ? "#f5c563" : "var(--text-secondary, #94a3b8)",
-                    transition: "all 0.2s ease"
+                    color: isOpen || unreadCount > 0 ? "var(--text-primary)" : "var(--text-secondary)",
+                    transition: "all 0.15s ease"
                 }}
             >
                 <Bell size={18} />
 
-                {/* Unread Glowing Badge */}
+                {/* Unread Badge */}
                 {unreadCount > 0 && (
                     <motion.span
                         initial={{ scale: 0 }}
@@ -256,8 +255,8 @@ export function NotificationBell() {
                             position: "absolute",
                             top: -4,
                             right: -4,
-                            background: "linear-gradient(135deg, #f5c563 0%, #d97706 100%)",
-                            color: "#0a0a0c",
+                            background: "var(--text-primary)",
+                            color: "var(--surface-0)",
                             fontSize: 10,
                             fontWeight: 800,
                             fontFamily: "var(--font-mono, monospace)",
@@ -268,8 +267,7 @@ export function NotificationBell() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            boxShadow: "0 0 10px rgba(245, 197, 99, 0.6)",
-                            border: "1px solid #ffffff",
+                            border: "1px solid var(--surface-0)",
                             lineHeight: 1
                         }}
                     >
@@ -292,12 +290,10 @@ export function NotificationBell() {
                             right: 0,
                             width: 390,
                             maxWidth: "92vw",
-                            background: "rgba(12, 13, 16, 0.96)",
-                            backdropFilter: "blur(24px) saturate(180%)",
-                            WebkitBackdropFilter: "blur(24px) saturate(180%)",
-                            border: "1px solid rgba(245, 197, 99, 0.2)",
-                            borderRadius: 14,
-                            boxShadow: "0 24px 60px -12px rgba(0,0,0,0.85), 0 0 24px rgba(245, 197, 99, 0.08)",
+                            background: "var(--card-bg)",
+                            border: "1px solid var(--border-default)",
+                            borderRadius: 16,
+                            boxShadow: "0 20px 50px rgba(0,0,0,0.65)",
                             zIndex: 100,
                             overflow: "hidden",
                             display: "flex",
@@ -307,26 +303,25 @@ export function NotificationBell() {
                         {/* Header */}
                         <div style={{
                             padding: "14px 18px",
-                            borderBottom: "1px solid rgba(255, 255, 255, 0.07)",
+                            borderBottom: "1px solid var(--border-default)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "space-between",
-                            background: "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 100%)"
+                            background: "var(--card-bg)"
                         }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <div style={{
                                     width: 7,
                                     height: 7,
                                     borderRadius: "50%",
-                                    background: unreadCount > 0 ? "#10b981" : "#64748b",
-                                    boxShadow: unreadCount > 0 ? "0 0 8px #10b981" : "none"
+                                    background: unreadCount > 0 ? "#10b981" : "#71717a",
                                 }} />
                                 <span style={{
                                     fontFamily: "var(--font-mono, monospace)",
                                     fontSize: 11,
                                     fontWeight: 700,
                                     letterSpacing: "0.08em",
-                                    color: "#f5c563",
+                                    color: "var(--text-primary)",
                                     textTransform: "uppercase"
                                 }}>
                                     Activity Stream
@@ -336,10 +331,10 @@ export function NotificationBell() {
                                         fontFamily: "var(--font-mono, monospace)",
                                         fontSize: 10,
                                         padding: "2px 6px",
-                                        borderRadius: 4,
-                                        background: "rgba(245, 197, 99, 0.15)",
-                                        color: "#f5c563",
-                                        border: "1px solid rgba(245, 197, 99, 0.3)",
+                                        borderRadius: 6,
+                                        background: "var(--accent-soft)",
+                                        color: "var(--text-primary)",
+                                        border: "1px solid var(--border-default)",
                                         fontWeight: 700
                                     }}>
                                         {unreadCount} NEW
@@ -354,7 +349,7 @@ export function NotificationBell() {
                                     style={{
                                         background: "transparent",
                                         border: "none",
-                                        color: isRefreshing ? "#f5c563" : "#64748b",
+                                        color: isRefreshing ? "var(--text-primary)" : "var(--text-tertiary)",
                                         cursor: "pointer",
                                         padding: 4,
                                         borderRadius: 6,
@@ -369,26 +364,26 @@ export function NotificationBell() {
                                         onClick={handleMarkAllRead}
                                         title="Mark all as read"
                                         style={{
-                                            background: "rgba(255,255,255,0.05)",
-                                            border: "1px solid rgba(255,255,255,0.08)",
-                                            color: "#94a3b8",
+                                            background: "var(--surface-2)",
+                                            border: "1px solid var(--border-default)",
+                                            color: "var(--text-secondary)",
                                             fontSize: 11,
                                             padding: "3px 8px",
-                                            borderRadius: 6,
+                                            borderRadius: 8,
                                             cursor: "pointer",
                                             display: "flex",
                                             alignItems: "center",
                                             gap: 4,
                                             fontFamily: "var(--font-mono, monospace)",
-                                            transition: "all 0.2s"
+                                            transition: "all 0.15s"
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.currentTarget.style.color = "#f5c563";
-                                            e.currentTarget.style.borderColor = "rgba(245, 197, 99, 0.3)";
+                                            e.currentTarget.style.color = "var(--text-primary)";
+                                            e.currentTarget.style.borderColor = "var(--border-hover)";
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.currentTarget.style.color = "#94a3b8";
-                                            e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)";
+                                            e.currentTarget.style.color = "var(--text-secondary)";
+                                            e.currentTarget.style.borderColor = "var(--border-default)";
                                         }}
                                     >
                                         <CheckCheck size={12} />
@@ -404,18 +399,18 @@ export function NotificationBell() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "space-between",
-                            borderBottom: "1px solid rgba(255, 255, 255, 0.05)",
-                            background: "rgba(0,0,0,0.2)"
+                            borderBottom: "1px solid var(--border-default)",
+                            background: "var(--surface-2)"
                         }}>
                             <div style={{ display: "flex", gap: 6 }}>
                                 <button
                                     onClick={() => setFilter("all")}
                                     style={{
-                                        background: filter === "all" ? "rgba(245, 197, 99, 0.15)" : "transparent",
-                                        color: filter === "all" ? "#f5c563" : "#64748b",
-                                        border: filter === "all" ? "1px solid rgba(245, 197, 99, 0.3)" : "1px solid transparent",
+                                        background: filter === "all" ? "var(--accent-soft)" : "transparent",
+                                        color: filter === "all" ? "var(--text-primary)" : "var(--text-tertiary)",
+                                        border: filter === "all" ? "1px solid var(--border-default)" : "1px solid transparent",
                                         padding: "3px 10px",
-                                        borderRadius: 6,
+                                        borderRadius: 8,
                                         fontSize: 11,
                                         fontFamily: "var(--font-mono, monospace)",
                                         fontWeight: 600,
@@ -427,11 +422,11 @@ export function NotificationBell() {
                                 <button
                                     onClick={() => setFilter("unread")}
                                     style={{
-                                        background: filter === "unread" ? "rgba(245, 197, 99, 0.15)" : "transparent",
-                                        color: filter === "unread" ? "#f5c563" : "#64748b",
-                                        border: filter === "unread" ? "1px solid rgba(245, 197, 99, 0.3)" : "1px solid transparent",
+                                        background: filter === "unread" ? "var(--accent-soft)" : "transparent",
+                                        color: filter === "unread" ? "var(--text-primary)" : "var(--text-tertiary)",
+                                        border: filter === "unread" ? "1px solid var(--border-default)" : "1px solid transparent",
                                         padding: "3px 10px",
-                                        borderRadius: 6,
+                                        borderRadius: 8,
                                         fontSize: 11,
                                         fontFamily: "var(--font-mono, monospace)",
                                         fontWeight: 600,
@@ -447,20 +442,20 @@ export function NotificationBell() {
                                 title="Dispatch test alert across in-app & email engine"
                                 style={{
                                     background: "transparent",
-                                    border: "1px dashed rgba(245, 197, 99, 0.3)",
-                                    color: "#f5c563",
+                                    border: "1px dashed var(--border-default)",
+                                    color: "var(--text-secondary)",
                                     fontSize: 10,
                                     fontFamily: "var(--font-mono, monospace)",
                                     padding: "2px 8px",
-                                    borderRadius: 5,
+                                    borderRadius: 6,
                                     cursor: "pointer",
                                     display: "flex",
                                     alignItems: "center",
                                     gap: 3,
-                                    opacity: 0.8
+                                    opacity: 0.85
                                 }}
-                                onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }}
-                                onMouseLeave={(e) => { e.currentTarget.style.opacity = "0.8"; }}
+                                onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.color = "var(--text-primary)"; }}
+                                onMouseLeave={(e) => { e.currentTarget.style.opacity = "0.85"; e.currentTarget.style.color = "var(--text-secondary)"; }}
                             >
                                 <Zap size={10} />
                                 <span>Simulate</span>
@@ -483,24 +478,24 @@ export function NotificationBell() {
                                 </div>
                             ) : filteredList.length === 0 ? (
                                 <div style={{ padding: "44px 20px", textAlign: "center" }}>
-                                    <div style={{
+                                        <div style={{
                                         width: 44,
                                         height: 44,
                                         borderRadius: "50%",
-                                        background: "rgba(255,255,255,0.03)",
-                                        border: "1px solid rgba(255,255,255,0.06)",
+                                        background: "var(--surface-2)",
+                                        border: "1px solid var(--border-default)",
                                         display: "flex",
                                         alignItems: "center",
                                         justifyContent: "center",
                                         margin: "0 auto 12px auto",
-                                        color: "#64748b"
+                                        color: "var(--text-tertiary)"
                                     }}>
                                         <Bell size={20} />
                                     </div>
-                                    <div style={{ color: "#e2e8f0", fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                                    <div style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
                                         {filter === "unread" ? "No unread notifications" : "No activity recorded yet"}
                                     </div>
-                                    <div style={{ color: "#64748b", fontSize: 11, maxWidth: 220, margin: "0 auto" }}>
+                                    <div style={{ color: "var(--text-tertiary)", fontSize: 11, maxWidth: 220, margin: "0 auto" }}>
                                         SAFE signatures, deck visits, and monthly updates will automatically populate here.
                                     </div>
                                 </div>
@@ -516,19 +511,19 @@ export function NotificationBell() {
                                             style={{
                                                 padding: "12px 14px",
                                                 borderRadius: 10,
-                                                background: item.read ? "rgba(255,255,255,0.015)" : "rgba(245, 197, 99, 0.05)",
-                                                border: item.read ? "1px solid rgba(255,255,255,0.04)" : "1px solid rgba(245, 197, 99, 0.22)",
+                                                background: item.read ? "var(--surface-2)" : "var(--accent-soft)",
+                                                border: item.read ? "1px solid var(--border-subtle)" : "1px solid var(--accent-border)",
                                                 cursor: "pointer",
                                                 position: "relative",
                                                 transition: "all 0.18s ease"
                                             }}
                                             onMouseEnter={(e) => {
-                                                e.currentTarget.style.background = item.read ? "rgba(255,255,255,0.03)" : "rgba(245, 197, 99, 0.09)";
-                                                e.currentTarget.style.borderColor = "rgba(245, 197, 99, 0.4)";
+                                                e.currentTarget.style.background = item.read ? "var(--surface-3)" : "var(--accent-soft)";
+                                                e.currentTarget.style.borderColor = "var(--border-hover)";
                                             }}
                                             onMouseLeave={(e) => {
-                                                e.currentTarget.style.background = item.read ? "rgba(255,255,255,0.015)" : "rgba(245, 197, 99, 0.05)";
-                                                e.currentTarget.style.borderColor = item.read ? "rgba(255,255,255,0.04)" : "rgba(245, 197, 99, 0.22)";
+                                                e.currentTarget.style.background = item.read ? "var(--surface-2)" : "var(--accent-soft)";
+                                                e.currentTarget.style.borderColor = item.read ? "var(--border-subtle)" : "var(--accent-border)";
                                             }}
                                         >
                                             <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
@@ -567,15 +562,14 @@ export function NotificationBell() {
                                                                     width: 6,
                                                                     height: 6,
                                                                     borderRadius: "50%",
-                                                                    background: "#f5c563",
-                                                                    boxShadow: "0 0 6px #f5c563"
+                                                                    background: "var(--text-primary)",
                                                                 }} />
                                                             )}
                                                         </div>
                                                         <span style={{
                                                             fontSize: 10,
                                                             fontFamily: "var(--font-mono, monospace)",
-                                                            color: "#64748b"
+                                                            color: "var(--text-tertiary)"
                                                         }}>
                                                             {item.time_ago || "recently"}
                                                         </span>
@@ -584,7 +578,7 @@ export function NotificationBell() {
                                                     <div style={{
                                                         fontSize: 12.5,
                                                         fontWeight: item.read ? 500 : 700,
-                                                        color: item.read ? "#e2e8f0" : "#ffffff",
+                                                        color: item.read ? "var(--text-secondary)" : "var(--text-primary)",
                                                         lineHeight: 1.35,
                                                         marginBottom: 3
                                                     }}>
@@ -593,7 +587,7 @@ export function NotificationBell() {
 
                                                     <div style={{
                                                         fontSize: 11.5,
-                                                        color: "#94a3b8",
+                                                        color: "var(--text-tertiary)",
                                                         lineHeight: 1.45,
                                                         display: "-webkit-box",
                                                         WebkitLineClamp: 2,
@@ -612,7 +606,7 @@ export function NotificationBell() {
                                                                 gap: 3,
                                                                 fontSize: 10.5,
                                                                 fontFamily: "var(--font-mono, monospace)",
-                                                                color: "#f5c563",
+                                                                color: "var(--text-primary)",
                                                                 fontWeight: 600
                                                             }}>
                                                                 <span>Review Event</span>
@@ -650,7 +644,7 @@ export function NotificationBell() {
                         {/* Footer Status Bar */}
                         <div style={{
                             padding: "10px 16px",
-                            borderTop: "1px solid rgba(255, 255, 255, 0.06)",
+                            borderTop: "1px solid var(--border-subtle)",
                             background: "rgba(0,0,0,0.35)",
                             display: "flex",
                             alignItems: "center",

@@ -10,9 +10,9 @@ import {
 import { toast, ToastProvider } from "@/components/ui/Toast";
 
 const T = {
-  gold: "#F5C563",
-  goldMuted: "rgba(245, 197, 99, 0.12)",
-  goldBorder: "rgba(245, 197, 99, 0.3)",
+  gold: "var(--accent-violet, #FFFFFF)",
+  goldMuted: "var(--accent-soft, rgba(59,130,246,0.14))",
+  goldBorder: "var(--accent-border, rgba(59,130,246,0.34))",
   up: "#10b981",
   upBg: "rgba(16, 185, 129, 0.08)",
   cyan: "#06b6d4",
@@ -23,7 +23,7 @@ const T = {
   textMuted: "var(--text-secondary, #94A3B8)",
   textDim: "var(--text-tertiary, #64748B)",
   border: "var(--border-subtle, rgba(255,255,255,0.07))",
-  card: "var(--card-bg, #0E1219)",
+  card: "var(--card-bg, #0C0C0E)",
   surface: "var(--surface-1, #121622)",
   mono: "'DM Mono', monospace",
 };
@@ -59,9 +59,10 @@ function renderStructuredValue(val: any, depth = 0): React.ReactNode {
       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
         {val.map((item, idx) => (
           <div key={idx} style={{
-            padding: typeof item === "object" ? "10px 12px" : "4px 8px",
+            padding: typeof item === "object" ? "10px 12px" : "4px 10px",
             background: typeof item === "object" ? T.surface : "transparent",
             border: typeof item === "object" ? `1px solid ${T.border}` : "none",
+            borderRadius: typeof item === "object" ? 12 : 0,
             borderLeft: typeof item !== "object" ? `2px solid ${T.cyan}` : undefined,
             fontSize: 12.5,
           }}>
@@ -143,7 +144,7 @@ export default function ResearchReportPage() {
             <button
               onClick={() => router.push(report ? `/rnd/${report.job_id}` : "/rnd")}
               style={{
-                background: "transparent", border: borderLine, padding: "6px 12px",
+                background: "transparent", border: borderLine, borderRadius: 12, padding: "6px 12px",
                 color: T.textMuted, cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
                 fontFamily: T.mono, fontSize: 10
               }}
@@ -153,7 +154,7 @@ export default function ResearchReportPage() {
             <button
               onClick={() => router.push("/rnd/history")}
               style={{
-                background: "transparent", border: borderLine, padding: "6px 12px",
+                background: "transparent", border: borderLine, borderRadius: 12, padding: "6px 12px",
                 color: T.textMuted, cursor: "pointer", fontFamily: T.mono, fontSize: 10
               }}
             >
@@ -167,7 +168,7 @@ export default function ResearchReportPage() {
                 onClick={handleExportMarkdown}
                 disabled={exporting}
                 style={{
-                  padding: "7px 14px", background: T.upBg, border: "1px solid rgba(16,185,129,0.35)",
+                  padding: "7px 14px", background: T.upBg, border: "1px solid rgba(16,185,129,0.35)", borderRadius: 12,
                   color: T.up, fontFamily: T.mono, fontSize: 10, fontWeight: 700,
                   cursor: exporting ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6
                 }}
@@ -177,7 +178,7 @@ export default function ResearchReportPage() {
               <button
                 onClick={() => window.print()}
                 style={{
-                  padding: "7px 14px", background: "transparent", border: borderLine,
+                  padding: "7px 14px", background: "transparent", border: borderLine, borderRadius: 12,
                   color: T.textMuted, fontFamily: T.mono, fontSize: 10,
                   cursor: "pointer", display: "flex", alignItems: "center", gap: 6
                 }}
@@ -194,18 +195,18 @@ export default function ResearchReportPage() {
             <span style={{ fontFamily: T.mono, fontSize: 12, color: T.textMuted }}>Loading research report...</span>
           </div>
         ) : !report ? (
-          <div style={{ background: T.card, border: borderLine, padding: 48, textAlign: "center" }}>
+          <div style={{ background: T.card, border: borderLine, borderRadius: 14, padding: 48, textAlign: "center" }}>
             <AlertTriangle size={28} style={{ color: T.danger, margin: "0 auto 12px" }} />
             <p style={{ color: T.textMuted, fontFamily: T.mono, fontSize: 12 }}>Research report not found or access denied.</p>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {/* Header Card */}
-            <div style={{ background: T.card, border: borderLine, padding: 24 }}>
+            <div style={{ background: T.card, border: borderLine, borderRadius: 14, padding: 24 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
                 <span style={{
                   fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, padding: "2px 8px",
-                  background: T.upBg, border: "1px solid rgba(16,185,129,0.3)", color: T.up,
+                  background: T.upBg, border: "1px solid rgba(16,185,129,0.3)", borderRadius: 8, color: T.up,
                   display: "inline-flex", alignItems: "center", gap: 5
                 }}>
                   <CheckCircle2 size={11} /> FINAL INTELLIGENCE REPORT
@@ -213,7 +214,7 @@ export default function ResearchReportPage() {
                 {report.overall_confidence_score !== undefined && (
                   <span style={{
                     fontFamily: T.mono, fontSize: 9.5, fontWeight: 700, padding: "2px 8px",
-                    background: T.goldMuted, border: `1px solid ${T.goldBorder}`, color: T.gold
+                    background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8, color: T.gold
                   }}>
                     CONFIDENCE: {Math.round(report.overall_confidence_score * 100)}%
                   </span>
@@ -226,7 +227,7 @@ export default function ResearchReportPage() {
                 {report.title}
               </h1>
               <div style={{
-                padding: 14, background: T.surface, border: borderLine,
+                padding: 14, background: T.surface, border: borderLine, borderRadius: 12,
                 borderLeft: `3px solid ${T.gold}`, fontSize: 13.5, color: T.textMuted, lineHeight: 1.65
               }}>
                 {report.executive_summary}
@@ -238,7 +239,7 @@ export default function ResearchReportPage() {
 
             {/* Sections */}
             {report.sections?.map((sec, idx) => (
-              <div key={idx} style={{ background: T.card, border: borderLine, padding: 20 }}>
+              <div key={idx} style={{ background: T.card, border: borderLine, borderRadius: 14, padding: 20 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: borderLine, paddingBottom: 10, marginBottom: 14 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <Layers size={14} style={{ color: T.cyan }} />
@@ -249,10 +250,10 @@ export default function ResearchReportPage() {
                   <span style={{
                     fontFamily: T.mono, fontSize: 9, padding: "2px 7px",
                     background: sec.is_validated ? T.upBg : T.goldMuted,
-                    border: `1px solid ${sec.is_validated ? "rgba(16,185,129,0.3)" : T.goldBorder}`,
+                    border: `1px solid ${sec.is_validated ? "rgba(16,185,129,0.3)" : T.goldBorder}`, borderRadius: 8,
                     color: sec.is_validated ? T.up : T.gold
                   }}>
-                    {sec.is_validated ? "✓ VALIDATED" : "⚠️ PRELIMINARY"}
+                    {sec.is_validated ? "VALIDATED" : "PRELIMINARY"}
                   </span>
                 </div>
                 {renderStructuredValue(sec.content)}
@@ -261,7 +262,7 @@ export default function ResearchReportPage() {
 
             {/* Sources Ledger */}
             {report.sources && report.sources.length > 0 && (
-              <div style={{ background: T.card, border: borderLine, padding: 20 }}>
+              <div style={{ background: T.card, border: borderLine, borderRadius: 14, padding: 20 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: borderLine, paddingBottom: 10, marginBottom: 14 }}>
                   <Database size={14} style={{ color: T.gold }} />
                   <h2 style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.text, textTransform: "uppercase", margin: 0 }}>
@@ -271,7 +272,7 @@ export default function ResearchReportPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {report.sources.map((src: any, i: number) => (
                     <div key={i} style={{
-                      padding: "10px 12px", background: T.surface, border: borderLine,
+                      padding: "10px 12px", background: T.surface, border: borderLine, borderRadius: 12,
                       display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12
                     }}>
                       <div style={{ minWidth: 0 }}>

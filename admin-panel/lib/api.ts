@@ -25,3 +25,23 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 
     return response.json();
 }
+
+export async function apiFetchBlob(endpoint: string): Promise<{ url: string; mimeType: string; revoke: () => void }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    const response = await fetch(`${API_URL}${endpoint}`, {
+        headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+    });
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({ detail: "Document load failed" }));
+        throw new Error(error.detail || response.statusText);
+    }
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    return {
+        url,
+        mimeType: blob.type,
+        revoke: () => window.URL.revokeObjectURL(url),
+    };
+}

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:founderhq_app/core/api_client.dart';
 import 'calls_view.dart'; // import CallLead definition
+import '../../core/theme/app_theme.dart';
 
 class CallDetailView extends ConsumerStatefulWidget {
   final CallLead lead;
@@ -112,17 +113,17 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
     final lead = widget.lead;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.darkBg,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppTheme.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           "Call Session Detail",
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
         ),
         actions: [
           Center(
@@ -130,7 +131,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
               padding: const EdgeInsets.only(right: 16.0),
               child: Text(
                 "ID: ${lead.id.split('-').last}",
-                style: GoogleFonts.outfit(color: Colors.white24, fontSize: 10, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10, fontWeight: FontWeight.bold),
               ),
             ),
           )
@@ -174,24 +175,24 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0E),
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             lead.name,
-            style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
             lead.company,
-            style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+            style: GoogleFonts.outfit(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          const Divider(color: Color(0xFF1E1E22), height: 1),
+          Divider(color: AppTheme.darkBorder, height: 1),
           const SizedBox(height: 12),
           _buildDetailRow("Phone", lead.phone),
           if (lead.email.isNotEmpty) ...[
@@ -218,9 +219,9 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0E),
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,7 +232,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
               const SizedBox(width: 8),
               Text(
                 "CALL ANNOTATIONS & NOTES",
-                style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -239,18 +240,18 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
           TextField(
             controller: _notesController,
             maxLines: 4,
-            style: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
+            style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 12),
             decoration: InputDecoration(
               hintText: "Add custom call notes, observations, or next actions here...",
-              hintStyle: GoogleFonts.outfit(color: Colors.white24, fontSize: 12),
+              hintStyle: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 12),
               filled: true,
-              fillColor: Colors.black,
+              fillColor: AppTheme.darkBg,
               enabledBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Color(0xFF1E1E22)),
+                borderSide: BorderSide(color: AppTheme.darkBorder),
                 borderRadius: BorderRadius.circular(12),
               ),
               focusedBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Colors.white24),
+                borderSide: BorderSide(color: AppTheme.textTertiary),
                 borderRadius: BorderRadius.circular(12),
               ),
               contentPadding: const EdgeInsets.all(12),
@@ -265,7 +266,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                   ? const SizedBox(
                       width: 12,
                       height: 12,
-                      child: CircularProgressIndicator(color: Colors.black, strokeWidth: 1.5),
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 1.5),
                     )
                   : const Icon(Icons.save, size: 14),
               label: Text(
@@ -273,8 +274,8 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                 style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
+                backgroundColor: AppTheme.gold,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -288,18 +289,18 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
   Widget _buildDetailRow(String label, String value, {bool isStatus = false, bool isSentiment = false}) {
     Widget valueWidget = Text(
       value,
-      style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+      style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
     );
 
     if (isStatus) {
-      Color bg = Colors.white12;
-      Color fg = Colors.white54;
+      Color bg = AppTheme.darkBorder;
+      Color fg = AppTheme.textSecondary;
       if (value == 'COMPLETED') {
         bg = const Color(0xFF10B981).withOpacity(0.15);
         fg = const Color(0xFF10B981);
       } else if (value == 'CALLING' || value == 'CONNECTED') {
-        bg = Colors.white.withOpacity(0.15);
-        fg = Colors.white;
+        bg = AppTheme.darkSurface;
+        fg = AppTheme.textPrimary;
       } else {
         bg = const Color(0xFFEF4444).withOpacity(0.15);
         fg = const Color(0xFFEF4444);
@@ -313,8 +314,8 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
         ),
       );
     } else if (isSentiment) {
-      Color bg = Colors.white12;
-      Color fg = Colors.white54;
+      Color bg = AppTheme.darkBorder;
+      Color fg = AppTheme.textSecondary;
       if (value == 'POSITIVE') {
         bg = const Color(0xFF10B981).withOpacity(0.15);
         fg = const Color(0xFF10B981);
@@ -340,7 +341,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
       children: [
         Text(
           label.toUpperCase(),
-          style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
+          style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10, fontWeight: FontWeight.bold),
         ),
         valueWidget,
       ],
@@ -352,9 +353,9 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0E),
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,13 +367,13 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                 child: Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: AppTheme.gold,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     _audioPlaying ? Icons.pause : Icons.play_arrow,
-                    color: Colors.black,
+                    color: Colors.white,
                     size: 18,
                   ),
                 ),
@@ -383,12 +384,12 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                 children: [
                   Text(
                     "AUDIO PLAYBACK",
-                    style: GoogleFonts.outfit(color: Colors.white38, fontSize: 8, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 8, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     _audioPlaying ? "Streaming Recording..." : "Call Audio Recording",
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                    style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -409,7 +410,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                   margin: const EdgeInsets.symmetric(horizontal: 1.5),
                   height: height,
                   decoration: BoxDecoration(
-                    color: _audioPlaying && isPassed ? const Color(0xFF22D3EE) : Colors.white10,
+                    color: _audioPlaying && isPassed ? const Color(0xFF22D3EE) : AppTheme.darkBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -426,27 +427,27 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0E),
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: Colors.white70, size: 16),
+              Icon(Icons.auto_awesome, color: AppTheme.textSecondary, size: 16),
               const SizedBox(width: 8),
               Text(
                 "AI CALL SUMMARY",
-                style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             lead.summary ?? "No conversation details or summary recorded for busy/unanswered calls.",
-            style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12, height: 1.5, fontWeight: FontWeight.w500),
+            style: GoogleFonts.outfit(color: AppTheme.textSecondary, fontSize: 12, height: 1.5, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -460,9 +461,9 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0C0E),
+        color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF1E1E22)),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -473,7 +474,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
               const SizedBox(width: 8),
               Text(
                 "CONVERSATIONAL TRANSCRIPT",
-                style: GoogleFonts.outfit(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 10, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -499,12 +500,12 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                           children: [
                             Text(
                               isAgent ? "AI Agent" : lead.name,
-                              style: GoogleFonts.outfit(color: Colors.white30, fontSize: 9, fontWeight: FontWeight.bold),
+                              style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 9, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               message['time'] ?? '',
-                              style: GoogleFonts.outfit(color: Colors.white12, fontSize: 9),
+                              style: GoogleFonts.outfit(color: AppTheme.darkBorder, fontSize: 9),
                             ),
                           ],
                         ),
@@ -513,19 +514,19 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isAgent ? Colors.white.withOpacity(0.04) : Colors.white,
+                          color: isAgent ? AppTheme.darkSurface : AppTheme.gold,
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(12),
                             topRight: const Radius.circular(12),
                             bottomLeft: isAgent ? Radius.zero : const Radius.circular(12),
                             bottomRight: isAgent ? const Radius.circular(12) : Radius.zero,
                           ),
-                          border: isAgent ? Border.all(color: Colors.white.withOpacity(0.05)) : null,
+                          border: isAgent ? Border.all(color: AppTheme.darkBorder) : null,
                         ),
                         child: Text(
                           message['text'] ?? '',
                           style: GoogleFonts.outfit(
-                            color: isAgent ? Colors.white : Colors.black,
+                            color: isAgent ? AppTheme.textPrimary : Colors.white,
                             fontSize: 12,
                             height: 1.4,
                           ),
@@ -542,11 +543,11 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
                 padding: const EdgeInsets.symmetric(vertical: 24.0),
                 child: Column(
                   children: [
-                    const Icon(Icons.phone_missed, color: Colors.white24, size: 24),
+                    Icon(Icons.phone_missed, color: AppTheme.textTertiary, size: 24),
                     const SizedBox(height: 8),
                     Text(
                       "No dialogue transcript captured for this call attempt.",
-                      style: GoogleFonts.outfit(color: Colors.white38, fontSize: 11),
+                      style: GoogleFonts.outfit(color: AppTheme.textTertiary, fontSize: 11),
                     ),
                   ],
                 ),

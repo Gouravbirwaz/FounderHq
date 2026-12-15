@@ -16,7 +16,7 @@ import pika
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.auth import require_roles
+from app.auth import create_access_token, require_roles
 from app.database import SessionLocal, client as mongo_client, engine
 from app.models.allocation import RoundAllocation
 from app.models.broadcast_log import AdminBroadcastLog
@@ -47,6 +47,8 @@ HUDDLE_SERVICE_URL = os.getenv("HUDDLE_SERVICE_URL", "http://127.0.0.1:5001").rs
 FUNDRAISE_WS_URL = os.getenv("FUNDRAISE_WS_URL", "http://127.0.0.1:5002").rstrip("/")
 RECOMMENDATION_SERVICE_URL = os.getenv("RECOMMENDATION_SERVICE_URL", "http://127.0.0.1:8003").rstrip("/")
 AGENTIC_SERVICE_URL = os.getenv("AGENTIC_SERVICE_URL", "http://127.0.0.1:8004").rstrip("/")
+AI_GATEWAY_URL = os.getenv("AI_GATEWAY_URL", "http://127.0.0.1:8006").rstrip("/")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 
 
 def _iso(val: Any) -> str:
@@ -57,9 +59,21 @@ def _iso(val: Any) -> str:
     return datetime.utcnow().isoformat()
 
 
-async def _fetch_league_admin_entries(request: Optional[Request] = None) -> List[Dict[str, Any]]:
+async def _fetch_league_admin_entries(
+    request: Optional[Request] = None,
+    admin_user: Optional[User] = None,
+) -> tuple[List[Dict[str, Any]], Optional[str]]:
     headers: Dict[str, str] = {}
-    if request:
+    if admin_user is not None:
+        tok = create_access_token(
+            {
+                "sub": str(admin_user.id),
+                "email": getattr(admin_user, "email", None),
+                "role": str(getattr(admin_user, "role", "admin")).lower(),
+            }
+        )
+        headers["authorization"] = f"Bearer {tok}"
+    elif request:
         auth_h = request.headers.get("authorization")
         if auth_h:
             headers["authorization"] = auth_h
@@ -67,10 +81,11 @@ async def _fetch_league_admin_entries(request: Optional[Request] = None) -> List
         async with httpx.AsyncClient() as http:
             resp = await http.get(f"{LEAGUE_SERVICE_URL}/admin/league/entries", headers=headers, timeout=3.0)
             if resp.status_code == 200 and isinstance(resp.json(), list):
-                return resp.json()
-    except Exception:
-        pass
-    return []
+                return resp.json(), None
+            return [], f"League service returned HTTP {resp.status_code}"
+    except Exception as exc:
+        print(f"[Admin] League service unreachable at {LEAGUE_SERVICE_URL}: {exc}")
+        return [], f"League service unreachable ({LEAGUE_SERVICE_URL})"
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -101,7 +116,7 @@ async def get_admin_overview(
         SafeAgreement.find_all().count(),
         VaultDocument.find_all().count(),
     )
-    arena_entries = await _fetch_league_admin_entries(request)
+    arena_entries, arena_error = await _fetch_league_admin_entries(request, admin_user=admin)
 
     pending_rounds = sum(1 for c in campaigns if c.status == "pending_approval")
     active_rounds = sum(1 for c in campaigns if c.status == "active")
@@ -164,6 +179,8 @@ async def get_admin_overview(
             "total_entries": len(arena_entries),
             "pending_review": pending_arena,
             "eligible_entries": eligible_arena,
+            "service_reachable": arena_error is None,
+            "error": arena_error,
         },
         "ecosystem": {
             "huddles": huddles,
@@ -466,7 +483,10 @@ async def get_health_matrix(admin: User = Depends(require_roles(["admin"]))):
         except Exception as exc:
             return {"name": "Redis Cache", "status": "offline", "latency_ms": None, "detail": str(exc)[:120]}
 
-    mongo_res, redis_res, pg_res, rmq_res, notif_res, league_res, huddle_res, fws_res, rec_res, ag_res = await asyncio.gather(
+    FUNDRAISING_SERVICE_URL = os.getenv("FUNDRAISING_SERVICE_URL", "http://127.0.0.1:8007").rstrip("/")
+    MARKET_SERVICE_URL = os.getenv("MARKET_SERVICE_URL", "http://127.0.0.1:8008").rstrip("/")
+
+    mongo_res, redis_res, pg_res, rmq_res, notif_res, league_res, huddle_res, fws_res, rec_res, ag_res, gw_res, fund_res, mkt_res, ollama_res = await asyncio.gather(
         _probe_mongo(),
         _probe_redis(),
         asyncio.to_thread(_probe_postgres),
@@ -477,6 +497,10 @@ async def get_health_matrix(admin: User = Depends(require_roles(["admin"]))):
         _probe_http("fundraise-ws", [f"{FUNDRAISE_WS_URL}/health", f"{FUNDRAISE_WS_URL}/", "http://127.0.0.1:5002/health"]),
         _probe_http("recommendation-service", [f"{RECOMMENDATION_SERVICE_URL}/health", "http://127.0.0.1:8003/health"]),
         _probe_http("agentic-service", [f"{AGENTIC_SERVICE_URL}/health", "http://127.0.0.1:8004/health"]),
+        _probe_http("ai-gateway", [f"{AI_GATEWAY_URL}/health", "http://127.0.0.1:8006/health"]),
+        _probe_http("fundraising-service", [f"{FUNDRAISING_SERVICE_URL}/health", "http://127.0.0.1:8007/health"]),
+        _probe_http("market-service", [f"{MARKET_SERVICE_URL}/health", "http://127.0.0.1:8008/health"]),
+        _probe_http("ollama", [f"{OLLAMA_BASE_URL}/api/tags", "http://127.0.0.1:11434/api/tags"]),
     )
 
     fcm_res = {
@@ -489,7 +513,7 @@ async def get_health_matrix(admin: User = Depends(require_roles(["admin"]))):
     return {
         "checked_at": datetime.utcnow().isoformat(),
         "datastores": [mongo_res, pg_res, redis_res, rmq_res, fcm_res],
-        "microservices": [notif_res, league_res, huddle_res, fws_res, rec_res, ag_res],
+        "microservices": [notif_res, league_res, huddle_res, fws_res, rec_res, ag_res, gw_res, fund_res, mkt_res, ollama_res],
     }
 
 
@@ -530,7 +554,7 @@ async def get_notification_targets(
         Campaign.find_all().sort("-created_at").to_list(),
         FundraiseSession.find_all().sort("-scheduled_at").to_list(),
     )
-    arena_entries = await _fetch_league_admin_entries(request)
+    arena_entries, arena_error = await _fetch_league_admin_entries(request, admin_user=admin)
 
     return {
         "users": [

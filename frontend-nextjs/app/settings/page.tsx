@@ -13,24 +13,24 @@ import { toast, ToastProvider } from '@/components/ui/Toast';
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────────
 const T = {
-    gold:         "#F5C563",
-    goldDim:      "rgba(245,197,99,0.18)",
-    goldHair:     "rgba(245,197,99,0.14)",
-    goldMicro:    "rgba(245,197,99,0.07)",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    upBorder:     "rgba(91,175,133,0.3)",
+    gold:         "var(--accent-violet, #3B82F6)",
+    goldDim:      "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldHair:     "var(--accent-border, rgba(59,130,246,0.34))",
+    goldMicro:    "var(--accent-soft, rgba(59,130,246,0.08))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    upBorder:     "rgba(16, 185, 129,0.3)",
     red:          "#EF4444",
     redBg:        "rgba(239,68,68,0.06)",
     redBorder:    "rgba(239,68,68,0.18)",
-    text:         "#F0EDE6",
-    textSub:      "#A09A8E",
-    textDim:      "#4D5265",
-    border:       "rgba(255,255,255,0.06)",
-    borderMid:    "rgba(255,255,255,0.10)",
-    base:         "#08080A",
-    surface:      "#0D0D10",
-    surfaceRaised: "#111116",
+    text:         "var(--text-primary, #F4F4F5)",
+    textSub:      "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
+    border:       "var(--border-subtle, #1F222B)", borderRadius: 12,
+    borderMid:    "var(--border-default, #27272A)",
+    base:         "var(--surface-0, #09090B)",
+    surface:      "var(--card-bg, #12141A)",
+    surfaceRaised: "var(--surface-2, #16181F)",
     mono:         "'DM Mono', monospace",
     serif:        "Georgia, 'Times New Roman', serif",
     display:      "Outfit, sans-serif",
@@ -48,7 +48,7 @@ const inputStyle: React.CSSProperties = {
     padding: "10px 0",
     outline: "none",
     letterSpacing: "0.02em",
-    borderRadius: 0,
+    borderRadius: 12,
     transition: "border-color 0.15s",
 };
 
@@ -111,9 +111,9 @@ function PrimaryButton({
             onClick={onClick}
             style={{
                 backgroundColor: T.gold,
-                color: "#000000",
+                color: "var(--accent-contrast, #FFFFFF)",
                 border: "none",
-                borderRadius: 0,
+                borderRadius: 12,
                 padding: "10px 22px",
                 fontFamily: T.mono,
                 fontSize: "11px",
@@ -135,7 +135,7 @@ function PrimaryButton({
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 const T_inputBorderHover = T.gold;
-const borderMid = "rgba(255,255,255,0.10)";
+const borderMid = "var(--border-default)";
 
 export default function SettingsPage() {
     const router = useRouter();
@@ -318,7 +318,7 @@ export default function SettingsPage() {
                                                     padding: "12px 0",
                                                     background: "none",
                                                     border: "none",
-                                                    borderRadius: 0,
+                                                    borderRadius: 12,
                                                     cursor: "pointer",
                                                     textAlign: "left",
                                                     borderLeft: active ? `2px solid ${T.gold}` : "2px solid transparent",
@@ -364,7 +364,7 @@ export default function SettingsPage() {
                                         padding: "10px 0",
                                         background: "none",
                                         border: "none",
-                                        borderRadius: 0,
+                                        borderRadius: 12,
                                         cursor: "pointer",
                                         textAlign: "left",
                                     }}
@@ -472,7 +472,7 @@ export default function SettingsPage() {
                                         {/* advisory note */}
                                         <div style={{
                                             backgroundColor: T.goldMicro,
-                                            border: `1px solid ${T.goldHair}`,
+                                            border: `1px solid ${T.goldHair}`, borderRadius: 12,
                                             padding: "12px 16px",
                                             marginBottom: "32px",
                                         }}>
@@ -561,7 +561,7 @@ export default function SettingsPage() {
                                             alignItems: "center",
                                             justifyContent: "space-between",
                                             padding: "16px 20px",
-                                            border: `1px solid ${subStatus.status === 'active' ? T.upBorder : T.borderMid}`,
+                                            border: `1px solid ${subStatus.status === 'active' ? T.upBorder : T.borderMid}`, borderRadius: 12,
                                             backgroundColor: subStatus.status === 'active' ? T.upBg : T.surface,
                                             marginBottom: "24px",
                                         }}>
@@ -590,7 +590,7 @@ export default function SettingsPage() {
                                                 letterSpacing: "0.1em",
                                                 textTransform: "uppercase",
                                                 color: subStatus.status === 'active' ? T.up : T.textDim,
-                                                border: `1px solid ${subStatus.status === 'active' ? T.upBorder : T.borderMid}`,
+                                                border: `1px solid ${subStatus.status === 'active' ? T.upBorder : T.borderMid}`, borderRadius: 8,
                                                 padding: "4px 10px",
                                             }}>
                                                 {subStatus.status}

@@ -196,3 +196,82 @@ async def test_partial_failure_and_checkpoint_resumability():
     # Competitor agent failure was isolated and recorded, yet workflow completed with partial outputs
     mock_err.assert_awaited_once()
     mock_complete.assert_awaited_once()
+    assert mock_complete.await_args.kwargs["status"] == "partial"
+    assert mock_complete.await_args.kwargs["overall_progress"] < 100
+
+
+@pytest.mark.asyncio
+async def test_all_agents_failed_marks_job_failed():
+    job_id = str(uuid.uuid4())
+    job_doc = {
+        "job_id": job_id,
+        "founder_id": "founder-1",
+        "original_request": "Analyze AI SaaS",
+        "status": "pending",
+        "research_plan": {
+            "interpreted_intent": "Analyze AI SaaS",
+            "selected_agents": ["research_agent", "validation_agent"],
+            "execution_phases": [["research_agent"], ["validation_agent"]],
+        },
+        "intermediate_results": {},
+    }
+
+    async def always_timeout(agent_id, jid, request, context, plan):
+        raise asyncio.TimeoutError()
+
+    with (
+        patch("app.workers.research_worker.mark_event_processed", AsyncMock(return_value=True)),
+        patch("app.workers.research_worker.get_job", AsyncMock(return_value=job_doc)),
+        patch("app.workers.research_worker.is_job_cancelled", AsyncMock(return_value=False)),
+        patch("app.workers.research_worker.update_job_status", AsyncMock(return_value=True)),
+        patch("app.workers.research_worker.update_agent_status", AsyncMock(return_value=True)),
+        patch("app.workers.research_worker.record_agent_error", AsyncMock(return_value=True)),
+        patch("app.workers.research_worker.save_research_report", AsyncMock()) as mock_save,
+        patch("app.workers.research_worker.complete_job", AsyncMock()) as mock_complete,
+        patch("app.workers.research_worker.fail_job", AsyncMock(return_value=True)) as mock_fail,
+        patch("app.workers.research_worker._emit_event", AsyncMock()),
+        patch("app.workers.research_worker.run_agent", side_effect=always_timeout),
+    ):
+        await run_research_job({
+            "event_id": str(uuid.uuid4()),
+            "event_type": "research.requested",
+            "job_id": job_id,
+            "founder_id": "founder-1",
+            "payload": {"original_request": "Analyze AI SaaS"},
+        })
+
+    mock_fail.assert_awaited_once()
+    mock_save.assert_not_awaited()
+    mock_complete.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_gateway_client_does_not_retry_read_timeout_across_hosts():
+    import httpx
+    from app import ai_gateway_client
+
+    fake_client = AsyncMock()
+    fake_client.is_closed = False
+    fake_client.post = AsyncMock(side_effect=httpx.ReadTimeout("timed out"))
+
+    with (
+        patch("app.ai_gateway_client._get_client", return_value=fake_client),
+        patch.dict("os.environ", {"AI_GATEWAY_URL": "http://localhost:8006"}),
+    ):
+        with pytest.raises(RuntimeError, match="timed out"):
+            await ai_gateway_client._post_gateway("/api/v1/gateway/generate-json", {"prompt": "hi"}, timeout=5.0)
+
+    assert fake_client.post.await_count == 1
+
+
+def test_build_search_query_strips_conversational_boilerplate():
+    from app.agents.executors import _build_search_query
+
+    q = _build_search_query(
+        "I want to launch an AI recruitment SaaS for small businesses in India. "
+        "Analyze the market, identify competitors, understand pricing models.",
+        suffix="competitors pricing",
+    )
+    assert "AI recruitment SaaS small businesses India" in q
+    assert "I want to launch" not in q
+    assert "Analyze the market" not in q

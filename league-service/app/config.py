@@ -29,6 +29,7 @@ def _derive_fernet_key(raw_secret: str) -> bytes:
 @dataclass(frozen=True)
 class Settings:
     database_url: str
+    database_read_url: str
     rabbitmq_url: str
     jwt_secret: str
     jwt_algorithm: str
@@ -69,11 +70,18 @@ def get_settings() -> Settings:
     )
     allowed_mimes = tuple(m.strip().lower() for m in raw_mimes.split(",") if m.strip())
 
+    primary_db_url = os.getenv(
+        "LEAGUE_DATABASE_URL",
+        os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/league_db"),
+    )
+    read_db_url = os.getenv(
+        "LEAGUE_DATABASE_READ_URL",
+        os.getenv("DATABASE_READ_URL", primary_db_url),
+    )
+
     return Settings(
-        database_url=os.getenv(
-            "LEAGUE_DATABASE_URL",
-            os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/league_db"),
-        ),
+        database_url=primary_db_url,
+        database_read_url=read_db_url,
         rabbitmq_url=os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
         jwt_secret=jwt_secret,
         jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),

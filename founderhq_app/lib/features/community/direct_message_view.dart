@@ -20,20 +20,20 @@ class DirectMessageView extends ConsumerWidget {
     final conversationsAsync = ref.watch(conversationsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leadingWidth: Navigator.canPop(context) ? 56 : 64,
         leading: Navigator.canPop(context)
-            ? const BackButton(color: Colors.white)
+            ? BackButton(color: AppTheme.textPrimary)
             : const SizedBox.shrink(),
         centerTitle: false,
-        title: const Text('Messages', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text('Messages', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
       ),
       body: conversationsAsync.when(
         data: (conversations) {
           if (conversations.isEmpty) {
-            return const Center(child: Text('No conversations yet.', style: TextStyle(color: Color(0xFFA1A1AA))));
+            return Center(child: Text('No conversations yet.', style: TextStyle(color: AppTheme.textSecondary)));
           }
           return ListView.builder(
             itemCount: conversations.length,
@@ -55,17 +55,17 @@ class DirectMessageView extends ConsumerWidget {
                   )));
                 },
                 leading: CircleAvatar(
-                  backgroundColor: Colors.white.withOpacity(0.1),
-                  child: Text(name.isNotEmpty ? name[0] : '?', style: const TextStyle(color: Colors.white)),
+                  backgroundColor: AppTheme.darkSurface,
+                  child: Text(name.isNotEmpty ? name[0] : '?', style: TextStyle(color: AppTheme.textPrimary)),
                 ),
-                title: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                subtitle: Text(lastMsg, style: const TextStyle(color: Color(0xFFA1A1AA)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: Text(time, style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12)),
+                title: Text(name, style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+                subtitle: Text(lastMsg, style: TextStyle(color: AppTheme.textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: Text(time, style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
               );
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+        loading: () => Center(child: CircularProgressIndicator(color: AppTheme.gold)),
         error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.redAccent))),
       ),
     );
@@ -158,13 +158,13 @@ class _ChatViewState extends ConsumerState<ChatView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
-        title: Text(widget.receiverName, style: const TextStyle(color: Colors.white, fontSize: 16)),
+        title: Text(widget.receiverName, style: TextStyle(color: AppTheme.textPrimary, fontSize: 16)),
         centerTitle: false,
       ),
       body: _isLoading 
-        ? const Center(child: CircularProgressIndicator(color: Colors.white))
+        ? Center(child: CircularProgressIndicator(color: AppTheme.gold))
         : Column(
         children: [
           Expanded(
@@ -182,16 +182,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(
-                      color: isMe ? Colors.white : const Color(0xFF1E1E22),
+                      color: isMe ? AppTheme.gold : AppTheme.darkSurface,
                       borderRadius: BorderRadius.circular(20).copyWith(
                         bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
                         bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
                       ),
-                      border: isMe ? null : Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+                      border: isMe ? null : Border.all(color: AppTheme.darkBorder, width: 1),
                     ),
                     child: Text(
                       msg['text'] ?? '',
-                      style: TextStyle(color: isMe ? Colors.black : Colors.white),
+                      style: TextStyle(color: isMe ? Colors.white : AppTheme.textPrimary),
                     ),
                   ),
                 );
@@ -201,8 +201,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
           Container(
             padding: const EdgeInsets.only(left: 16, right: 8, top: 8, bottom: 24),
             decoration: BoxDecoration(
-              color: Colors.black,
-              border: Border(top: BorderSide(color: Colors.white.withOpacity(0.08), width: 1)),
+              color: AppTheme.darkCard,
+              border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 1)),
             ),
             child: Row(
               children: [
@@ -210,16 +210,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   child: TextField(
                     controller: _controller,
                     maxLines: null,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Type a message...',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
+                      hintStyle: TextStyle(color: AppTheme.textTertiary),
                       border: InputBorder.none,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.send, color: Colors.white),
+                  icon: Icon(Icons.send, color: AppTheme.textPrimary),
                   onPressed: _sendMessage,
                 ),
               ],

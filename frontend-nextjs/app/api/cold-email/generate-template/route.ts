@@ -22,10 +22,12 @@ export async function POST(req: NextRequest) {
         const leadIndustry = lead_sample.industry || "Technology";
         const instructions = custom_instructions || service_description || "";
 
-        // 1. Try Gemini API directly if key is present
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (apiKey) {
-            const prompt = `You are an elite cold email copywriter crafting high-converting outbound outreach for an entrepreneur.
+        // 1. Route through centralized AI Gateway microservice (with local fallback)
+        const gatewayUrls = [
+            (process.env.AI_GATEWAY_URL || "http://ai-gateway:8006").replace(/\/+$/, ""),
+            "http://127.0.0.1:8006",
+        ];
+        const prompt = `You are an elite cold email copywriter crafting high-converting outbound outreach for an entrepreneur.
 
 COMPANY INFORMATION:
 Name: ${companyName}
@@ -62,35 +64,30 @@ Return ONLY a strict JSON object with these keys:
   "cta_url": "${website || '#'}"
 }`;
 
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-flash-latest"];
-            for (const model of models) {
-                try {
-                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: prompt }] }],
-                            generationConfig: {
-                                responseMimeType: "application/json",
-                                temperature: 0.7,
-                                maxOutputTokens: 2048
-                            }
-                        })
-                    });
+        for (const baseUrl of Array.from(new Set(gatewayUrls))) {
+            try {
+                const resp = await fetch(`${baseUrl}/api/v1/gateway/generate-json`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        prompt,
+                        task_name: "cold_email_prompt",
+                        temperature: 0.7,
+                        max_tokens: 2048,
+                        use_cache: false,
+                    }),
+                    signal: AbortSignal.timeout(30000),
+                });
 
-                    if (resp.ok) {
-                        const json = await resp.json();
-                        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-                        if (text) {
-                            const parsed = JSON.parse(text);
-                            if (parsed.subject && parsed.body_html) {
-                                return NextResponse.json(parsed);
-                            }
-                        }
+                if (resp.ok) {
+                    const data = await resp.json();
+                    const parsed = data?.parsed_json;
+                    if (parsed?.subject && parsed?.body_html) {
+                        return NextResponse.json(parsed);
                     }
-                } catch (e) {
-                    // Try next model or fallback
                 }
+            } catch {
+                // Try next URL or fall back to deterministic template engine
             }
         }
 

@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/api";
 import { StartupLeagueSection, type LeagueConfigResponse } from "@/components/market/StartupLeagueSection";
+import { APP_THEME } from "@/lib/theme";
 
 /* ─── Outstanding shares mapping ─── */
 const OUTSTANDING_SHARES: Record<string, number> = {
@@ -30,22 +31,22 @@ const ALL_SYMBOLS = SECTORS.flatMap(s =>
     s.symbols.map(sym => ({ ...sym, sector: s.label, sectorColor: s.color }))
 );
 
-/* ─── Design tokens ─── */
+/* ─── Design tokens (Matched with founderhq_app AppTheme) ─── */
 const T = {
-    gold: "#F5C563",
-    goldMuted: "#F5C56322",
-    navy: "#0B0F1A",
-    surface1: "var(--surface-1, #10141F)",
-    surface2: "var(--surface-2, #161B2A)",
-    border: "rgba(255,255,255,0.07)",
-    borderStrong: "rgba(255,255,255,0.13)",
-    text: "var(--text-primary, #F0EDE6)",
-    textMuted: "var(--text-secondary, #8A8F9E)",
-    textDim: "var(--text-tertiary, #4D5265)",
-    up: "#5BAF85",
-    down: "#C46A6A",
-    upBg: "rgba(91,175,133,0.08)",
-    downBg: "rgba(196,106,106,0.08)",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    navy:         APP_THEME.bg,
+    surface1:     APP_THEME.card,
+    surface2:     APP_THEME.surface,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    up:           APP_THEME.up,
+    down:         APP_THEME.down,
+    upBg:         APP_THEME.upBg,
+    downBg:       APP_THEME.downBg,
 };
 
 /* ────────── Sparkline ────────── */
@@ -94,7 +95,7 @@ function TickerBadge({ symbol, color }: { symbol: string; color: string }) {
     return (
         <div style={{
             width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center",
-            border: `1px solid ${color}30`, background: `${color}0D`,
+            border: `1px solid color-mix(in srgb, ${color} 19%, transparent)`, borderRadius: 12, background: `color-mix(in srgb, ${color} 5%, transparent)`,
             fontFamily: "'DM Mono', monospace", fontSize: 9, fontWeight: 600,
             color, letterSpacing: "0.08em", flexShrink: 0,
         }}>
@@ -368,11 +369,11 @@ function LargeChart({
                 {/* Crosshair Overlay */}
                 {hoverX !== null && hoverY !== null && (
                     <g pointerEvents="none">
-                        <line x1={hoverX} y1={padTop - 8} x2={hoverX} y2={padTop + plotH} stroke={`${T.gold}66`} strokeDasharray="3,3" strokeWidth={1} />
-                        <line x1={0} y1={hoverY} x2={plotW} y2={hoverY} stroke={`${T.gold}66`} strokeDasharray="3,3" strokeWidth={1} />
+                        <line x1={hoverX} y1={padTop - 8} x2={hoverX} y2={padTop + plotH} stroke={`color-mix(in srgb, ${T.gold} 40%, transparent)`} strokeDasharray="3,3" strokeWidth={1} />
+                        <line x1={0} y1={hoverY} x2={plotW} y2={hoverY} stroke={`color-mix(in srgb, ${T.gold} 40%, transparent)`} strokeDasharray="3,3" strokeWidth={1} />
                         <circle cx={hoverX} cy={hoverY} r={3.5} fill={T.gold} />
                         <rect x={plotW + 4} y={hoverY - 9} width={padRight - 6} height={18} fill={T.gold} />
-                        <text x={plotW + 8} y={hoverY + 3} fill="#0B0908" style={{ fontSize: 9, fontWeight: 700, fontFamily: "'DM Mono', monospace" }}>
+                        <text x={plotW + 8} y={hoverY + 3} fill="var(--surface-0, #000000)" style={{ fontSize: 9, fontWeight: 700, fontFamily: "'DM Mono', monospace" }}>
                             ${hoverVal >= 1000 ? hoverVal.toLocaleString(undefined, { maximumFractionDigits: 1 }) : hoverVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                         </text>
                     </g>
@@ -424,7 +425,7 @@ function ChangePill({ pct }: { pct: number }) {
             background: flat ? "transparent" : up ? T.upBg : T.downBg,
             color: flat ? T.textDim : up ? T.up : T.down,
             fontFamily: "'DM Mono', monospace", fontSize: 10, fontWeight: 500,
-            border: `1px solid ${flat ? T.border : up ? T.up + "28" : T.down + "28"}`,
+            border: `1px solid ${flat ? T.border : up ? T.up + "28" : T.down + "28"}`, borderRadius: 8,
             letterSpacing: "0.04em",
         }}>
             {up ? <ArrowUpRight size={10} /> : flat ? null : <ArrowDownRight size={10} />}
@@ -718,7 +719,7 @@ export default function MarketPage() {
                                             <div
                                                 role="tablist"
                                                 aria-label="Terminal Section Switcher"
-                                                style={{ display: "flex", border: `1px solid #B8892A55`, background: "#0E0C0A" }}
+                                                style={{ display: "flex", border: `1px solid var(--accent-border, rgba(255,255,255,0.28))`, borderRadius: 12, background: "var(--card-bg, #0C0C0E)", overflow: "hidden" }}
                                             >
                                                 <button
                                                     role="tab"
@@ -726,7 +727,7 @@ export default function MarketPage() {
                                                     onClick={() => setTerminalSection("markets")}
                                                     style={{
                                                         padding: "7px 14px",
-                                                        background: terminalSection === "markets" ? "#B8892A22" : "transparent",
+                                                        background: terminalSection === "markets" ? "var(--accent-soft, rgba(255,255,255,0.09))" : "transparent",
                                                         border: "none",
                                                         color: terminalSection === "markets" ? T.gold : T.textMuted,
                                                         fontFamily: "'DM Mono', monospace",
@@ -744,10 +745,10 @@ export default function MarketPage() {
                                                     onClick={() => setTerminalSection("league")}
                                                     style={{
                                                         padding: "7px 14px",
-                                                        background: terminalSection === "league" ? T.gold : "transparent",
+                                                        background: terminalSection === "league" ? "var(--accent-cta, #2563EB)" : "transparent",
                                                         border: "none",
-                                                        borderLeft: `1px solid #B8892A55`,
-                                                        color: terminalSection === "league" ? "#0B0908" : T.gold,
+                                                        borderLeft: `1px solid var(--accent-border, rgba(59,130,246,0.34))`,
+                                                        color: terminalSection === "league" ? "var(--accent-contrast, #FFFFFF)" : T.gold,
                                                         fontFamily: "'DM Mono', monospace",
                                                         fontSize: 9,
                                                         fontWeight: 600,
@@ -774,7 +775,7 @@ export default function MarketPage() {
                             <>
 
                             {/* Quick-list grid */}
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 1, border: borderLine, marginBottom: 32 }}>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 1, border: borderLine, borderRadius: 12, marginBottom: 32 }}>
                                 {[
                                     { label: "Hot List", icon: <Flame size={11} color={T.gold} />, items: quickLists.hot.map(sym => ({ sym, def: ALL_SYMBOLS.find(s => s.symbol === sym), pd: prices[sym] })), valueKey: "price" as const },
                                     { label: "Recent Listings", icon: <Plus size={11} color="#9B7FE8" />, items: quickLists.recent.map(sym => ({ sym, def: ALL_SYMBOLS.find(s => s.symbol === sym), pd: prices[sym] })), valueKey: "price" as const },
@@ -836,14 +837,14 @@ export default function MarketPage() {
                                     <input type="text" placeholder="Search symbol…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                                         style={{
                                             paddingLeft: 28, paddingRight: 12, paddingTop: 7, paddingBottom: 7,
-                                            background: "transparent", border: borderLine,
+                                            background: "transparent", border: borderLine, borderRadius: 12,
                                             fontFamily: "'DM Mono', monospace", fontSize: 11, color: T.text, outline: "none", width: 200,
                                         }} />
                                 </div>
                             </div>
 
                             {/* Table */}
-                            <div style={{ border: borderLine, overflow: "hidden" }}>
+                            <div style={{ border: borderLine, borderRadius: 12, overflow: "hidden" }}>
                                 <div style={{ overflowX: "auto" }}>
                                     <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
                                         <thead>
@@ -874,7 +875,7 @@ export default function MarketPage() {
                                                         <td style={{ padding: "12px 16px" }} onClick={e => e.stopPropagation()}>
                                                             <button onClick={() => toggleFavorite(sym.symbol)}
                                                                 style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
-                                                                <Star size={12} style={{ color: isFav ? "#F5C563" : T.textDim, fill: isFav ? "#F5C563" : "none" }} />
+                                                                <Star size={12} style={{ color: isFav ? "var(--accent-violet, #FFFFFF)" : T.textDim, fill: isFav ? "var(--accent-violet, #FFFFFF)" : "none" }} />
                                                             </button>
                                                         </td>
                                                         <td style={{ padding: "12px 16px" }}>
@@ -883,7 +884,7 @@ export default function MarketPage() {
                                                                 <div>
                                                                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                                         <span style={{ fontSize: 13, fontWeight: 500, color: T.text }}>{sym.displayName}</span>
-                                                                        <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.textDim, letterSpacing: "0.1em", border: `1px solid ${T.border}`, padding: "1px 5px" }}>{sym.exchange}</span>
+                                                                        <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.textDim, letterSpacing: "0.1em", border: `1px solid ${T.border}`, borderRadius: 8, padding: "1px 5px" }}>{sym.exchange}</span>
                                                                     </div>
                                                                     <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: T.textDim }}>{sym.symbol}</span>
                                                                 </div>
@@ -914,7 +915,7 @@ export default function MarketPage() {
                                                         <td style={{ padding: "12px 16px", textAlign: "right" }} onClick={e => e.stopPropagation()}>
                                                             <button onClick={() => setSelectedSymbol(sym.symbol)}
                                                                 style={{
-                                                                    background: "transparent", border: borderLine,
+                                                                    background: "transparent", border: borderLine, borderRadius: 8,
                                                                     color: T.textMuted, fontFamily: "'DM Mono', monospace",
                                                                     fontSize: 9, letterSpacing: "0.1em", padding: "5px 10px",
                                                                     cursor: "pointer", textTransform: "uppercase" as const,
@@ -965,7 +966,7 @@ export default function MarketPage() {
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, borderBottom: borderLine, paddingBottom: 14, marginBottom: 18 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                                     <button onClick={() => setSelectedSymbol(null)}
-                                        style={{ background: "transparent", border: borderLine, color: T.textMuted, fontFamily: "'DM Mono', monospace", fontSize: 9, letterSpacing: "0.1em", padding: "6px 12px", cursor: "pointer", textTransform: "uppercase" }}>
+                                        style={{ background: "transparent", border: borderLine, borderRadius: 12, color: T.textMuted, fontFamily: "'DM Mono', monospace", fontSize: 9, letterSpacing: "0.1em", padding: "6px 12px", cursor: "pointer", textTransform: "uppercase" }}>
                                         ← Markets
                                     </button>
                                     <span style={{ color: T.textDim, fontSize: 11 }}>/</span>
@@ -979,7 +980,7 @@ export default function MarketPage() {
                                         style={{
                                             display: "inline-flex", alignItems: "center", gap: 6,
                                             background: isFav ? T.goldMuted : "transparent",
-                                            border: `1px solid ${isFav ? T.gold + "55" : T.border}`,
+                                            border: `1px solid ${isFav ? T.gold + "55" : T.border}`, borderRadius: 8,
                                             color: isFav ? T.gold : T.textMuted,
                                             fontFamily: "'DM Mono', monospace", fontSize: 9, letterSpacing: "0.1em",
                                             padding: "5px 11px", cursor: "pointer", textTransform: "uppercase",
@@ -992,7 +993,7 @@ export default function MarketPage() {
                                         onClick={() => setRightPanelTab("alerts")}
                                         style={{
                                             display: "inline-flex", alignItems: "center", gap: 6,
-                                            background: "transparent", border: borderLine,
+                                            background: "transparent", border: borderLine, borderRadius: 8,
                                             color: T.textMuted, fontFamily: "'DM Mono', monospace", fontSize: 9,
                                             letterSpacing: "0.1em", padding: "5px 11px", cursor: "pointer", textTransform: "uppercase",
                                         }}
@@ -1009,7 +1010,7 @@ export default function MarketPage() {
 
                             {/* ── Binance / Groww Style Full-Width Ticker Strip ── */}
                             <div style={{
-                                border: borderLine, background: T.surface1, padding: "18px 20px", marginBottom: 20,
+                                border: borderLine, borderRadius: 12, background: T.surface1, padding: "18px 20px", marginBottom: 20,
                                 display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 20,
                             }}>
                                 {/* Left: Identity + Price */}
@@ -1019,7 +1020,7 @@ export default function MarketPage() {
                                         <div>
                                             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                                 <h2 style={{ fontSize: 19, fontWeight: 600, color: T.text, margin: 0, letterSpacing: "-0.01em" }}>{selectedDef.displayName}</h2>
-                                                <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, border: `1px solid ${T.gold}45`, color: T.gold, padding: "2px 7px", letterSpacing: "0.12em" }}>
+                                                <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, border: `1px solid color-mix(in srgb, ${T.gold} 27%, transparent)`, borderRadius: 8, color: T.gold, padding: "2px 7px", letterSpacing: "0.12em" }}>
                                                     {selectedDef.exchange}
                                                 </span>
                                             </div>
@@ -1068,7 +1069,7 @@ export default function MarketPage() {
                                 <div style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
 
                                     {/* Chart Workspace Box */}
-                                    <div style={{ border: borderLine, background: T.surface1 }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, background: T.surface1 }}>
                                         {/* Chart Toolbar: Working Timeframes + Area/Candle Switch */}
                                         <div style={{
                                             display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12,
@@ -1100,13 +1101,13 @@ export default function MarketPage() {
                                                     fontFamily: "'DM Mono', monospace", fontSize: 9, letterSpacing: "0.06em",
                                                     color: periodPct >= 0 ? T.up : T.down,
                                                     background: periodPct >= 0 ? T.upBg : T.downBg,
-                                                    border: `1px solid ${periodPct >= 0 ? T.up + "30" : T.down + "30"}`,
+                                                    border: `1px solid ${periodPct >= 0 ? T.up + "30" : T.down + "30"}`, borderRadius: 8,
                                                     padding: "3px 8px",
                                                 }}>
                                                     {timeframe} {periodPct >= 0 ? "+" : ""}{periodPct.toFixed(2)}%
                                                 </span>
 
-                                                <div style={{ display: "flex", border: borderLine }}>
+                                                <div style={{ display: "flex", border: borderLine, borderRadius: 12 }}>
                                                     <button
                                                         onClick={() => setChartMode("area")}
                                                         style={{
@@ -1159,8 +1160,8 @@ export default function MarketPage() {
                                                         TODAY&apos;S HIGH: <strong style={{ color: T.text }}>${highPx.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
                                                     </span>
                                                 </div>
-                                                <div style={{ position: "relative", height: 4, background: "rgba(255,255,255,0.08)", marginBottom: 16 }}>
-                                                    <div style={{ width: `${dayPosPct}%`, height: "100%", background: `linear-gradient(90deg, ${T.gold}55, ${T.gold})` }} />
+                                                <div style={{ position: "relative", height: 4, background: "var(--border-subtle)", marginBottom: 16 }}>
+                                                    <div style={{ width: `${dayPosPct}%`, height: "100%", background: `linear-gradient(90deg, color-mix(in srgb, ${T.gold} 33%, transparent), ${T.gold})` }} />
                                                     <div style={{
                                                         position: "absolute", left: `${dayPosPct}%`, top: -4,
                                                         width: 2, height: 12, background: T.gold, transform: "translateX(-1px)",
@@ -1185,7 +1186,7 @@ export default function MarketPage() {
                                     </div>
 
                                     {/* ── Bottom Pro Intelligence Tabs (Fundamentals / Depth / Alerts) ── */}
-                                    <div style={{ border: borderLine, background: T.surface1 }}>
+                                    <div style={{ border: borderLine, borderRadius: 12, background: T.surface1 }}>
                                         <div style={{ display: "flex", borderBottom: borderLine, padding: "0 16px", overflowX: "auto" }}>
                                             {[
                                                 { id: "overview" as const, label: "Overview & Fundamentals" },
@@ -1224,7 +1225,7 @@ export default function MarketPage() {
                                                             { label: "Risk Classification", value: analysisData?.analysis?.risk_profile || "Calculated" },
                                                             { label: "Market Posture", value: analysisData?.analysis?.condition || "Active Coverage" },
                                                         ].map((f, idx) => (
-                                                            <div key={idx} style={{ border: borderLine, padding: "12px 14px", background: T.surface2 }}>
+                                                            <div key={idx} style={{ border: borderLine, borderRadius: 12, padding: "12px 14px", background: T.surface2 }}>
                                                                 <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, letterSpacing: "0.13em", color: T.textDim, textTransform: "uppercase", margin: "0 0 6px" }}>{f.label}</p>
                                                                 <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, fontWeight: 500, color: T.text, margin: 0 }}>{f.value}</p>
                                                             </div>
@@ -1232,7 +1233,7 @@ export default function MarketPage() {
                                                     </div>
 
                                                     {analysisData?.analysis && (
-                                                        <div style={{ border: borderLine, padding: "16px", background: T.surface2, display: "flex", flexDirection: "column", gap: 10 }}>
+                                                        <div style={{ border: borderLine, borderRadius: 12, padding: "16px", background: T.surface2, display: "flex", flexDirection: "column", gap: 10 }}>
                                                             <SectionLabel>Strategic Thesis Summary</SectionLabel>
                                                             <p style={{ fontSize: 13, color: T.text, margin: 0, lineHeight: 1.6 }}>
                                                                 {analysisData.analysis.founder_need}
@@ -1251,13 +1252,13 @@ export default function MarketPage() {
                                                         <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: T.textMuted, letterSpacing: "0.1em", textTransform: "uppercase" }}>
                                                             INDICATIVE BID / ASK LADDER (AROUND LIVE SPOT)
                                                         </span>
-                                                        <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: T.gold, border: `1px solid ${T.gold}35`, padding: "2px 8px" }}>
+                                                        <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: T.gold, border: `1px solid color-mix(in srgb, ${T.gold} 21%, transparent)`, borderRadius: 8, padding: "2px 8px" }}>
                                                             SPREAD: ${orderBook.spreadAmt.toFixed(2)} ({orderBook.spreadPct.toFixed(3)}%)
                                                         </span>
                                                     </div>
                                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                                                         {/* Bids */}
-                                                        <div style={{ border: borderLine }}>
+                                                        <div style={{ border: borderLine, borderRadius: 12 }}>
                                                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", padding: "8px 12px", borderBottom: borderLine, fontFamily: "'DM Mono', monospace", fontSize: 8, letterSpacing: "0.12em", color: T.textDim }}>
                                                                 <span>BID PRICE</span>
                                                                 <span style={{ textAlign: "right" }}>EST. SIZE</span>
@@ -1271,7 +1272,7 @@ export default function MarketPage() {
                                                             ))}
                                                         </div>
                                                         {/* Asks */}
-                                                        <div style={{ border: borderLine }}>
+                                                        <div style={{ border: borderLine, borderRadius: 12 }}>
                                                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", padding: "8px 12px", borderBottom: borderLine, fontFamily: "'DM Mono', monospace", fontSize: 8, letterSpacing: "0.12em", color: T.textDim }}>
                                                                 <span>ASK PRICE</span>
                                                                 <span style={{ textAlign: "right" }}>EST. SIZE</span>
@@ -1294,17 +1295,17 @@ export default function MarketPage() {
                                                         <SectionLabel>Configured Triggers for {selectedDef.symbol}</SectionLabel>
                                                         <button
                                                             onClick={fetchAlerts}
-                                                            style={{ background: "transparent", border: borderLine, color: T.textMuted, fontFamily: "'DM Mono', monospace", fontSize: 9, padding: "4px 10px", cursor: "pointer", letterSpacing: "0.08em" }}
+                                                            style={{ background: "transparent", border: borderLine, borderRadius: 8, color: T.textMuted, fontFamily: "'DM Mono', monospace", fontSize: 9, padding: "4px 10px", cursor: "pointer", letterSpacing: "0.08em" }}
                                                         >
                                                             {loadingAlerts ? "SYNCING..." : "REFRESH"}
                                                         </button>
                                                     </div>
                                                     {symbolAlerts.length === 0 ? (
-                                                        <div style={{ border: borderLine, padding: "24px", textAlign: "center", color: T.textDim, fontFamily: "'DM Mono', monospace", fontSize: 10 }}>
+                                                        <div style={{ border: borderLine, borderRadius: 14, padding: "24px", textAlign: "center", color: T.textDim, fontFamily: "'DM Mono', monospace", fontSize: 10 }}>
                                                             NO ACTIVE PRICE ALERTS FOR {selectedDef.symbol}. USE THE RIGHT RAIL TO SET A THRESHOLD.
                                                         </div>
                                                     ) : (
-                                                        <div style={{ border: borderLine }}>
+                                                        <div style={{ border: borderLine, borderRadius: 12 }}>
                                                             {symbolAlerts.map((al, idx) => (
                                                                 <div key={al.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 14px", borderBottom: idx < symbolAlerts.length - 1 ? borderLine : "none" }}>
                                                                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1312,7 +1313,7 @@ export default function MarketPage() {
                                                                             fontFamily: "'DM Mono', monospace", fontSize: 9, fontWeight: 600,
                                                                             color: al.direction === "above" ? T.up : T.down,
                                                                             background: al.direction === "above" ? T.upBg : T.downBg,
-                                                                            border: `1px solid ${al.direction === "above" ? T.up + "35" : T.down + "35"}`,
+                                                                            border: `1px solid ${al.direction === "above" ? T.up + "35" : T.down + "35"}`, borderRadius: 8,
                                                                             padding: "2px 8px", textTransform: "uppercase",
                                                                         }}>
                                                                             {al.direction}
@@ -1327,7 +1328,7 @@ export default function MarketPage() {
                                                                     <button
                                                                         onClick={() => handleDeleteAlert(al.id)}
                                                                         aria-label="Delete alert"
-                                                                        style={{ background: "transparent", border: borderLine, color: T.down, padding: "5px 8px", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                                                                        style={{ background: "transparent", border: borderLine, borderRadius: 8, color: T.down, padding: "5px 8px", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                                                                     >
                                                                         <Trash2 size={12} />
                                                                     </button>
@@ -1342,7 +1343,7 @@ export default function MarketPage() {
                                 </div>
 
                                 {/* ── Right Sticky Rail: Binance/Groww Command Drawer ── */}
-                                <div style={{ border: borderLine, position: "sticky", top: 24, background: T.surface2 }}>
+                                <div style={{ border: borderLine, borderRadius: 12, position: "sticky", top: 24, background: T.surface2 }}>
                                     {/* Dual Tab Header */}
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderBottom: borderLine }}>
                                         <button
@@ -1391,7 +1392,7 @@ export default function MarketPage() {
                                                 </p>
                                             ) : analysisData?.analysis ? (
                                                 <>
-                                                    <div style={{ border: borderLine, padding: "12px 14px", background: T.surface1 }}>
+                                                    <div style={{ border: borderLine, borderRadius: 12, padding: "12px 14px", background: T.surface1 }}>
                                                         <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.textDim, letterSpacing: "0.14em", textTransform: "uppercase", margin: "0 0 6px" }}>
                                                             Strategic Role
                                                         </p>
@@ -1407,7 +1408,7 @@ export default function MarketPage() {
                                                         <span style={{
                                                             display: "inline-block",
                                                             fontFamily: "'DM Mono', monospace", fontSize: 9, fontWeight: 600,
-                                                            background: T.goldMuted, border: `1px solid ${T.gold}40`,
+                                                            background: T.goldMuted, border: `1px solid color-mix(in srgb, ${T.gold} 25%, transparent)`, borderRadius: 8,
                                                             color: T.gold, padding: "4px 9px", letterSpacing: "0.09em",
                                                         }}>
                                                             {analysisData.analysis.condition.toUpperCase()}
@@ -1476,7 +1477,7 @@ export default function MarketPage() {
                                             {/* Price Alert Ticket (Binance-style Direction Toggle) */}
                                             <div>
                                                 <SectionLabel>Price Alert Trigger</SectionLabel>
-                                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: borderLine, marginBottom: 10 }}>
+                                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: borderLine, borderRadius: 12, marginBottom: 10 }}>
                                                     {(["above", "below"] as const).map((dir) => {
                                                         const active = alertDir === dir;
                                                         const activeColor = dir === "above" ? T.up : T.down;
@@ -1498,7 +1499,7 @@ export default function MarketPage() {
                                                     })}
                                                 </div>
 
-                                                <div style={{ display: "flex", alignItems: "center", border: borderLine, background: T.surface1, padding: "8px 12px", marginBottom: 8 }}>
+                                                <div style={{ display: "flex", alignItems: "center", border: borderLine, borderRadius: 12, background: T.surface1, padding: "8px 12px", marginBottom: 8 }}>
                                                     <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: T.textDim, marginRight: 8 }}>USD</span>
                                                     <input
                                                         type="number"
@@ -1519,7 +1520,7 @@ export default function MarketPage() {
                                                                     setAlertThreshold((livePx * (1 + pct / 100)).toFixed(2));
                                                                 }}
                                                                 style={{
-                                                                    background: "transparent", border: borderLine,
+                                                                    background: "transparent", border: borderLine, borderRadius: 8,
                                                                     color: pct >= 0 ? T.up : T.down,
                                                                     fontFamily: "'DM Mono', monospace", fontSize: 9, padding: "5px 0", cursor: "pointer",
                                                                 }}
@@ -1534,8 +1535,8 @@ export default function MarketPage() {
                                                     onClick={handleSetAlert}
                                                     disabled={settingAlert || !alertThreshold}
                                                     style={{
-                                                        width: "100%", background: T.gold, border: `1px solid ${T.gold}`,
-                                                        color: "#0B0908", fontFamily: "'DM Mono', monospace", fontSize: 10, fontWeight: 700,
+                                                        width: "100%", background: "var(--accent-cta, #2563EB)", border: "1px solid var(--accent-cta, #2563EB)", borderRadius: 12,
+                                                        color: "var(--accent-contrast, #FFFFFF)", fontFamily: "'DM Mono', monospace", fontSize: 10, fontWeight: 700,
                                                         letterSpacing: "0.12em", padding: "10px 14px", cursor: "pointer", textTransform: "uppercase",
                                                         opacity: (settingAlert || !alertThreshold) ? 0.55 : 1,
                                                     }}
@@ -1551,7 +1552,7 @@ export default function MarketPage() {
                                                     Model surplus treasury exposure against a ${treasuryReserveUsd.toLocaleString()} baseline reserve.
                                                 </p>
 
-                                                <div style={{ display: "flex", alignItems: "center", border: borderLine, background: T.surface1, padding: "8px 12px", marginBottom: 8 }}>
+                                                <div style={{ display: "flex", alignItems: "center", border: borderLine, borderRadius: 12, background: T.surface1, padding: "8px 12px", marginBottom: 8 }}>
                                                     <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: T.textDim, marginRight: 8 }}>ALLOC $</span>
                                                     <input
                                                         type="number"
@@ -1567,7 +1568,7 @@ export default function MarketPage() {
                                                             key={pct}
                                                             onClick={() => setCalcAllocUsd(String(Math.round(treasuryReserveUsd * (pct / 100))))}
                                                             style={{
-                                                                background: "transparent", border: borderLine,
+                                                                background: "transparent", border: borderLine, borderRadius: 8,
                                                                 color: T.textMuted, fontFamily: "'DM Mono', monospace", fontSize: 9,
                                                                 padding: "5px 0", cursor: "pointer",
                                                             }}
@@ -1577,7 +1578,7 @@ export default function MarketPage() {
                                                     ))}
                                                 </div>
 
-                                                <div style={{ border: borderLine, background: T.surface1, padding: "12px", display: "flex", flexDirection: "column", gap: 8 }}>
+                                                <div style={{ border: borderLine, borderRadius: 12, background: T.surface1, padding: "12px", display: "flex", flexDirection: "column", gap: 8 }}>
                                                     <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Mono', monospace", fontSize: 10 }}>
                                                         <span style={{ color: T.textDim }}>EST. UNITS</span>
                                                         <span style={{ color: T.text, fontWeight: 500 }}>{estUnits.toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>

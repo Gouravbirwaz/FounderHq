@@ -20,7 +20,7 @@ class CommunityView extends ConsumerWidget {
     final postsAsync = ref.watch(communityPostsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -32,13 +32,13 @@ class CommunityView extends ConsumerWidget {
           'Community Collective',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: AppTheme.textPrimary,
             fontSize: 22,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.mail_outline, color: Colors.white),
+            icon: Icon(Icons.mail_outline, color: AppTheme.textPrimary),
             onPressed: () {
               Navigator.push(
                 context,
@@ -50,7 +50,7 @@ class CommunityView extends ConsumerWidget {
       ),
       body: GlowingBackground(
         child: RefreshIndicator(
-          color: Colors.white,
+          color: AppTheme.gold,
           onRefresh: () async => ref.invalidate(communityPostsProvider),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -68,14 +68,14 @@ class CommunityView extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.campaign_outlined, color: Colors.white70, size: 18),
+                          Icon(Icons.campaign_outlined, color: AppTheme.textSecondary, size: 18),
                           const SizedBox(width: 8),
                           Text(
                             'Broadcast Breakthrough',
                             style: GoogleFonts.outfit(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: AppTheme.textPrimary,
                             ),
                           ),
                         ],
@@ -86,15 +86,15 @@ class CommunityView extends ConsumerWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                           decoration: BoxDecoration(
-                            color: Colors.black,
+                            color: AppTheme.darkCard,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFF1E1E22)),
+                            border: Border.all(color: AppTheme.darkBorder),
                           ),
                           child: Text(
                             "What's on your mind, founder? Broadcast here...",
                             style: GoogleFonts.inter(
                               fontSize: 13,
-                              color: Colors.white.withOpacity(0.3),
+                              color: AppTheme.textTertiary,
                             ),
                           ),
                         ),
@@ -110,7 +110,7 @@ class CommunityView extends ConsumerWidget {
                   style: GoogleFonts.inter(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white.withOpacity(0.4),
+                    color: AppTheme.textTertiary,
                     letterSpacing: 1.5,
                   ),
                 ),
@@ -125,7 +125,7 @@ class CommunityView extends ConsumerWidget {
                         child: Center(
                           child: Text(
                             'No posts yet. Start the conversation!',
-                            style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 13),
+                            style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 13),
                           ),
                         ),
                       );
@@ -140,10 +140,10 @@ class CommunityView extends ConsumerWidget {
                       },
                     );
                   },
-                  loading: () => const Center(
+                  loading: () => Center(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 32.0),
-                      child: CircularProgressIndicator(color: Colors.white),
+                      child: CircularProgressIndicator(color: AppTheme.gold),
                     ),
                   ),
                   error: (err, stack) => Center(
@@ -163,8 +163,8 @@ class CommunityView extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'community_view_fab',
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: AppTheme.gold,
+        foregroundColor: Colors.white,
         child: const Icon(Icons.add),
         onPressed: () => _showCreatePostSheet(context, ref),
       ),
@@ -181,7 +181,7 @@ class CommunityView extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF0C0C0E),
+      backgroundColor: AppTheme.darkCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -205,15 +205,15 @@ class CommunityView extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Broadcast breakthrough',
-                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       if (isLoading)
-                        const SizedBox(
+                        SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
                         ),
                     ],
                   ),
@@ -223,11 +223,11 @@ class CommunityView extends ConsumerWidget {
                     maxLines: 5,
                     enabled: !isLoading,
                     onChanged: (_) => setModalState(() {}),
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.textPrimary),
                     decoration: InputDecoration(
                       hintText: "What's on your mind, founder?",
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
-                      fillColor: Colors.black,
+                      hintStyle: TextStyle(color: AppTheme.textTertiary),
+                      fillColor: AppTheme.darkBg,
                       filled: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -245,7 +245,7 @@ class CommunityView extends ConsumerWidget {
                             height: 150,
                             width: double.infinity,
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.white.withOpacity(0.12)),
+                              border: Border.all(color: AppTheme.darkBorder),
                             ),
                             child: Image.file(
                               io.File(selectedImagePath!),
@@ -283,7 +283,7 @@ class CommunityView extends ConsumerWidget {
                             width: double.infinity,
                             decoration: BoxDecoration(
                               color: AppTheme.darkCard,
-                              border: Border.all(color: Colors.white.withOpacity(0.12)),
+                              border: Border.all(color: AppTheme.darkBorder),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -328,7 +328,7 @@ class CommunityView extends ConsumerWidget {
                       IconButton(
                         icon: Icon(
                           Icons.image,
-                          color: selectedImagePath != null ? Colors.cyanAccent : Colors.white.withOpacity(0.6),
+                          color: selectedImagePath != null ? Colors.cyanAccent : AppTheme.textSecondary,
                         ),
                         onPressed: isLoading
                             ? null
@@ -346,7 +346,7 @@ class CommunityView extends ConsumerWidget {
                       IconButton(
                         icon: Icon(
                           Icons.videocam,
-                          color: selectedVideoPath != null ? Colors.cyanAccent : Colors.white.withOpacity(0.6),
+                          color: selectedVideoPath != null ? Colors.cyanAccent : AppTheme.textSecondary,
                         ),
                         onPressed: isLoading
                             ? null
@@ -378,10 +378,10 @@ class CommunityView extends ConsumerWidget {
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                          disabledBackgroundColor: Colors.white.withOpacity(0.2),
-                          disabledForegroundColor: Colors.white.withOpacity(0.4),
+                          backgroundColor: AppTheme.gold,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppTheme.textTertiary,
+                          disabledForegroundColor: AppTheme.textTertiary,
                           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
@@ -425,10 +425,10 @@ class _PostCard extends ConsumerWidget {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: Colors.white.withOpacity(0.1),
+                  backgroundColor: AppTheme.darkSurface,
                   child: Text(
                     authorName[0],
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -448,14 +448,14 @@ class _PostCard extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
+                          color: AppTheme.darkSurface,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.white.withOpacity(0.12)),
+                          border: Border.all(color: AppTheme.darkBorder),
                         ),
                         child: Text(
                           role.toUpperCase(),
                           style: GoogleFonts.inter(
-                            color: Colors.white,
+                            color: AppTheme.textPrimary,
                             fontSize: 8,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.5,
@@ -467,7 +467,7 @@ class _PostCard extends ConsumerWidget {
                 ),
                 Text(
                   'Just now',
-                  style: GoogleFonts.inter(color: const Color(0xFFA1A1AA), fontSize: 11),
+                  style: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 11),
                 ),
               ],
             ),
@@ -475,7 +475,7 @@ class _PostCard extends ConsumerWidget {
             Text(
               content,
               style: GoogleFonts.inter(
-                color: Colors.white.withOpacity(0.9),
+                color: AppTheme.textPrimary,
                 fontSize: 14,
                 height: 1.4,
               ),
@@ -488,7 +488,7 @@ class _PostCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                    border: Border.all(color: AppTheme.darkBorder),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Image.network(
@@ -500,8 +500,8 @@ class _PostCard extends ConsumerWidget {
                       return Container(
                         height: 120,
                         color: AppTheme.darkCard,
-                        child: const Center(
-                          child: Icon(Icons.broken_image_outlined, color: Colors.white38),
+                        child: Center(
+                          child: Icon(Icons.broken_image_outlined, color: AppTheme.textTertiary),
                         ),
                       );
                     },
@@ -565,7 +565,7 @@ class _PostCard extends ConsumerWidget {
                             Text(
                               'Tap to play video stream',
                               style: GoogleFonts.inter(
-                                color: const Color(0xFFA1A1AA),
+                                color: AppTheme.textSecondary,
                                 fontSize: 9,
                               ),
                             ),
@@ -575,8 +575,8 @@ class _PostCard extends ConsumerWidget {
                       const SizedBox(width: 8),
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: Colors.white.withOpacity(0.08),
-                        child: const Icon(Icons.open_in_new, color: Colors.white, size: 16),
+                        backgroundColor: AppTheme.darkSurface,
+                        child: Icon(Icons.open_in_new, color: AppTheme.textPrimary, size: 16),
                       ),
                     ],
                   ),
@@ -599,10 +599,10 @@ class _PostCard extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
+                        color: AppTheme.darkSurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.insert_drive_file_outlined, color: Colors.white, size: 20),
+                      child: Icon(Icons.insert_drive_file_outlined, color: AppTheme.textPrimary, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -623,7 +623,7 @@ class _PostCard extends ConsumerWidget {
                           Text(
                             'Verified document source',
                             style: GoogleFonts.inter(
-                              color: const Color(0xFFA1A1AA),
+                              color: AppTheme.textSecondary,
                               fontSize: 9,
                             ),
                           ),
@@ -633,8 +633,8 @@ class _PostCard extends ConsumerWidget {
                     const SizedBox(width: 8),
                     CircleAvatar(
                       radius: 16,
-                      backgroundColor: Colors.white.withOpacity(0.08),
-                      child: const Icon(Icons.download, color: Colors.white, size: 16),
+                      backgroundColor: AppTheme.darkSurface,
+                      child: Icon(Icons.download, color: AppTheme.textPrimary, size: 16),
                     ),
                   ],
                 ),
@@ -652,14 +652,14 @@ class _PostCard extends ConsumerWidget {
                     children: [
                       Icon(
                         hasLiked ? Icons.favorite : Icons.favorite_border,
-                        color: hasLiked ? Colors.redAccent : Colors.white.withOpacity(0.3),
+                        color: hasLiked ? Colors.redAccent : AppTheme.textTertiary,
                         size: 20,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         likesCount.toString(),
                         style: GoogleFonts.inter(
-                          color: const Color(0xFFA1A1AA),
+                          color: AppTheme.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -672,12 +672,12 @@ class _PostCard extends ConsumerWidget {
                   onTap: () => _showCommentsSheet(context, ref, post),
                   child: Row(
                     children: [
-                      Icon(Icons.chat_bubble_outline, color: Colors.white.withOpacity(0.3), size: 20),
+                      Icon(Icons.chat_bubble_outline, color: AppTheme.textTertiary, size: 20),
                       const SizedBox(width: 6),
                       Text(
                         post['comments_count']?.toString() ?? '0',
                         style: GoogleFonts.inter(
-                          color: const Color(0xFFA1A1AA),
+                          color: AppTheme.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -687,7 +687,7 @@ class _PostCard extends ConsumerWidget {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: Icon(Icons.mail_outline, color: Colors.white.withOpacity(0.3), size: 20),
+                  icon: Icon(Icons.mail_outline, color: AppTheme.textTertiary, size: 20),
                   onPressed: () async {
                     try {
                       final client = ref.read(huddleClientProvider);
@@ -727,7 +727,7 @@ class _PostCard extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF0C0C0E),
+      backgroundColor: AppTheme.darkCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -753,18 +753,18 @@ class _PostCard extends ConsumerWidget {
                       Text(
                         'Discussion (${post['comments_count'] ?? 0})',
                         style: GoogleFonts.outfit(
-                          color: Colors.white,
+                          color: AppTheme.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white60),
+                        icon: Icon(Icons.close, color: AppTheme.textSecondary),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
                   ),
-                  const Divider(color: Colors.white12),
+                  Divider(color: AppTheme.darkBorder),
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       maxHeight: MediaQuery.of(context).size.height * 0.4,
@@ -778,7 +778,7 @@ class _PostCard extends ConsumerWidget {
                               child: Text(
                                 'No comments yet. Start the discussion!',
                                 style: GoogleFonts.inter(
-                                  color: const Color(0xFFA1A1AA),
+                                  color: AppTheme.textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -800,10 +800,10 @@ class _PostCard extends ConsumerWidget {
                                 children: [
                                   CircleAvatar(
                                     radius: 14,
-                                    backgroundColor: Colors.white.withOpacity(0.1),
+                                    backgroundColor: AppTheme.darkSurface,
                                     child: Text(
                                       author[0].toUpperCase(),
-                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -816,7 +816,7 @@ class _PostCard extends ConsumerWidget {
                                             Text(
                                               author,
                                               style: GoogleFonts.inter(
-                                                color: Colors.white,
+                                                color: AppTheme.textPrimary,
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 12,
                                               ),
@@ -825,13 +825,13 @@ class _PostCard extends ConsumerWidget {
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                               decoration: BoxDecoration(
-                                                color: Colors.white.withOpacity(0.06),
+                                                color: AppTheme.darkSurface,
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: Text(
                                                 role.toUpperCase(),
                                                 style: GoogleFonts.inter(
-                                                  color: Colors.white60,
+                                                  color: AppTheme.textSecondary,
                                                   fontSize: 6,
                                                   fontWeight: FontWeight.w900,
                                                 ),
@@ -843,7 +843,7 @@ class _PostCard extends ConsumerWidget {
                                         Text(
                                           content,
                                           style: GoogleFonts.inter(
-                                            color: Colors.white.withOpacity(0.85),
+                                            color: AppTheme.textPrimary,
                                             fontSize: 12,
                                             height: 1.3,
                                           ),
@@ -857,10 +857,10 @@ class _PostCard extends ConsumerWidget {
                           },
                         );
                       },
-                      loading: () => const Center(
+                      loading: () => Center(
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: 24.0),
-                          child: CircularProgressIndicator(color: Colors.white),
+                          child: CircularProgressIndicator(color: AppTheme.gold),
                         ),
                       ),
                       error: (err, stack) => Center(
@@ -871,7 +871,7 @@ class _PostCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const Divider(color: Colors.white12),
+                  Divider(color: AppTheme.darkBorder),
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0, bottom: 16.0),
                     child: Row(
@@ -879,11 +879,11 @@ class _PostCard extends ConsumerWidget {
                         Expanded(
                           child: TextField(
                             controller: commentController,
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
                             decoration: InputDecoration(
                               hintText: 'Add a comment...',
-                              hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 13),
-                              fillColor: Colors.black,
+                              hintStyle: TextStyle(color: AppTheme.textTertiary, fontSize: 13),
+                              fillColor: AppTheme.darkBg,
                               filled: true,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               border: OutlineInputBorder(
@@ -896,9 +896,9 @@ class _PostCard extends ConsumerWidget {
                         const SizedBox(width: 8),
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: Colors.white,
+                          backgroundColor: AppTheme.gold,
                           child: IconButton(
-                            icon: const Icon(Icons.send, color: Colors.black, size: 16),
+                            icon: const Icon(Icons.send, color: Colors.white, size: 16),
                             onPressed: () async {
                               final text = commentController.text.trim();
                               if (text.isEmpty) return;

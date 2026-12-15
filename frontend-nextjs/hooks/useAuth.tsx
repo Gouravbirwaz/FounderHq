@@ -1,6 +1,18 @@
 "use client";
 import { useState, useEffect, createContext, useContext } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+
+export function isVendorAllowedPath(pathname: string | null): boolean {
+    if (!pathname) return false;
+    return (
+        pathname === "/vendors" ||
+        pathname.startsWith("/vendors/") ||
+        pathname === "/login" ||
+        pathname === "/register" ||
+        pathname === "/"
+    );
+}
 
 interface User {
     user_id: string;
@@ -34,6 +46,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const pathname = usePathname();
+    const router = useRouter();
 
     const refreshUser = async () => {
         const token = localStorage.getItem("auth_token");
@@ -76,6 +90,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         refreshUser();
     }, []);
+
+    useEffect(() => {
+        if (loading) return;
+        if (user?.role === "vendor" && !isVendorAllowedPath(pathname)) {
+            router.replace("/vendors/dashboard");
+        }
+    }, [loading, user, pathname, router]);
 
     const login = (token: string, userData: User) => {
         localStorage.setItem("auth_token", token);

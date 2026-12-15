@@ -111,10 +111,10 @@ export function SafeGeneratorModal({
                         maxWidth: "600px",
                         maxHeight: "90vh",
                         overflowY: "auto",
-                        backgroundColor: "#0B0E14",
-                        border: "1px solid rgba(245, 197, 99, 0.25)",
+                        backgroundColor: "var(--card-bg, #12141A)",
+                        border: "1px solid var(--border-default, #27272A)",
                         borderRadius: "20px",
-                        boxShadow: "0 25px 60px rgba(0, 0, 0, 0.9)",
+                        boxShadow: "0 25px 60px rgba(0, 0, 0, 0.35)",
                         display: "flex",
                         flexDirection: "column",
                         fontFamily: "Outfit, sans-serif"
@@ -123,31 +123,31 @@ export function SafeGeneratorModal({
                     {/* Header */}
                     <div style={{
                         padding: "20px 24px",
-                        borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                        borderBottom: "1px solid var(--border-subtle, #1F222B)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        backgroundColor: "rgba(16, 20, 31, 0.6)"
+                        backgroundColor: "var(--surface-1, #12141A)"
                     }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                             <div style={{
                                 width: "32px",
                                 height: "32px",
                                 borderRadius: "8px",
-                                backgroundColor: "rgba(245, 197, 99, 0.12)",
-                                border: "1px solid rgba(245, 197, 99, 0.3)",
+                                backgroundColor: "var(--accent-soft, rgba(59,130,246,0.14))",
+                                border: "1px solid var(--accent-border, rgba(59,130,246,0.34))",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                color: "#F5C563"
+                                color: "var(--accent-violet, #3B82F6)"
                             }}>
                                 <FileText size={16} />
                             </div>
                             <div>
-                                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#F0EDE6", margin: 0 }}>
+                                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "var(--text-primary, #F4F4F5)", margin: 0 }}>
                                     Draft YC Post-Money SAFE
                                 </h3>
-                                <p style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", margin: 0 }}>
+                                <p style={{ fontSize: "11px", fontFamily: "'DM Mono', monospace", color: "var(--text-secondary, #A1A1AA)", margin: 0 }}>
                                     Standard Simple Agreement for Future Equity
                                 </p>
                             </div>
@@ -180,9 +180,9 @@ export function SafeGeneratorModal({
                                         width: "100%",
                                         padding: "10px 12px",
                                         borderRadius: "8px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                                        color: "#F0EDE6",
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-default)",
+                                        color: "var(--text-primary, #FFFFFF)",
                                         fontSize: "13px",
                                         outline: "none"
                                     }}
@@ -200,9 +200,9 @@ export function SafeGeneratorModal({
                                         width: "100%",
                                         padding: "10px 12px",
                                         borderRadius: "8px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                                        color: "#F0EDE6",
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-default)",
+                                        color: "var(--text-primary, #FFFFFF)",
                                         fontSize: "13px",
                                         outline: "none"
                                     }}
@@ -229,9 +229,9 @@ export function SafeGeneratorModal({
                                         width: "100%",
                                         padding: "10px 12px",
                                         borderRadius: "8px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                                        color: "#F0EDE6",
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-default)",
+                                        color: "var(--text-primary, #FFFFFF)",
                                         fontSize: "13px",
                                         outline: "none"
                                     }}
@@ -252,9 +252,9 @@ export function SafeGeneratorModal({
                                         width: "100%",
                                         padding: "10px 12px",
                                         borderRadius: "8px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                                        color: "#F0EDE6",
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-default)",
+                                        color: "var(--text-primary, #FFFFFF)",
                                         fontSize: "13px",
                                         outline: "none"
                                     }}
@@ -278,9 +278,9 @@ export function SafeGeneratorModal({
                                         width: "100%",
                                         padding: "10px 12px",
                                         borderRadius: "8px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                                        color: "#5BAF85",
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-default)",
+                                        color: "#10B981",
                                         fontFamily: "'DM Mono', monospace",
                                         fontSize: "14px",
                                         fontWeight: 700,
@@ -303,9 +303,9 @@ export function SafeGeneratorModal({
                                         width: "100%",
                                         padding: "10px 12px",
                                         borderRadius: "8px",
-                                        backgroundColor: "#10141F",
-                                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                                        color: "#F5C563",
+                                        backgroundColor: "var(--surface-2, #121216)",
+                                        border: "1px solid var(--border-default)",
+                                        color: "var(--accent-violet, #FFFFFF)",
                                         fontFamily: "'DM Mono', monospace",
                                         fontSize: "14px",
                                         fontWeight: 700,
@@ -333,12 +333,12 @@ export function SafeGeneratorModal({
                                         style={{
                                             padding: "10px 12px",
                                             borderRadius: "8px",
-                                            border: safeType === t.id ? "1px solid #F5C563" : "1px solid rgba(255, 255, 255, 0.08)",
-                                            backgroundColor: safeType === t.id ? "rgba(245, 197, 99, 0.08)" : "#10141F",
+                                            border: safeType === t.id ? "1px solid var(--accent-violet, #FFFFFF)" : "1px solid var(--border-subtle)",
+                                            backgroundColor: safeType === t.id ? "var(--border-subtle)" : "var(--surface-2, #121216)",
                                             cursor: "pointer"
                                         }}
                                     >
-                                        <div style={{ fontSize: "12px", fontWeight: 600, color: safeType === t.id ? "#F5C563" : "#F0EDE6" }}>
+                                        <div style={{ fontSize: "12px", fontWeight: 600, color: safeType === t.id ? "var(--accent-violet, #FFFFFF)" : "var(--text-primary, #FFFFFF)" }}>
                                             {t.label}
                                         </div>
                                         <div style={{ fontSize: "10px", color: "#8A8F9E", marginTop: "2px" }}>
@@ -350,8 +350,8 @@ export function SafeGeneratorModal({
                         </div>
 
                         {/* Clauses */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", backgroundColor: "#10141F", borderRadius: "8px" }}>
-                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#F0EDE6", cursor: "pointer" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", backgroundColor: "var(--surface-2, #121216)", borderRadius: "8px" }}>
+                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "var(--text-primary, #FFFFFF)", cursor: "pointer" }}>
                                 <input
                                     type="checkbox"
                                     checked={hasMfn}
@@ -359,7 +359,7 @@ export function SafeGeneratorModal({
                                 />
                                 <span>Include "Most Favored Nation" (MFN) Amendment Right</span>
                             </label>
-                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#F0EDE6", cursor: "pointer" }}>
+                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "var(--text-primary, #FFFFFF)", cursor: "pointer" }}>
                                 <input
                                     type="checkbox"
                                     checked={hasProRata}
@@ -377,7 +377,7 @@ export function SafeGeneratorModal({
                                 style={{
                                     padding: "10px 16px",
                                     borderRadius: "8px",
-                                    border: "1px solid rgba(255, 255, 255, 0.1)",
+                                    border: "1px solid var(--border-default)",
                                     backgroundColor: "transparent",
                                     color: "#8A8F9E",
                                     fontSize: "12px",
@@ -393,8 +393,8 @@ export function SafeGeneratorModal({
                                 style={{
                                     padding: "10px 22px",
                                     borderRadius: "8px",
-                                    backgroundColor: "#F5C563",
-                                    color: "#000000",
+                                    backgroundColor: "var(--accent-violet, #FFFFFF)",
+                                    color: "var(--accent-contrast, #FFFFFF)",
                                     border: "none",
                                     fontWeight: 700,
                                     fontSize: "12px",

@@ -5,13 +5,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
     ChevronLeft, ChevronRight, LayoutDashboard, 
     User, X, Building2, Settings as SettingsIcon,
-    LogOut, ClipboardList, Landmark, Send, ShieldAlert
+    LogOut, ClipboardList, Landmark, Send, ShieldAlert, Briefcase
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const NAV = [
     { label: "Overview", href: "/", Icon: LayoutDashboard },
     { label: "Capital Rounds & KYB", href: "/funding", Icon: Landmark },
+    { label: "Vendors", href: "/vendors", Icon: Briefcase },
     { label: "Pitch Slots & Arena", href: "/fundraise", Icon: Building2 },
     { label: "Users", href: "/users", Icon: User },
     { label: "Broadcasts & Alerts", href: "/notifications", Icon: Send },

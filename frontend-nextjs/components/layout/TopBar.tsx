@@ -28,10 +28,11 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
     };
 
     const ROLE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-        founder: { bg: "rgba(245, 197, 99, 0.12)", text: "#f5c563", border: "rgba(245, 197, 99, 0.3)" },
-        investor: { bg: "rgba(6, 182, 212, 0.12)", text: "#06b6d4", border: "rgba(6, 182, 212, 0.3)" },
-        student: { bg: "rgba(148, 163, 184, 0.12)", text: "#94a3b8", border: "rgba(148, 163, 184, 0.3)" },
-        mentor: { bg: "rgba(16, 185, 129, 0.12)", text: "#10b981", border: "rgba(16, 185, 129, 0.3)" },
+        founder:  { bg: "var(--accent-soft)", text: "var(--text-primary)", border: "var(--border-default)" },
+        investor: { bg: "rgba(16, 185, 129, 0.12)", text: "#10B981", border: "rgba(16, 185, 129, 0.28)" },
+        student:  { bg: "var(--accent-soft)", text: "var(--text-secondary)", border: "var(--border-default)" },
+        mentor:   { bg: "rgba(16, 185, 129, 0.12)", text: "#10B981", border: "rgba(16, 185, 129, 0.28)" },
+        vendor:   { bg: "var(--accent-soft)", text: "var(--text-primary)", border: "var(--border-default)" },
     };
     const roleStyle = ROLE_COLORS[userRole.toLowerCase()] || ROLE_COLORS.founder;
 
@@ -42,11 +43,9 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
             alignItems: "center",
             justifyContent: "space-between",
             gap: 16,
-            padding: "0 28px",
-            background: "var(--topbar-bg, rgba(10, 11, 14, 0.85))",
-            backdropFilter: "blur(28px) saturate(140%)",
-            WebkitBackdropFilter: "blur(28px) saturate(140%)",
-            borderBottom: "1px solid var(--border-color, rgba(255,255,255,0.06))",
+            padding: "0 24px",
+            background: "var(--topbar-bg, #000000)",
+            borderBottom: "1px solid var(--border-color, #1e1e22)",
             position: "relative",
             zIndex: 30,
         }}>
@@ -59,15 +58,15 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                     onClick={onMenuClickAction}
                     className="lg:hidden"
                     style={{
-                        background: "var(--border-subtle, rgba(255,255,255,0.05))",
-                        border: "1px solid var(--border-subtle, rgba(255,255,255,0.08))",
-                        borderRadius: 8,
+                        background: "var(--card-bg)",
+                        border: "1px solid var(--border-default)",
+                        borderRadius: 10,
                         width: 36,
                         height: 36,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "var(--text-secondary, #94a3b8)",
+                        color: "var(--text-secondary)",
                         cursor: "pointer"
                     }}
                 >
@@ -83,10 +82,10 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                             left: 14,
                             top: "50%",
                             transform: "translateY(-50%)",
-                            color: focused ? "#f5c563" : "var(--text-tertiary, #64748b)",
-                            opacity: 0.8,
+                            color: focused ? "var(--text-primary)" : "var(--text-tertiary)",
+                            opacity: 0.85,
                             pointerEvents: "none",
-                            transition: "color 0.25s"
+                            transition: "color 0.2s"
                         }}
                     />
                     <input
@@ -98,17 +97,17 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                         style={{
                             width: "100%",
                             padding: "9px 76px 9px 38px",
-                            borderRadius: "10px",
+                            borderRadius: "12px",
                             font: "inherit",
                             fontSize: "12.5px",
                             fontWeight: 500,
-                            background: focused ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
+                            background: "var(--card-bg)",
                             border: "1px solid",
-                            borderColor: focused ? "rgba(245, 197, 99, 0.45)" : "var(--border-subtle, rgba(255,255,255,0.07))",
-                            boxShadow: focused ? "0 0 16px rgba(245, 197, 99, 0.1)" : "none",
-                            color: "var(--text-primary, #f8fafc)",
+                            borderColor: focused ? "var(--accent-violet)" : "var(--border-default)",
+                            boxShadow: "none",
+                            color: "var(--text-primary)",
                             outline: "none",
-                            transition: "all 0.25s ease",
+                            transition: "border-color 0.2s ease",
                         }}
                     />
                     <div style={{
@@ -120,49 +119,19 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                         alignItems: "center",
                         gap: 3,
                         pointerEvents: "none",
-                        background: "rgba(255,255,255,0.06)",
+                        background: "var(--surface-2)",
                         padding: "2px 6px",
-                        borderRadius: "5px",
-                        border: "1px solid rgba(255,255,255,0.08)"
+                        borderRadius: "6px",
+                        border: "1px solid var(--border-default)"
                     }}>
-                        <Command size={10} style={{ color: "var(--text-tertiary, #64748b)" }} />
-                        <span style={{ fontSize: "10px", color: "var(--text-tertiary, #64748b)", fontWeight: 700 }}>K</span>
+                        <Command size={10} style={{ color: "var(--text-tertiary)" }} />
+                        <span style={{ fontSize: "10px", color: "var(--text-tertiary)", fontWeight: 700 }}>K</span>
                     </div>
                 </div>
             </div>
 
-            {/* Right section: System Telemetry + Notification Bell + Theme Toggle + User Profile */}
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                {/* Syndicate Live Pulse Chip (Hidden on mobile) */}
-                <div
-                    className="hidden sm:flex"
-                    style={{
-                        alignItems: "center",
-                        gap: 6,
-                        padding: "4px 10px",
-                        borderRadius: 20,
-                        background: "rgba(16, 185, 129, 0.08)",
-                        border: "1px solid rgba(16, 185, 129, 0.2)"
-                    }}
-                >
-                    <span style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: "50%",
-                        background: "#10b981",
-                        boxShadow: "0 0 8px #10b981"
-                    }} />
-                    <span style={{
-                        fontFamily: "var(--font-mono, monospace)",
-                        fontSize: 10,
-                        fontWeight: 700,
-                        letterSpacing: "0.06em",
-                        color: "#10b981"
-                    }}>
-                        SYNDICATE ACTIVE
-                    </span>
-                </div>
-
+            {/* Right section: Notification Bell + Theme Toggle + User Profile */}
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {/* Notification Bell Center */}
                 <NotificationBell />
 
@@ -171,17 +140,17 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
 
                 {/* User Profile Pill */}
                 <Link
-                    href="/profile"
+                    href={userRole.toLowerCase() === "vendor" ? "/vendors/dashboard" : "/profile"}
                     style={{
                         display: "flex",
                         alignItems: "center",
                         gap: 10,
                         padding: "4px 10px 4px 5px",
-                        borderRadius: 30,
-                        background: "var(--surface-1, rgba(255,255,255,0.03))",
-                        border: "1px solid var(--border-subtle, rgba(255,255,255,0.07))",
+                        borderRadius: 14,
+                        background: "var(--card-bg)",
+                        border: "1px solid var(--border-default)",
                         textDecoration: "none",
-                        transition: "all 0.2s ease"
+                        transition: "border-color 0.2s ease"
                     }}
                 >
                     {/* User Avatar */}
@@ -189,14 +158,15 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                         width: 28,
                         height: 28,
                         borderRadius: "50%",
-                        background: "linear-gradient(135deg, #f5c563 0%, #b45309 100%)",
-                        color: "#0a0a0c",
+                        background: "var(--accent-soft)",
+                        border: "1px solid var(--accent-border)",
+                        color: "var(--text-primary)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                         fontSize: 11,
-                        fontWeight: 800,
-                        fontFamily: "var(--font-mono, monospace)"
+                        fontWeight: 700,
+                        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)"
                     }}>
                         {getInitials(userName)}
                     </div>

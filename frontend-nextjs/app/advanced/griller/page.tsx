@@ -3,57 +3,57 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { ToastProvider, toast } from "@/components/ui/Toast";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, API_URL } from "@/lib/api";
 import {
     Send, ChevronRight, Trophy, RefreshCw, Ban,
     ArrowLeft, CheckCircle2, XCircle, Users, Info, Mic, MicOff,
-    TrendingUp, Briefcase, Target, AlertTriangle
+    TrendingUp, Briefcase, Target, AlertTriangle, Volume2, VolumeX, Square
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 // ─── Design Tokens — Investment Terminal ───────────────────────────────────
 const T = {
     // Base
-    bg:           "#07090f",
-    surface:      "#0c1018",
-    card:         "#111620",
-    cardHover:    "#141b27",
-    elevated:     "#1a2235",
+    bg:           "var(--surface-0, #09090B)",
+    surface:      "var(--surface-1, #12141A)",
+    card:         "var(--card-bg, #12141A)",
+    cardHover:    "var(--surface-2, #16181F)",
+    elevated:     "var(--surface-3, #1E222D)",
 
-    // Gold accent — editorial authority
-    gold:         "#c9a84c",
-    goldMuted:    "rgba(201,168,76,0.08)",
-    goldBorder:   "rgba(201,168,76,0.2)",
-    goldGlow:     "rgba(201,168,76,0.06)",
+    // Accent
+    gold:         "var(--accent-violet, #3B82F6)",
+    goldMuted:    "var(--accent-soft, rgba(59,130,246,0.14))",
+    goldBorder:   "var(--accent-border, rgba(59,130,246,0.34))",
+    goldGlow:     "var(--accent-soft, rgba(59,130,246,0.08))",
 
     // Status
-    green:        "#34d399",
-    greenMuted:   "rgba(52,211,153,0.06)",
-    greenBorder:  "rgba(52,211,153,0.18)",
-    red:          "#f87171",
-    redMuted:     "rgba(248,113,113,0.06)",
-    redBorder:    "rgba(248,113,113,0.18)",
-    amber:        "#fbbf24",
-    amberMuted:   "rgba(251,191,36,0.06)",
-    amberBorder:  "rgba(251,191,36,0.18)",
+    green:        "#10B981",
+    greenMuted:   "rgba(16,185,129,0.08)",
+    greenBorder:  "rgba(16,185,129,0.24)",
+    red:          "#EF4444",
+    redMuted:     "rgba(239,68,68,0.08)",
+    redBorder:    "rgba(239,68,68,0.24)",
+    amber:        "#F59E0B",
+    amberMuted:   "rgba(245,158,11,0.08)",
+    amberBorder:  "rgba(245,158,11,0.24)",
 
     // Typography
-    text:         "#eaecf0",
-    textSecond:   "#8b95a8",
-    textDim:      "#4f5a6e",
-    textGhost:    "#2d3547",
+    text:         "var(--text-primary, #F4F4F5)",
+    textSecond:   "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
+    textGhost:    "var(--border-hover, #3F4454)",
 
     // Borders
-    border:       "rgba(255,255,255,0.05)",
-    borderMid:    "rgba(255,255,255,0.09)",
-    borderStrong: "rgba(255,255,255,0.13)",
+    border:       "var(--border-subtle, #1F222B)",
+    borderMid:    "var(--border-default, #27272A)",
+    borderStrong: "var(--border-hover, #3F4454)",
 };
 
 // Judge color identities — each maps to a distinct investment archetype
 const JUDGE_COLORS: Record<string, { accent: string; muted: string; border: string; label: string }> = {
     vikram: { accent: "#60a5fa", muted: "rgba(96,165,250,0.06)", border: "rgba(96,165,250,0.18)", label: "METRICS" },
     garry:  { accent: "#34d399", muted: "rgba(52,211,153,0.06)", border: "rgba(52,211,153,0.18)", label: "PRODUCT" },
-    aarav:  { accent: "#fb923c", muted: "rgba(251,146,60,0.06)",  border: "rgba(251,146,60,0.18)",  label: "VISION" },
+    aarav:  { accent: "#fb923c", muted: "rgba(251,146,60,0.06)",  border: "rgba(251,146,60,0.18)", label: "VISION" },
 };
 
 interface TermSheet {
@@ -151,11 +151,245 @@ export default function VCPitchGriller() {
 
     const inputRef = useRef<HTMLInputElement>(null);
 
+    // Voice I/O state (Instant Web Speech + Whisper STT fallback; Prefetched Piper TTS + SpeechSynthesis fallback)
+    const [voiceEnabled, setVoiceEnabled] = useState(true);
+    const [autoSendVoice, setAutoSendVoice] = useState(true);
+    const [speakingJudge, setSpeakingJudge] = useState<string | null>(null);
+    const [recordingTarget, setRecordingTarget] = useState<"answer" | "pitch" | null>(null);
+    const [recordingSeconds, setRecordingSeconds] = useState(0);
+    const [transcribingTarget, setTranscribingTarget] = useState<"answer" | "pitch" | null>(null);
+
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const mediaStreamRef = useRef<MediaStream | null>(null);
+    const audioChunksRef = useRef<Blob[]>([]);
+    const speechRecRef = useRef<any>(null);
+    const liveTranscriptRef = useRef<string>("");
+    const baseTextBeforeRecordRef = useRef<string>("");
+    const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+    const activeAudioUrlRef = useRef<string | null>(null);
+    const speechQueueRef = useRef<Array<{ judgeId: string; text: string; urlPromise: Promise<string | null> }>>([]);
+    const isSpeakingQueueRef = useRef(false);
+    const voiceEnabledRef = useRef(true);
+    const playbackGenRef = useRef(0);
+    const ttsAbortRef = useRef<AbortController | null>(null);
+    const ttsCacheRef = useRef<Map<string, string>>(new Map());
+    const isSubmittingRef = useRef(false);
+    const suppressAutoSendOnStopRef = useRef(false);
+    const activeSpeakerRef = useRef("vikram");
+    const sessionIdRef = useRef("");
+
     useEffect(() => { setMounted(true); }, []);
+
+    useEffect(() => { activeSpeakerRef.current = activeSpeaker; }, [activeSpeaker]);
+    useEffect(() => { sessionIdRef.current = sessionId; }, [sessionId]);
+
+    useEffect(() => {
+        voiceEnabledRef.current = voiceEnabled;
+        if (!voiceEnabled) {
+            stopJudgePlayback();
+        }
+    }, [voiceEnabled]);
+
+    useEffect(() => {
+        if (!recordingTarget) {
+            setRecordingSeconds(0);
+            return;
+        }
+        const timer = setInterval(() => setRecordingSeconds((s) => s + 1), 1000);
+        return () => clearInterval(timer);
+    }, [recordingTarget]);
+
+    useEffect(() => {
+        return () => {
+            stopJudgePlayback();
+            try { speechRecRef.current?.stop?.(); } catch { /* ignore */ }
+            if (mediaStreamRef.current) {
+                mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+            }
+            ttsCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+            ttsCacheRef.current.clear();
+        };
+    }, []);
 
     useEffect(() => {
         if (stage === "grilling" && inputRef.current) inputRef.current.focus();
     }, [activeSpeaker, stage]);
+
+    function stopJudgePlayback() {
+        playbackGenRef.current += 1;
+        speechQueueRef.current = [];
+        isSpeakingQueueRef.current = false;
+        setSpeakingJudge(null);
+        if (ttsAbortRef.current) {
+            ttsAbortRef.current.abort();
+            ttsAbortRef.current = null;
+        }
+        if (activeAudioRef.current) {
+            activeAudioRef.current.onended = null;
+            activeAudioRef.current.onerror = null;
+            activeAudioRef.current.pause();
+            activeAudioRef.current = null;
+        }
+        activeAudioUrlRef.current = null;
+        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    function speakWithBrowserFallback(judgeId: string, text: string, gen: number): Promise<void> {
+        return new Promise((resolve) => {
+            if (
+                typeof window === "undefined" ||
+                !("speechSynthesis" in window) ||
+                !voiceEnabledRef.current ||
+                playbackGenRef.current !== gen
+            ) {
+                resolve();
+                return;
+            }
+            let settled = false;
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(safetyTimer);
+                resolve();
+            };
+            const utterance = new SpeechSynthesisUtterance(text);
+            const voices = window.speechSynthesis.getVoices();
+            const enVoice = voices.find((v) => v.lang.startsWith("en") && (judgeId === "aarav" ? v.lang.includes("GB") : v.lang.includes("US")))
+                || voices.find((v) => v.lang.startsWith("en"));
+            if (enVoice) utterance.voice = enVoice;
+            utterance.rate = judgeId === "vikram" ? 1.04 : judgeId === "garry" ? 1.08 : 1.0;
+            utterance.pitch = judgeId === "vikram" ? 0.90 : judgeId === "garry" ? 1.02 : 0.96;
+            utterance.onend = finish;
+            utterance.onerror = finish;
+            // Guard against Chrome SpeechSynthesis occasionally dropping onend
+            const estimatedMs = Math.max(4000, Math.min(25000, text.length * 85));
+            const safetyTimer = setTimeout(finish, estimatedMs);
+            window.speechSynthesis.speak(utterance);
+        });
+    }
+
+    async function fetchJudgeAudioUrl(judgeId: string, text: string, gen: number, signal: AbortSignal): Promise<string | null> {
+        const cleaned = text.trim().slice(0, 1800);
+        if (!cleaned) return null;
+        const cacheKey = `${judgeId}:${cleaned}`;
+        const cachedUrl = ttsCacheRef.current.get(cacheKey);
+        if (cachedUrl) return cachedUrl;
+
+        const timeoutCtrl = new AbortController();
+        const onParentAbort = () => timeoutCtrl.abort();
+        signal.addEventListener("abort", onParentAbort, { once: true });
+        const timer = setTimeout(() => timeoutCtrl.abort(), 3500);
+        try {
+            const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+            const resp = await fetch(`${API_URL}/griller/audio/speak`, {
+                method: "POST",
+                signal: timeoutCtrl.signal,
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({ text: cleaned, voice: judgeId }),
+            });
+            if (!resp.ok || playbackGenRef.current !== gen || !voiceEnabledRef.current) {
+                return null;
+            }
+            const wavBlob = await resp.blob();
+            if (playbackGenRef.current !== gen || !voiceEnabledRef.current || wavBlob.size < 64) {
+                return null;
+            }
+            const url = URL.createObjectURL(wavBlob);
+            if (ttsCacheRef.current.size >= 30) {
+                const oldestKey = ttsCacheRef.current.keys().next().value;
+                if (oldestKey) {
+                    const oldUrl = ttsCacheRef.current.get(oldestKey);
+                    if (oldUrl) URL.revokeObjectURL(oldUrl);
+                    ttsCacheRef.current.delete(oldestKey);
+                }
+            }
+            ttsCacheRef.current.set(cacheKey, url);
+            return url;
+        } catch {
+            return null;
+        } finally {
+            clearTimeout(timer);
+            signal.removeEventListener("abort", onParentAbort);
+        }
+    }
+
+    async function drainSpeechQueue(gen: number) {
+        if (isSpeakingQueueRef.current) return;
+        isSpeakingQueueRef.current = true;
+        try {
+            while (
+                speechQueueRef.current.length > 0 &&
+                voiceEnabledRef.current &&
+                playbackGenRef.current === gen
+            ) {
+                const next = speechQueueRef.current.shift();
+                if (!next || !next.text.trim()) continue;
+                setSpeakingJudge(next.judgeId);
+                const audioUrl = await next.urlPromise;
+                if (!voiceEnabledRef.current || playbackGenRef.current !== gen) break;
+
+                if (!audioUrl) {
+                    await speakWithBrowserFallback(next.judgeId, next.text, gen);
+                    continue;
+                }
+
+                await new Promise<void>((resolve) => {
+                    const audio = new Audio(audioUrl);
+                    activeAudioRef.current = audio;
+                    activeAudioUrlRef.current = audioUrl;
+                    let settled = false;
+                    const cleanup = () => {
+                        if (settled) return;
+                        settled = true;
+                        if (activeAudioRef.current === audio) {
+                            activeAudioRef.current = null;
+                        }
+                        if (activeAudioUrlRef.current === audioUrl) {
+                            activeAudioUrlRef.current = null;
+                        }
+                        resolve();
+                    };
+                    audio.onended = cleanup;
+                    audio.onerror = () => {
+                        cleanup();
+                    };
+                    audio.play().catch(async () => {
+                        cleanup();
+                        await speakWithBrowserFallback(next.judgeId, next.text, gen);
+                    });
+                });
+            }
+        } finally {
+            if (playbackGenRef.current === gen) {
+                setSpeakingJudge(null);
+            }
+            isSpeakingQueueRef.current = false;
+        }
+    }
+
+    function enqueueJudgeSpeech(items: Array<{ judgeId: string; text: string }>) {
+        if (!voiceEnabledRef.current) return;
+        const valid = items.filter((item) => item.text && item.text.trim().length > 0);
+        if (valid.length === 0) return;
+        const gen = playbackGenRef.current;
+        if (!ttsAbortRef.current || ttsAbortRef.current.signal.aborted) {
+            ttsAbortRef.current = new AbortController();
+        }
+        const signal = ttsAbortRef.current.signal;
+        // Prefetch all queued utterances concurrently so judge transitions have zero audio gap
+        const prepared = valid.map((item) => ({
+            judgeId: item.judgeId,
+            text: item.text,
+            urlPromise: fetchJudgeAudioUrl(item.judgeId, item.text, gen, signal),
+        }));
+        speechQueueRef.current.push(...prepared);
+        void drainSpeechQueue(gen);
+    }
 
     if (!mounted) return null;
 
@@ -172,10 +406,15 @@ export default function VCPitchGriller() {
             toast("error", "Incomplete Submission", "All fields are required to proceed.");
             return;
         }
+        if (isSubmittingRef.current) return;
+        isSubmittingRef.current = true;
         setIsTyping(true);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 45000);
         try {
             const res = await apiFetch("/griller/start", {
                 method: "POST",
+                signal: controller.signal,
                 body: JSON.stringify({
                     startup_name: startupName.trim(),
                     industry: industry.trim(),
@@ -183,8 +422,10 @@ export default function VCPitchGriller() {
                 })
             });
             setSessionId(res.session_id);
+            sessionIdRef.current = res.session_id;
             const speaker = res.active_speaker;
             setActiveSpeaker(speaker);
+            activeSpeakerRef.current = speaker;
             setRoundNumber(1);
             const scores: Record<string, number> = {};
             const statuses: Record<string, string> = {};
@@ -198,26 +439,45 @@ export default function VCPitchGriller() {
             });
             setStage("grilling");
             toast("success", "Session Commenced", `${JUDGES[speaker].name} opens proceedings.`);
+            enqueueJudgeSpeech([{ judgeId: speaker, text: res.first_question }]);
         } catch (err: any) {
-            toast("error", "Session Failed", err.message || "Unable to initialise the panel session.");
+            const msg = err?.name === "AbortError"
+                ? "Session startup timed out. Please try again."
+                : (err?.message || "Unable to initialise the panel session.");
+            toast("error", "Session Failed", msg);
         } finally {
+            clearTimeout(timeoutId);
+            isSubmittingRef.current = false;
             setIsTyping(false);
         }
     };
 
-    const handleSendAnswer = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!userResponse.trim() || isTyping) return;
-        const answer = userResponse.trim();
+    const submitAnswerText = async (rawAnswer: string): Promise<boolean> => {
+        const answer = rawAnswer.trim();
+        const currentSessionId = sessionIdRef.current || sessionId;
+        const speakerAtSend = activeSpeakerRef.current || activeSpeaker;
+        if (!answer || !currentSessionId) return false;
+        if (isSubmittingRef.current || isTyping) {
+            setUserResponse(answer);
+            toast("info", "Please Wait", "Previous response is still processing — your text is ready to send.");
+            return false;
+        }
+
+        isSubmittingRef.current = true;
+        stopJudgePlayback();
         setUserResponse("");
         setJudgeDialogs(prev => ({
             ...prev,
-            [activeSpeaker]: [...prev[activeSpeaker], { speaker: "founder", text: answer }]
+            [speakerAtSend]: [...prev[speakerAtSend], { speaker: "founder", text: answer }]
         }));
         setIsTyping(true);
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 50000);
         try {
-            const res = await apiFetch(`/griller/${sessionId}/respond`, {
+            const res = await apiFetch(`/griller/${currentSessionId}/respond`, {
                 method: "POST",
+                signal: controller.signal,
                 body: JSON.stringify({ message: answer })
             });
             const updatedScores: Record<string, number> = {};
@@ -234,35 +494,247 @@ export default function VCPitchGriller() {
                 setStage("verdict");
                 toast("info", "Panel Adjourned", "The committee has reached a decision.");
             } else {
-                const prevSpeaker = res.previous_speaker;
-                const nextSpeaker = res.active_speaker;
-                setJudgeDialogs(prev => ({
-                    ...prev,
-                    [prevSpeaker]: [...prev[prevSpeaker], { speaker: "judge", text: res.previous_feedback }]
-                }));
-                setTimeout(() => {
-                    setJudgeDialogs(prev => ({
+                const prevSpeaker = String(res.previous_speaker);
+                const nextSpeaker = String(res.active_speaker);
+                setJudgeDialogs(prev => {
+                    const updated: Record<string, DialogEntry[]> = {
                         ...prev,
-                        [nextSpeaker]: [...prev[nextSpeaker], { speaker: "judge", text: res.next_question }]
-                    }));
-                    setActiveSpeaker(nextSpeaker);
-                    setRoundNumber(res.current_question_index + 1);
-                }, 600);
+                        [prevSpeaker]: [...(prev[prevSpeaker] || []), { speaker: "judge" as const, text: res.previous_feedback }],
+                    };
+                    updated[nextSpeaker] = [
+                        ...(updated[nextSpeaker] || []),
+                        { speaker: "judge" as const, text: res.next_question },
+                    ];
+                    return updated;
+                });
+                setActiveSpeaker(nextSpeaker);
+                activeSpeakerRef.current = nextSpeaker;
+                setRoundNumber(res.current_question_index + 1);
+                enqueueJudgeSpeech([
+                    { judgeId: prevSpeaker, text: res.previous_feedback || "" },
+                    { judgeId: nextSpeaker, text: res.next_question || "" },
+                ]);
             }
+            return true;
         } catch (err: any) {
-            toast("error", "Transmission Failed", err.message || "Unable to send response.");
+            // Roll back optimistic bubble & restore input so the founder never loses their message
+            setJudgeDialogs(prev => {
+                const list = prev[speakerAtSend] || [];
+                const idx = list.length - 1;
+                if (idx >= 0 && list[idx].speaker === "founder" && list[idx].text === answer) {
+                    return { ...prev, [speakerAtSend]: list.slice(0, idx) };
+                }
+                return prev;
+            });
+            setUserResponse((curr) => (curr.trim() ? curr : answer));
+            const msg = err?.name === "AbortError"
+                ? "Response timed out — your message is preserved, click Submit to retry."
+                : (err?.message || "Unable to send response — your message is preserved.");
+            toast("error", "Transmission Failed", msg);
+            return false;
         } finally {
+            clearTimeout(timeoutId);
+            isSubmittingRef.current = false;
             setIsTyping(false);
         }
     };
 
+    const handleSendAnswer = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (recordingTarget === "answer") {
+            suppressAutoSendOnStopRef.current = true;
+            try { speechRecRef.current?.stop?.(); } catch { /* ignore */ }
+            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+                mediaRecorderRef.current.stop();
+            }
+        }
+        await submitAnswerText(userResponse);
+    };
+
+    const startOrStopRecording = async (target: "answer" | "pitch") => {
+        if (recordingTarget === target && mediaRecorderRef.current) {
+            try { speechRecRef.current?.stop?.(); } catch { /* ignore */ }
+            if (mediaRecorderRef.current.state === "recording") {
+                try { mediaRecorderRef.current.requestData(); } catch { /* ignore */ }
+                mediaRecorderRef.current.stop();
+            }
+            return;
+        }
+        if (recordingTarget) return;
+
+        if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+            toast("error", "Microphone Unsupported", "Audio recording is not supported in this browser.");
+            return;
+        }
+
+        stopJudgePlayback();
+        suppressAutoSendOnStopRef.current = false;
+        liveTranscriptRef.current = "";
+        baseTextBeforeRecordRef.current = target === "pitch" ? elevatorPitch.trim() : userResponse.trim();
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaStreamRef.current = stream;
+            const preferredMime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]
+                .find((m) => MediaRecorder.isTypeSupported(m));
+            const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
+            audioChunksRef.current = [];
+
+            // Run instant browser SpeechRecognition in parallel if supported for 0ms live transcription
+            const SpeechRecCtor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+            if (SpeechRecCtor) {
+                try {
+                    const rec = new SpeechRecCtor();
+                    rec.continuous = true;
+                    rec.interimResults = true;
+                    rec.lang = "en-US";
+                    let finalParts = "";
+                    rec.onresult = (ev: any) => {
+                        let interim = "";
+                        for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+                            const chunk = ev.results[i][0]?.transcript || "";
+                            if (ev.results[i].isFinal) {
+                                finalParts = `${finalParts} ${chunk}`.trim();
+                            } else {
+                                interim = `${interim} ${chunk}`.trim();
+                            }
+                        }
+                        const combined = `${finalParts} ${interim}`.trim();
+                        liveTranscriptRef.current = combined;
+                        const merged = baseTextBeforeRecordRef.current
+                            ? `${baseTextBeforeRecordRef.current} ${combined}`.trim()
+                            : combined;
+                        if (target === "pitch") {
+                            setElevatorPitch(merged);
+                        } else {
+                            setUserResponse(merged);
+                        }
+                    };
+                    rec.onerror = () => {
+                        // Browser speech unavailable or blocked; Whisper fallback will handle the recorded audio
+                    };
+                    rec.start();
+                    speechRecRef.current = rec;
+                } catch {
+                    speechRecRef.current = null;
+                }
+            }
+
+            recorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) {
+                    audioChunksRef.current.push(ev.data);
+                }
+            };
+
+            recorder.onstop = async () => {
+                try { speechRecRef.current?.stop?.(); } catch { /* ignore */ }
+                speechRecRef.current = null;
+                stream.getTracks().forEach((t) => t.stop());
+                mediaStreamRef.current = null;
+                mediaRecorderRef.current = null;
+                setRecordingTarget(null);
+
+                // Give SpeechRecognition a brief tick to commit final chunk if it captured speech
+                await new Promise((r) => setTimeout(r, 120));
+                const suppressAuto = suppressAutoSendOnStopRef.current;
+                suppressAutoSendOnStopRef.current = false;
+                if (suppressAuto) {
+                    audioChunksRef.current = [];
+                    return;
+                }
+                const instantTranscript = liveTranscriptRef.current.trim();
+                const mergedInstant = baseTextBeforeRecordRef.current
+                    ? `${baseTextBeforeRecordRef.current} ${instantTranscript}`.trim()
+                    : instantTranscript;
+
+                if (instantTranscript) {
+                    audioChunksRef.current = [];
+                    if (target === "pitch") {
+                        setElevatorPitch(mergedInstant);
+                        toast("success", "Pitch Captured", `${instantTranscript.split(/\s+/).length} words transcribed.`);
+                    } else if (autoSendVoice) {
+                        await submitAnswerText(mergedInstant);
+                    } else {
+                        setUserResponse(mergedInstant);
+                        inputRef.current?.focus();
+                    }
+                    return;
+                }
+
+                const mimeType = recorder.mimeType || "audio/webm";
+                const ext = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogg" : "webm";
+                const blob = new Blob(audioChunksRef.current, { type: mimeType });
+                audioChunksRef.current = [];
+                if (blob.size < 250) {
+                    toast("info", "Too Short", "Hold or speak a bit longer so your voice can be captured.");
+                    return;
+                }
+
+                setTranscribingTarget(target);
+                const sttController = new AbortController();
+                const sttTimer = setTimeout(() => sttController.abort(), 30000);
+                try {
+                    const formData = new FormData();
+                    formData.append("file", blob, `pitch_${target}.${ext}`);
+                    formData.append("language", "en");
+                    const res = await apiFetch("/griller/audio/transcribe", {
+                        method: "POST",
+                        signal: sttController.signal,
+                        body: formData,
+                    });
+                    const transcript = (res?.text || "").trim();
+                    if (!transcript) {
+                        toast("info", "No Speech Detected", "Try speaking closer to the microphone.");
+                        return;
+                    }
+                    const mergedWhisper = baseTextBeforeRecordRef.current
+                        ? `${baseTextBeforeRecordRef.current} ${transcript}`.trim()
+                        : transcript;
+                    if (target === "pitch") {
+                        setElevatorPitch(mergedWhisper);
+                        toast("success", "Pitch Transcribed", `${transcript.split(/\s+/).length} words captured via Whisper.`);
+                    } else if (autoSendVoice) {
+                        await submitAnswerText(mergedWhisper);
+                    } else {
+                        setUserResponse(mergedWhisper);
+                        inputRef.current?.focus();
+                    }
+                } catch (err: any) {
+                    const msg = err?.name === "AbortError"
+                        ? "Voice transcription timed out. Please try typing or speaking again."
+                        : (err?.message || "Could not transcribe audio.");
+                    toast("error", "Transcription Failed", msg);
+                } finally {
+                    clearTimeout(sttTimer);
+                    setTranscribingTarget(null);
+                }
+            };
+
+            mediaRecorderRef.current = recorder;
+            recorder.start(250);
+            setRecordingTarget(target);
+        } catch (err: any) {
+            toast("error", "Microphone Access Denied", err?.message || "Allow microphone permissions to speak.");
+        }
+    };
+
     const handleRestart = () => {
+        stopJudgePlayback();
+        try { speechRecRef.current?.stop?.(); } catch { /* ignore */ }
+        speechRecRef.current = null;
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+            mediaRecorderRef.current.stop();
+        }
+        isSubmittingRef.current = false;
+        setIsTyping(false);
         setStage("setup");
         setSessionId("");
+        sessionIdRef.current = "";
         setJudgeScores({ vikram: 50, garry: 50, aarav: 50 });
         setJudgeStatus({ vikram: "active", garry: "active", aarav: "active" });
         setJudgeDialogs({ vikram: [], garry: [], aarav: [] });
         setActiveSpeaker("vikram");
+        activeSpeakerRef.current = "vikram";
         setVerdict("");
         setJudgesVerdictData([]);
         setCombinedTermSheet(null);
@@ -298,7 +770,7 @@ export default function VCPitchGriller() {
                         onClick={() => router.push("/advanced")}
                         style={{
                             display: "flex", alignItems: "center", gap: 8,
-                            background: "none", border: `1px solid ${T.borderStrong}`,
+                            background: "none", border: `1px solid ${T.borderStrong}`, borderRadius: 12,
                             color: T.textSecond, padding: "8px 14px", cursor: "pointer",
                             fontSize: 11, letterSpacing: "0.08em", fontWeight: 600,
                             transition: "color 0.15s, border-color 0.15s",
@@ -331,7 +803,7 @@ export default function VCPitchGriller() {
                         {/* Hero */}
                         <div style={{
                             background: T.card,
-                            border: `1px solid ${T.borderMid}`,
+                            border: `1px solid ${T.borderMid}`, borderRadius: 14,
                             borderTop: `3px solid ${T.gold}`,
                             padding: "48px 40px",
                             textAlign: "center",
@@ -339,7 +811,7 @@ export default function VCPitchGriller() {
                         }}>
                             <div style={{
                                 display: "inline-flex", alignItems: "center", gap: 8,
-                                background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                 padding: "5px 14px", marginBottom: 20,
                             }}>
                                 <Briefcase size={10} style={{ color: T.gold }} />
@@ -400,14 +872,14 @@ export default function VCPitchGriller() {
                                     const c = JUDGE_COLORS[j.id];
                                     return (
                                         <div key={j.id} style={{
-                                            background: T.card, border: `1px solid ${T.borderMid}`,
+                                            background: T.card, border: `1px solid ${T.borderMid}`, borderRadius: 14,
                                             borderLeft: `3px solid ${c.accent}`,
                                             padding: "20px 20px 20px 18px",
                                         }}>
                                             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
                                                 <div style={{
                                                     width: 44, height: 44, overflow: "hidden",
-                                                    border: `1px solid ${c.border}`, flexShrink: 0,
+                                                    border: `1px solid ${c.border}`, borderRadius: 12, flexShrink: 0,
                                                 }}>
                                                     <img src={j.avatar} alt={j.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                                 </div>
@@ -424,7 +896,7 @@ export default function VCPitchGriller() {
 
                                             <div style={{
                                                 display: "inline-flex", alignItems: "center", gap: 5,
-                                                background: c.muted, border: `1px solid ${c.border}`,
+                                                background: c.muted, border: `1px solid ${c.border}`, borderRadius: 8,
                                                 padding: "3px 9px", marginBottom: 10,
                                             }}>
                                                 <span style={{ fontSize: 8, letterSpacing: "0.14em", fontWeight: 700, color: c.accent, textTransform: "uppercase" }}>
@@ -440,7 +912,7 @@ export default function VCPitchGriller() {
                                                 {j.focus.map(f => (
                                                     <span key={f} style={{
                                                         fontSize: 8, padding: "3px 7px",
-                                                        border: `1px solid ${T.border}`,
+                                                        border: `1px solid ${T.border}`, borderRadius: 8,
                                                         color: T.textDim, letterSpacing: "0.06em", fontWeight: 600,
                                                     }}>{f}</span>
                                                 ))}
@@ -454,7 +926,7 @@ export default function VCPitchGriller() {
                         {/* Submission Form */}
                         <form onSubmit={handleStartGrilling}>
                             <div style={{
-                                background: T.card, border: `1px solid ${T.borderMid}`,
+                                background: T.card, border: `1px solid ${T.borderMid}`, borderRadius: 14,
                                 padding: "28px 28px 24px", marginBottom: 20,
                             }}>
                                 <div style={{
@@ -468,7 +940,7 @@ export default function VCPitchGriller() {
                                         type="button"
                                         onClick={handlePrefillDemo}
                                         style={{
-                                            background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                            background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8,
                                             color: T.gold, padding: "5px 12px", cursor: "pointer",
                                             fontSize: 9, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase",
                                         }}
@@ -491,7 +963,7 @@ export default function VCPitchGriller() {
                                             placeholder="e.g. EcoScale AI"
                                             style={{
                                                 width: "100%", background: T.surface,
-                                                border: `1px solid ${T.borderMid}`, color: T.text,
+                                                border: `1px solid ${T.borderMid}`, borderRadius: 12, color: T.text,
                                                 padding: "10px 14px", fontSize: 12, fontWeight: 500,
                                                 outline: "none", boxSizing: "border-box",
                                             }}
@@ -510,7 +982,7 @@ export default function VCPitchGriller() {
                                             placeholder="e.g. CleanTech SaaS"
                                             style={{
                                                 width: "100%", background: T.surface,
-                                                border: `1px solid ${T.borderMid}`, color: T.text,
+                                                border: `1px solid ${T.borderMid}`, borderRadius: 12, color: T.text,
                                                 padding: "10px 14px", fontSize: 12, fontWeight: 500,
                                                 outline: "none", boxSizing: "border-box",
                                             }}
@@ -519,19 +991,41 @@ export default function VCPitchGriller() {
                                 </div>
 
                                 <div>
-                                    <label style={{
-                                        display: "block", fontSize: 9, letterSpacing: "0.14em",
-                                        fontWeight: 700, color: T.textDim, textTransform: "uppercase",
-                                        marginBottom: 8
-                                    }}>Executive Summary</label>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                        <label style={{
+                                            display: "block", fontSize: 9, letterSpacing: "0.14em",
+                                            fontWeight: 700, color: T.textDim, textTransform: "uppercase",
+                                        }}>Executive Summary</label>
+                                        <button
+                                            type="button"
+                                            disabled={transcribingTarget === "pitch"}
+                                            onClick={() => startOrStopRecording("pitch")}
+                                            style={{
+                                                display: "inline-flex", alignItems: "center", gap: 6,
+                                                background: recordingTarget === "pitch" ? T.redMuted : T.goldMuted,
+                                                border: `1px solid ${recordingTarget === "pitch" ? T.redBorder : T.goldBorder}`, borderRadius: 8,
+                                                color: recordingTarget === "pitch" ? T.red : T.gold,
+                                                padding: "4px 10px", cursor: "pointer",
+                                                fontSize: 9, letterSpacing: "0.1em", fontWeight: 700, textTransform: "uppercase",
+                                            }}
+                                        >
+                                            {transcribingTarget === "pitch" ? (
+                                                <><RefreshCw size={10} style={{ animation: "spin 1s linear infinite" }} /> Transcribing...</>
+                                            ) : recordingTarget === "pitch" ? (
+                                                <><Square size={10} /> Stop ({recordingSeconds}s)</>
+                                            ) : (
+                                                <><Mic size={10} /> Speak Pitch</>
+                                            )}
+                                        </button>
+                                    </div>
                                     <textarea
                                         value={elevatorPitch}
                                         onChange={e => setElevatorPitch(e.target.value)}
-                                        placeholder="Describe your venture in one or two concise sentences..."
+                                        placeholder="Describe your venture in one or two concise sentences — or click 'Speak Pitch'..."
                                         rows={3}
                                         style={{
                                             width: "100%", background: T.surface,
-                                            border: `1px solid ${T.borderMid}`, color: T.text,
+                                            border: `1px solid ${T.borderMid}`, borderRadius: 12, color: T.text,
                                             padding: "10px 14px", fontSize: 12, fontWeight: 500,
                                             outline: "none", resize: "none", boxSizing: "border-box",
                                             lineHeight: 1.6,
@@ -546,7 +1040,7 @@ export default function VCPitchGriller() {
                                     disabled={isTyping}
                                     style={{
                                         display: "flex", alignItems: "center", gap: 10,
-                                        background: T.gold, color: "#07090f",
+                                        background: T.gold, color: "var(--accent-contrast, #FFFFFF)",
                                         padding: "13px 28px", border: "none", cursor: "pointer",
                                         fontSize: 11, letterSpacing: "0.14em", fontWeight: 800,
                                         textTransform: "uppercase", opacity: isTyping ? 0.5 : 1,
@@ -571,7 +1065,7 @@ export default function VCPitchGriller() {
                         {/* Session status bar */}
                         <div style={{
                             display: "flex", alignItems: "center", justifyContent: "space-between",
-                            background: T.card, border: `1px solid ${T.borderMid}`,
+                            background: T.card, border: `1px solid ${T.borderMid}`, borderRadius: 12,
                             padding: "14px 20px", marginBottom: 20,
                         }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
@@ -612,17 +1106,43 @@ export default function VCPitchGriller() {
                                     </div>
                                 </div>
                             </div>
-                            <button
-                                onClick={handleRestart}
-                                style={{
-                                    display: "flex", alignItems: "center", gap: 6,
-                                    background: "none", border: `1px solid ${T.redBorder}`,
-                                    color: T.red, padding: "6px 12px", cursor: "pointer",
-                                    fontSize: 9, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase",
-                                }}
-                            >
-                                <Ban size={10} /> Withdraw
-                            </button>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                                {speakingJudge && (
+                                    <span style={{
+                                        display: "inline-flex", alignItems: "center", gap: 6,
+                                        background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 8,
+                                        color: T.gold, padding: "5px 10px",
+                                        fontSize: 9, letterSpacing: "0.1em", fontWeight: 700, textTransform: "uppercase",
+                                    }}>
+                                        <Volume2 size={11} /> {JUDGES[speakingJudge]?.name || "Judge"} Speaking
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setVoiceEnabled((v) => !v)}
+                                    style={{
+                                        display: "flex", alignItems: "center", gap: 6,
+                                        background: voiceEnabled ? T.greenMuted : "none",
+                                        border: `1px solid ${voiceEnabled ? T.greenBorder : T.borderMid}`, borderRadius: 12,
+                                        color: voiceEnabled ? T.green : T.textSecond,
+                                        padding: "6px 12px", cursor: "pointer",
+                                        fontSize: 9, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase",
+                                    }}
+                                >
+                                    {voiceEnabled ? <><Volume2 size={11} /> Judges Voice On</> : <><VolumeX size={11} /> Muted</>}
+                                </button>
+                                <button
+                                    onClick={handleRestart}
+                                    style={{
+                                        display: "flex", alignItems: "center", gap: 6,
+                                        background: "none", border: `1px solid ${T.redBorder}`, borderRadius: 12,
+                                        color: T.red, padding: "6px 12px", cursor: "pointer",
+                                        fontSize: 9, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase",
+                                    }}
+                                >
+                                    <Ban size={10} /> Withdraw
+                                </button>
+                            </div>
                         </div>
 
                         {/* ── Three Judge Panels ── */}
@@ -650,7 +1170,7 @@ export default function VCPitchGriller() {
                                         layout
                                         style={{
                                             background: T.card,
-                                            border: `1px solid ${isSpeaking ? c.accent : isOut ? T.red : T.borderMid}`,
+                                            border: `1px solid ${isSpeaking ? c.accent : isOut ? T.red : T.borderMid}`, borderRadius: 12,
                                             borderTop: `3px solid ${isSpeaking ? c.accent : isOut ? T.red : T.borderMid}`,
                                             opacity: isOut ? 0.45 : 1,
                                             display: "flex", flexDirection: "column",
@@ -667,7 +1187,7 @@ export default function VCPitchGriller() {
                                                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                                     <div style={{
                                                         width: 36, height: 36, overflow: "hidden",
-                                                        border: `1px solid ${c.border}`, flexShrink: 0,
+                                                        border: `1px solid ${c.border}`, borderRadius: 12, flexShrink: 0,
                                                     }}>
                                                         <img src={j.avatar} alt={j.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                                     </div>
@@ -684,7 +1204,7 @@ export default function VCPitchGriller() {
                                                     {isSpeaking && (
                                                         <span style={{
                                                             display: "flex", alignItems: "center", gap: 4,
-                                                            background: c.muted, border: `1px solid ${c.border}`,
+                                                            background: c.muted, border: `1px solid ${c.border}`, borderRadius: 8,
                                                             color: c.accent, padding: "3px 8px",
                                                             fontSize: 8, letterSpacing: "0.14em", fontWeight: 700, textTransform: "uppercase",
                                                         }}>
@@ -694,7 +1214,7 @@ export default function VCPitchGriller() {
                                                     {isOut && (
                                                         <span style={{
                                                             display: "flex", alignItems: "center", gap: 4,
-                                                            background: T.redMuted, border: `1px solid ${T.redBorder}`,
+                                                            background: T.redMuted, border: `1px solid ${T.redBorder}`, borderRadius: 8,
                                                             color: T.red, padding: "3px 8px",
                                                             fontSize: 8, letterSpacing: "0.14em", fontWeight: 700, textTransform: "uppercase",
                                                         }}>
@@ -740,7 +1260,7 @@ export default function VCPitchGriller() {
                                                     flexDirection: "column", gap: 8, height: "100%",
                                                 }}>
                                                     <div style={{
-                                                        width: 28, height: 28, border: `1px solid ${T.border}`,
+                                                        width: 28, height: 28, border: `1px solid ${T.border}`, borderRadius: 12,
                                                         display: "flex", alignItems: "center", justifyContent: "center",
                                                     }}>
                                                         <Users size={12} style={{ color: T.textDim }} />
@@ -763,7 +1283,7 @@ export default function VCPitchGriller() {
                                                             <div style={{
                                                                 maxWidth: "91%",
                                                                 background: d.speaker === "judge" ? c.muted : T.goldMuted,
-                                                                border: `1px solid ${d.speaker === "judge" ? c.border : T.goldBorder}`,
+                                                                border: `1px solid ${d.speaker === "judge" ? c.border : T.goldBorder}`, borderRadius: 12,
                                                                 padding: "8px 11px",
                                                             }}>
                                                                 <span style={{
@@ -800,50 +1320,109 @@ export default function VCPitchGriller() {
                         {/* ── Response Panel ── */}
                         <div style={{
                             background: T.card,
-                            border: `1px solid ${isSpeakingAny() ? activeColors?.border : T.borderMid}`,
+                            border: `1px solid ${isSpeakingAny() ? activeColors?.border : T.borderMid}`, borderRadius: 12,
                             borderLeft: `3px solid ${isSpeakingAny() ? activeColors?.accent : T.borderMid}`,
                             padding: "18px 20px",
                             marginBottom: 14,
                             transition: "border-color 0.3s",
                         }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                                <div style={{
-                                    width: 32, height: 32, overflow: "hidden",
-                                    border: `1px solid ${activeColors?.border}`, flexShrink: 0,
-                                }}>
-                                    <img src={activeJudge?.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                    <div style={{
+                                        width: 32, height: 32, overflow: "hidden",
+                                        border: `1px solid ${activeColors?.border}`, borderRadius: 12, flexShrink: 0,
+                                    }}>
+                                        <img src={activeJudge?.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                    </div>
+                                    <div>
+                                        <div style={{ fontSize: 9, color: activeColors?.accent, letterSpacing: "0.14em", fontWeight: 700, textTransform: "uppercase" }}>
+                                            Responding to {activeJudge?.name}
+                                        </div>
+                                        <div style={{ fontSize: 9, color: T.textDim, marginTop: 1 }}>
+                                            {activeJudge?.specialty} · {activeJudge?.firm}
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <div style={{ fontSize: 9, color: activeColors?.accent, letterSpacing: "0.14em", fontWeight: 700, textTransform: "uppercase" }}>
-                                        Responding to {activeJudge?.name}
-                                    </div>
-                                    <div style={{ fontSize: 9, color: T.textDim, marginTop: 1 }}>
-                                        {activeJudge?.specialty} · {activeJudge?.firm}
-                                    </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const lastQ = [...(judgeDialogs[activeSpeaker] || [])].reverse().find((d) => d.speaker === "judge");
+                                            if (lastQ?.text) {
+                                                stopJudgePlayback();
+                                                enqueueJudgeSpeech([{ judgeId: activeSpeaker, text: lastQ.text }]);
+                                            }
+                                        }}
+                                        style={{
+                                            display: "inline-flex", alignItems: "center", gap: 5,
+                                            background: "none", border: `1px solid ${T.borderMid}`, borderRadius: 8,
+                                            color: T.textSecond, padding: "5px 10px", cursor: "pointer",
+                                            fontSize: 9, letterSpacing: "0.08em", fontWeight: 700, textTransform: "uppercase",
+                                        }}
+                                    >
+                                        <Volume2 size={11} /> Replay Question
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAutoSendVoice((v) => !v)}
+                                        style={{
+                                            display: "inline-flex", alignItems: "center", gap: 5,
+                                            background: autoSendVoice ? T.goldMuted : "none",
+                                            border: `1px solid ${autoSendVoice ? T.goldBorder : T.borderMid}`, borderRadius: 8,
+                                            color: autoSendVoice ? T.gold : T.textDim,
+                                            padding: "5px 10px", cursor: "pointer",
+                                            fontSize: 9, letterSpacing: "0.08em", fontWeight: 700, textTransform: "uppercase",
+                                        }}
+                                    >
+                                        <Mic size={10} /> {autoSendVoice ? "Auto-Send Voice: On" : "Auto-Send Voice: Off"}
+                                    </button>
                                 </div>
                             </div>
                             <form onSubmit={handleSendAnswer} style={{ display: "flex", gap: 10 }}>
+                                <button
+                                    type="button"
+                                    disabled={isTyping || transcribingTarget === "answer"}
+                                    onClick={() => startOrStopRecording("answer")}
+                                    title={recordingTarget === "answer" ? "Stop recording & transcribe" : "Speak your answer"}
+                                    style={{
+                                        display: "flex", alignItems: "center", gap: 7,
+                                        background: recordingTarget === "answer" ? T.red : T.elevated,
+                                        color: recordingTarget === "answer" ? "var(--accent-contrast, #FFFFFF)" : T.gold,
+                                        border: `1px solid ${recordingTarget === "answer" ? T.red : T.goldBorder}`, borderRadius: 12,
+                                        padding: "11px 16px", cursor: "pointer",
+                                        fontSize: 10, letterSpacing: "0.1em", fontWeight: 800,
+                                        textTransform: "uppercase", flexShrink: 0,
+                                        opacity: isTyping || transcribingTarget === "answer" ? 0.5 : 1,
+                                    }}
+                                >
+                                    {transcribingTarget === "answer" ? (
+                                        <><RefreshCw size={12} style={{ animation: "spin 1s linear infinite" }} /> Whisper...</>
+                                    ) : recordingTarget === "answer" ? (
+                                        <><Square size={12} /> Stop ({recordingSeconds}s)</>
+                                    ) : (
+                                        <><Mic size={12} /> Speak</>
+                                    )}
+                                </button>
                                 <input
                                     ref={inputRef}
                                     type="text"
-                                    required
-                                    disabled={isTyping}
+                                    disabled={isTyping || transcribingTarget === "answer"}
                                     value={userResponse}
                                     onChange={e => setUserResponse(e.target.value)}
-                                    placeholder={`Address ${activeJudge?.name}'s question...`}
+                                    placeholder={recordingTarget === "answer" ? "Listening... click Stop or press Enter to send" : `Speak or type your answer to ${activeJudge?.name}...`}
                                     style={{
                                         flex: 1, background: T.surface,
-                                        border: `1px solid ${T.borderStrong}`, color: T.text,
+                                        border: `1px solid ${recordingTarget === "answer" ? T.redBorder : T.borderStrong}`, borderRadius: 12, color: T.text,
                                         padding: "11px 16px", fontSize: 12, fontWeight: 500,
                                         outline: "none",
                                     }}
                                 />
                                 <button
                                     type="submit"
-                                    disabled={isTyping || !userResponse.trim()}
+                                    disabled={isTyping || transcribingTarget === "answer" || !userResponse.trim()}
                                     style={{
                                         display: "flex", alignItems: "center", gap: 8,
-                                        background: T.gold, color: "#07090f", border: "none",
+                                        background: T.gold, color: "var(--accent-contrast, #FFFFFF)", border: "none",
                                         padding: "11px 20px", cursor: "pointer",
                                         fontSize: 10, letterSpacing: "0.12em", fontWeight: 800,
                                         textTransform: "uppercase", flexShrink: 0,
@@ -862,7 +1441,7 @@ export default function VCPitchGriller() {
                         {/* Guidance note */}
                         <div style={{
                             display: "flex", alignItems: "flex-start", gap: 10,
-                            background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                            background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                             padding: "10px 14px",
                         }}>
                             <Info size={12} style={{ color: T.gold, marginTop: 1, flexShrink: 0 }} />
@@ -886,7 +1465,7 @@ export default function VCPitchGriller() {
                         {/* Decision banner */}
                         <div style={{
                             background: T.card,
-                            border: `1px solid ${verdict === "ACCEPTED" ? T.greenBorder : T.redBorder}`,
+                            border: `1px solid ${verdict === "ACCEPTED" ? T.greenBorder : T.redBorder}`, borderRadius: 14,
                             borderTop: `3px solid ${verdict === "ACCEPTED" ? T.green : T.red}`,
                             padding: "44px 40px",
                             textAlign: "center",
@@ -935,13 +1514,13 @@ export default function VCPitchGriller() {
                                     return (
                                         <div key={v.id} style={{
                                             background: T.card,
-                                            border: `1px solid ${accepted ? T.greenBorder : T.borderMid}`,
+                                            border: `1px solid ${accepted ? T.greenBorder : T.borderMid}`, borderRadius: 12,
                                             borderTop: `3px solid ${accepted ? T.green : T.borderMid}`,
                                             padding: "18px 18px 16px",
                                         }}>
                                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, paddingBottom: 10, borderBottom: `1px solid ${T.border}` }}>
                                                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                                    <div style={{ width: 36, height: 36, overflow: "hidden", border: `1px solid ${c.border}` }}>
+                                                    <div style={{ width: 36, height: 36, overflow: "hidden", border: `1px solid ${c.border}`, borderRadius: 12 }}>
                                                         <img src={j?.avatar} alt={v.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                                     </div>
                                                     <div>
@@ -952,7 +1531,7 @@ export default function VCPitchGriller() {
                                                 <span style={{
                                                     display: "flex", alignItems: "center", gap: 4,
                                                     background: accepted ? T.greenMuted : T.redMuted,
-                                                    border: `1px solid ${accepted ? T.greenBorder : T.redBorder}`,
+                                                    border: `1px solid ${accepted ? T.greenBorder : T.redBorder}`, borderRadius: 8,
                                                     color: accepted ? T.green : T.red,
                                                     padding: "4px 9px", fontSize: 8,
                                                     letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase",
@@ -970,7 +1549,7 @@ export default function VCPitchGriller() {
                                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: accepted && v.term_sheet ? 14 : 0 }}>
                                                 {Object.entries(v.grades || {}).map(([key, grade]) => (
                                                     <div key={key} style={{
-                                                        background: T.surface, border: `1px solid ${T.border}`,
+                                                        background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12,
                                                         padding: "6px 8px", display: "flex", justifyContent: "space-between", alignItems: "center",
                                                     }}>
                                                         <span style={{ fontSize: 8, color: T.textDim, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>{key}</span>
@@ -1006,7 +1585,7 @@ export default function VCPitchGriller() {
                         {verdict === "ACCEPTED" && combinedTermSheet && (
                             <div style={{
                                 background: T.card,
-                                border: `1px solid ${T.greenBorder}`,
+                                border: `1px solid ${T.greenBorder}`, borderRadius: 14,
                                 borderTop: `3px solid ${T.green}`,
                                 padding: "22px 24px",
                                 marginBottom: 24,
@@ -1025,7 +1604,7 @@ export default function VCPitchGriller() {
                                         { label: "Instrument", value: combinedTermSheet.instrument, color: T.text },
                                     ].map(item => (
                                         <div key={item.label} style={{
-                                            background: T.surface, border: `1px solid ${T.border}`,
+                                            background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12,
                                             padding: "14px 16px",
                                         }}>
                                             <div style={{ fontSize: 8, color: T.textDim, letterSpacing: "0.14em", fontWeight: 700, textTransform: "uppercase", marginBottom: 6 }}>
@@ -1058,7 +1637,7 @@ export default function VCPitchGriller() {
                                     borderLeft: `4px solid ${report.passed ? T.green : T.red}`,
                                     padding: "24px",
                                     marginBottom: 20,
-                                    borderRadius: "0px",
+                                    borderRadius: "12px",
                                 }}>
                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                                         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: T.text, fontFamily: "Outfit, sans-serif", letterSpacing: "-0.01em" }}>
@@ -1068,7 +1647,7 @@ export default function VCPitchGriller() {
                                             fontSize: 9, letterSpacing: "0.14em", fontWeight: 800,
                                             color: report.passed ? T.green : T.red,
                                             background: report.passed ? T.greenMuted : T.redMuted,
-                                            border: `1px solid ${report.passed ? T.greenBorder : T.redBorder}`,
+                                            border: `1px solid ${report.passed ? T.greenBorder : T.redBorder}`, borderRadius: 8,
                                             padding: "3px 10px", textTransform: "uppercase"
                                         }}>
                                             {report.passed ? "APPROVED" : "REJECTED"}
@@ -1101,7 +1680,7 @@ export default function VCPitchGriller() {
                                                     border: "none", borderBottom: active ? `2px solid ${T.gold}` : "none",
                                                     color: active ? T.text : T.textSecond, fontSize: 10,
                                                     letterSpacing: "0.08em", fontWeight: 700, textTransform: "uppercase",
-                                                    cursor: "pointer", transition: "all 0.15s", borderRadius: "0px"
+                                                    cursor: "pointer", transition: "all 0.15s", borderRadius: "12px"
                                                 }}
                                             >
                                                 {tab.label}
@@ -1121,11 +1700,11 @@ export default function VCPitchGriller() {
                                                 return (
                                                     <div key={index} style={{
                                                         background: T.card, border: `1px solid ${T.borderMid}`,
-                                                        padding: "18px 20px", borderRadius: "0px"
+                                                        padding: "18px 20px", borderRadius: "12px"
                                                     }}>
                                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, paddingBottom: 8, borderBottom: `1px solid ${T.border}` }}>
                                                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                                                <div style={{ width: 28, height: 28, overflow: "hidden", border: `1px solid ${c.border}` }}>
+                                                                <div style={{ width: 28, height: 28, overflow: "hidden", border: `1px solid ${c.border}`, borderRadius: 12 }}>
                                                                     <img src={j?.avatar} alt={j?.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                                                                 </div>
                                                                 <div>
@@ -1150,7 +1729,7 @@ export default function VCPitchGriller() {
                                                                 <span style={{ display: "block", fontSize: 8, color: T.textDim, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>Founder Answer</span>
                                                                 <p style={{ margin: 0, fontSize: 11, color: T.text, lineHeight: 1.55 }}>{ev.answer}</p>
                                                             </div>
-                                                            <div style={{ background: T.surface, border: `1px solid ${T.border}`, padding: "8px 12px", marginTop: 4, borderRadius: "0px" }}>
+                                                            <div style={{ background: T.surface, border: `1px solid ${T.border}`, padding: "8px 12px", marginTop: 4, borderRadius: "12px" }}>
                                                                 <span style={{ display: "block", fontSize: 8, color: c.accent, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 2 }}>Judge Critique (Evidence)</span>
                                                                 <p style={{ margin: 0, fontSize: 11, color: T.textSecond, lineHeight: 1.55 }}>{ev.evaluation}</p>
                                                             </div>
@@ -1171,7 +1750,7 @@ export default function VCPitchGriller() {
                                                     <div key={index} style={{
                                                         background: T.card, border: `1px solid ${T.borderMid}`,
                                                         borderLeft: `3px solid ${c.accent}`,
-                                                        padding: "16px 20px", borderRadius: "0px"
+                                                        padding: "16px 20px", borderRadius: "12px"
                                                     }}>
                                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                                                             <span style={{ fontSize: 9, letterSpacing: "0.1em", fontWeight: 700, color: c.accent, textTransform: "uppercase" }}>
@@ -1197,7 +1776,7 @@ export default function VCPitchGriller() {
                                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                                             <div style={{
                                                 background: T.card, border: `1px solid ${T.greenBorder}`,
-                                                borderTop: `3px solid ${T.green}`, padding: "20px", borderRadius: "0px"
+                                                borderTop: `3px solid ${T.green}`, padding: "20px", borderRadius: "12px"
                                             }}>
                                                 <h4 style={{ margin: "0 0 14px", fontSize: 12, fontWeight: 800, color: T.green, letterSpacing: "0.08em", textTransform: "uppercase" }}>
                                                     Key Strengths
@@ -1210,7 +1789,7 @@ export default function VCPitchGriller() {
                                             </div>
                                             <div style={{
                                                 background: T.card, border: `1px solid ${T.redBorder}`,
-                                                borderTop: `3px solid ${T.red}`, padding: "20px", borderRadius: "0px"
+                                                borderTop: `3px solid ${T.red}`, padding: "20px", borderRadius: "12px"
                                             }}>
                                                 <h4 style={{ margin: "0 0 14px", fontSize: 12, fontWeight: 800, color: T.red, letterSpacing: "0.08em", textTransform: "uppercase" }}>
                                                     Critical Gaps
@@ -1228,7 +1807,7 @@ export default function VCPitchGriller() {
                                     {reportTab === "recommendations" && report.recommendations && (
                                         <div style={{
                                             background: T.card, border: `1px solid ${T.borderMid}`,
-                                            padding: "24px 28px", borderRadius: "0px"
+                                            padding: "24px 28px", borderRadius: "12px"
                                         }}>
                                             <h4 style={{ margin: "0 0 18px", fontSize: 12, fontWeight: 800, color: T.gold, letterSpacing: "0.1em", textTransform: "uppercase" }}>
                                                 Syndicate Next Steps
@@ -1237,7 +1816,7 @@ export default function VCPitchGriller() {
                                                 {report.recommendations.map((rec: string, index: number) => (
                                                     <div key={index} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                                                         <div style={{
-                                                            width: 20, height: 20, background: T.goldMuted, border: `1px solid ${T.goldBorder}`,
+                                                            width: 20, height: 20, background: T.goldMuted, border: `1px solid ${T.goldBorder}`, borderRadius: 12,
                                                             display: "flex", alignItems: "center", justifyContent: "center",
                                                             fontSize: 10, fontFamily: "monospace", fontWeight: 700, color: T.gold, flexShrink: 0
                                                         }}>
@@ -1259,7 +1838,7 @@ export default function VCPitchGriller() {
                             <button
                                 onClick={handleRestart}
                                 style={{
-                                    background: "none", border: `1px solid ${T.borderStrong}`,
+                                    background: "none", border: `1px solid ${T.borderStrong}`, borderRadius: 12,
                                     color: T.textSecond, padding: "11px 24px", cursor: "pointer",
                                     fontSize: 10, letterSpacing: "0.14em", fontWeight: 700, textTransform: "uppercase",
                                 }}

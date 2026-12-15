@@ -1,0 +1,18 @@
+{
+  "name": "web_search_live",
+  "description": "Search the live web and news feeds for current, real-time data on markets, competitors, pricing, startups, regulations, or funding rounds.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "Concise search query for current real-time information."
+      },
+      "max_results": {
+        "type": "integer",
+        "description": "Maximum number of live results to return (1-10, default 5)."
+      }
+    },
+    "required": ["query"]
+  }
+}

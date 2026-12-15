@@ -12,22 +12,22 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 const T = {
-    gold:         "#F5C563",
-    goldMuted:    "#F5C56318",
-    goldBorder:   "#F5C56335",
-    up:           "#5BAF85",
-    upBg:         "rgba(91,175,133,0.08)",
-    warn:         "#C4A03A",
+    gold:         "var(--accent-violet, #FFFFFF)",
+    goldMuted:    "var(--accent-soft, rgba(255,255,255,0.09))",
+    goldBorder:   "var(--accent-border, rgba(255,255,255,0.28))",
+    up:           "#10B981",
+    upBg:         "rgba(16, 185, 129,0.08)",
+    warn:         "var(--text-secondary, #A1A1AA)",
     warnBg:       "rgba(196,160,58,0.08)",
     danger:       "#EF4444",
     dangerBg:     "rgba(239,68,68,0.08)",
-    text:         "var(--text-primary, #F0EDE6)",
-    textMuted:    "var(--text-secondary, #8A8F9E)",
-    textDim:      "var(--text-tertiary, #4D5265)",
+    text:         "var(--text-primary, #FFFFFF)",
+    textMuted:    "var(--text-secondary, #A1A1AA)",
+    textDim:      "var(--text-tertiary, #71717A)",
     border:       "var(--border-subtle, rgba(255,255,255,0.07))",
     borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:      "var(--surface-1, #10141F)",
-    card:         "var(--card-bg, #0E1219)",
+    surface:      "var(--surface-1, #0C0C0E)",
+    card:         "var(--card-bg, #0C0C0E)",
     mono:         "'DM Mono', monospace",
 };
 
@@ -272,7 +272,7 @@ export default function InvestorUpdatesPage() {
                                     height: "54px",
                                     padding: "0 22px",
                                     backgroundColor: T.gold,
-                                    color: "#000000",
+                                    color: "var(--accent-contrast, #FFFFFF)",
                                     border: "none",
                                     borderRadius: "12px",
                                     fontSize: "12px",
@@ -340,7 +340,7 @@ export default function InvestorUpdatesPage() {
                                             textTransform: "uppercase",
                                             backgroundColor: T.upBg,
                                             color: T.up,
-                                            border: `1px solid ${T.up}40`
+                                            border: `1px solid color-mix(in srgb, ${T.up} 25%, transparent)`
                                         }}>
                                             {up.status}
                                         </span>
@@ -359,7 +359,7 @@ export default function InvestorUpdatesPage() {
                                         style={{
                                             padding: "8px 14px",
                                             borderRadius: "8px",
-                                            backgroundColor: "rgba(255, 255, 255, 0.05)",
+                                            backgroundColor: T.surface,
                                             border: borderLine,
                                             color: T.textMuted,
                                             fontSize: "11px",
@@ -435,18 +435,18 @@ export default function InvestorUpdatesPage() {
 
                             {/* Summary Highlights */}
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-                                <div style={{ padding: "14px", borderRadius: "10px", backgroundColor: "rgba(91, 175, 133, 0.04)", border: `1px solid ${T.up}30` }}>
+                                <div style={{ padding: "14px", borderRadius: "10px", backgroundColor: "rgba(16, 185, 129, 0.04)", border: `1px solid color-mix(in srgb, ${T.up} 19%, transparent)` }}>
                                     <span style={{ fontSize: "10px", fontFamily: T.mono, fontWeight: 700, color: T.up, textTransform: "uppercase", display: "block", marginBottom: "8px" }}>
-                                        🚀 The Good (Highlights)
+                                        Highlights
                                     </span>
                                     <ul style={{ margin: 0, paddingLeft: "16px", fontSize: "12px", color: T.text, lineHeight: 1.6 }}>
                                         {up.highlights.slice(0, 2).map((h, i) => <li key={i}>{h}</li>)}
                                     </ul>
                                 </div>
 
-                                <div style={{ padding: "14px", borderRadius: "10px", backgroundColor: "rgba(245, 197, 99, 0.04)", border: `1px solid ${T.goldBorder}` }}>
+                                <div style={{ padding: "14px", borderRadius: "10px", backgroundColor: T.goldMuted, border: `1px solid ${T.goldBorder}` }}>
                                     <span style={{ fontSize: "10px", fontFamily: T.mono, fontWeight: 700, color: T.gold, textTransform: "uppercase", display: "block", marginBottom: "8px" }}>
-                                        🤝 Key Asks For Angels
+                                        Key Asks
                                     </span>
                                     <ul style={{ margin: 0, paddingLeft: "16px", fontSize: "12px", color: T.text, lineHeight: 1.6 }}>
                                         {up.asks.slice(0, 2).map((a, i) => <li key={i}>{a}</li>)}
@@ -482,7 +482,7 @@ export default function InvestorUpdatesPage() {
                                 maxWidth: "700px",
                                 maxHeight: "92vh",
                                 overflowY: "auto",
-                                backgroundColor: "#0B0E14",
+                                backgroundColor: T.card,
                                 border: `1px solid ${T.goldBorder}`,
                                 borderRadius: "20px",
                                 display: "flex",
@@ -498,7 +498,7 @@ export default function InvestorUpdatesPage() {
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "space-between",
-                                backgroundColor: "rgba(16, 20, 31, 0.6)"
+                                backgroundColor: T.surface
                             }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                                     <TrendingUp size={16} color={T.gold} />
@@ -568,7 +568,7 @@ export default function InvestorUpdatesPage() {
                                 {/* Highlights */}
                                 <div>
                                     <label style={{ fontSize: "10px", fontFamily: T.mono, color: T.up, fontWeight: 700, display: "block", marginBottom: "6px" }}>
-                                        🚀 THE GOOD (KEY MILESTONES & WINS)
+                                        Milestones &amp; Wins
                                     </label>
                                     <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
                                         <input
@@ -586,7 +586,7 @@ export default function InvestorUpdatesPage() {
                                                     setHighlightInput("");
                                                 }
                                             }}
-                                            style={{ padding: "8px 14px", borderRadius: "6px", backgroundColor: T.upBg, border: `1px solid ${T.up}40`, color: T.up, fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+                                            style={{ padding: "8px 14px", borderRadius: "6px", backgroundColor: T.upBg, border: `1px solid color-mix(in srgb, ${T.up} 25%, transparent)`, color: T.up, fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
                                         >
                                             + Add
                                         </button>
@@ -594,7 +594,7 @@ export default function InvestorUpdatesPage() {
                                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                                         {highlights.map((h, i) => (
                                             <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", borderRadius: "6px", backgroundColor: T.surface, fontSize: "11px", color: T.text }}>
-                                                <span>✓ {h}</span>
+                                                <span>• {h}</span>
                                                 <button type="button" onClick={() => setHighlights(highlights.filter((_, idx) => idx !== i))} style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer" }}>×</button>
                                             </div>
                                         ))}
@@ -604,7 +604,7 @@ export default function InvestorUpdatesPage() {
                                 {/* Lowlights */}
                                 <div>
                                     <label style={{ fontSize: "10px", fontFamily: T.mono, color: T.warn, fontWeight: 700, display: "block", marginBottom: "6px" }}>
-                                        ⚠️ THE BAD (BLOCKERS, CHURN & CHALLENGES)
+                                        Blockers &amp; Challenges
                                     </label>
                                     <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
                                         <input
@@ -622,7 +622,7 @@ export default function InvestorUpdatesPage() {
                                                     setLowlightInput("");
                                                 }
                                             }}
-                                            style={{ padding: "8px 14px", borderRadius: "6px", backgroundColor: T.warnBg, border: `1px solid ${T.warn}40`, color: T.warn, fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+                                            style={{ padding: "8px 14px", borderRadius: "6px", backgroundColor: T.warnBg, border: `1px solid color-mix(in srgb, ${T.warn} 25%, transparent)`, color: T.warn, fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
                                         >
                                             + Add
                                         </button>
@@ -640,7 +640,7 @@ export default function InvestorUpdatesPage() {
                                 {/* Asks */}
                                 <div>
                                     <label style={{ fontSize: "10px", fontFamily: T.mono, color: T.gold, fontWeight: 700, display: "block", marginBottom: "6px" }}>
-                                        🤝 HOW ANGELS & INVESTORS CAN HELP
+                                        Investor Asks
                                     </label>
                                     <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
                                         <input
@@ -666,7 +666,7 @@ export default function InvestorUpdatesPage() {
                                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                                         {asks.map((a, i) => (
                                             <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", borderRadius: "6px", backgroundColor: T.surface, fontSize: "11px", color: T.text }}>
-                                                <span>★ {a}</span>
+                                                <span>• {a}</span>
                                                 <button type="button" onClick={() => setAsks(asks.filter((_, idx) => idx !== i))} style={{ background: "none", border: "none", color: T.textDim, cursor: "pointer" }}>×</button>
                                             </div>
                                         ))}
@@ -689,7 +689,7 @@ export default function InvestorUpdatesPage() {
                                             padding: "10px 24px",
                                             borderRadius: "8px",
                                             backgroundColor: T.gold,
-                                            color: "#000000",
+                                            color: "var(--accent-contrast, #FFFFFF)",
                                             border: "none",
                                             fontFamily: T.mono,
                                             fontWeight: 700,
@@ -802,21 +802,21 @@ export default function InvestorUpdatesPage() {
 
                             {/* Narrative */}
                             <h3 style={{ fontSize: "15px", fontWeight: 700, textTransform: "uppercase", margin: "24px 0 10px", color: "#111827", fontFamily: "Outfit, sans-serif" }}>
-                                🚀 The Good (Highlights & Milestones)
+                                Highlights &amp; Milestones
                             </h3>
                             <ul style={{ lineHeight: 1.8, fontSize: "14px", margin: "0 0 20px" }}>
                                 {selectedUpdateForView.highlights.map((h, i) => <li key={i}>{h}</li>)}
                             </ul>
 
                             <h3 style={{ fontSize: "15px", fontWeight: 700, textTransform: "uppercase", margin: "24px 0 10px", color: "#111827", fontFamily: "Outfit, sans-serif" }}>
-                                ⚠️ The Bad (Blockers & Challenges)
+                                Blockers &amp; Challenges
                             </h3>
                             <ul style={{ lineHeight: 1.8, fontSize: "14px", margin: "0 0 20px" }}>
                                 {selectedUpdateForView.lowlights.map((l, i) => <li key={i}>{l}</li>)}
                             </ul>
 
                             <h3 style={{ fontSize: "15px", fontWeight: 700, textTransform: "uppercase", margin: "24px 0 10px", color: "#111827", fontFamily: "Outfit, sans-serif" }}>
-                                🤝 How You Can Help (Asks for Angels)
+                                Investor Asks
                             </h3>
                             <ul style={{ lineHeight: 1.8, fontSize: "14px", margin: "0 0 24px" }}>
                                 {selectedUpdateForView.asks.map((a, i) => <li key={i}>{a}</li>)}

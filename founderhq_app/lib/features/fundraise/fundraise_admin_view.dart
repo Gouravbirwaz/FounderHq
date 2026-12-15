@@ -57,16 +57,16 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
           title: const Text('Reject Application'),
           content: TextField(
             controller: reasonController,
-            style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(
+            style: TextStyle(color: AppTheme.textPrimary),
+            decoration: InputDecoration(
               labelText: 'Rejection Reason',
-              labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
+              labelStyle: TextStyle(color: AppTheme.textSecondary),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFFA1A1AA))),
+              child: Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -102,16 +102,16 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
           title: const Text('Request More Information'),
           content: TextField(
             controller: messageController,
-            style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(
+            style: TextStyle(color: AppTheme.textPrimary),
+            decoration: InputDecoration(
               labelText: 'Message to Venture',
-              labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
+              labelStyle: TextStyle(color: AppTheme.textSecondary),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFFA1A1AA))),
+              child: Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -166,16 +166,16 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
           content: TextField(
             controller: durController,
             keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
-            decoration: const InputDecoration(
+            style: TextStyle(color: AppTheme.textPrimary),
+            decoration: InputDecoration(
               labelText: 'Duration (Minutes)',
-              labelStyle: TextStyle(color: Color(0xFFA1A1AA)),
+              labelStyle: TextStyle(color: AppTheme.textSecondary),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFFA1A1AA))),
+              child: Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -229,7 +229,7 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
     return Scaffold(
       backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
-        title: const Text('HQ Investment Committee', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: Text('HQ Investment Committee', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         bottom: TabBar(
@@ -258,13 +258,13 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(adminApplicationsProvider),
       child: appsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
-        error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.white54))),
+        loading: () => Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+        error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: AppTheme.textSecondary))),
         data: (applications) {
           final reviewApps = applications.where((a) => a['status'] == 'pending_manual_review' || a['status'] == 'kyb_in_progress' || a['status'] == 'pending_review').toList();
           
           if (reviewApps.isEmpty) {
-            return const Center(child: Text('No applications pending committee review', style: TextStyle(color: Color(0xFFA1A1AA))));
+            return Center(child: Text('No applications pending committee review', style: TextStyle(color: AppTheme.textSecondary)));
           }
 
           return ListView.builder(
@@ -287,14 +287,14 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(app['company_name'] ?? '', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text(app['company_name'] ?? '', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
                         Text(app['status']?.toString().toUpperCase() ?? '', style: const TextStyle(color: Colors.cyan, fontSize: 10, fontWeight: FontWeight.bold)),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(app['company_description'] ?? '', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 12)),
+                    Text(app['company_description'] ?? '', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                     const SizedBox(height: 12),
-                    Text('Goal: ₹${(app['funding_goal_soft_cap'] ?? 0.0).toStringAsFixed(0)} - ₹${(app['funding_goal_hard_cap'] ?? 0.0).toStringAsFixed(0)}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                    Text('Goal: ₹${(app['funding_goal_soft_cap'] ?? 0.0).toStringAsFixed(0)} - ₹${(app['funding_goal_hard_cap'] ?? 0.0).toStringAsFixed(0)}', style: TextStyle(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -310,8 +310,8 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                         ElevatedButton(
                           onPressed: () => _approveApp(appId),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.black,
+                            backgroundColor: AppTheme.gold,
+                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                             minimumSize: Size.zero,
                           ),
@@ -334,13 +334,13 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(adminApplicationsProvider),
       child: appsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
-        error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.white54))),
+        loading: () => Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+        error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: AppTheme.textSecondary))),
         data: (applications) {
           final schedApps = applications.where((a) => a['status'] == 'slot_paid').toList();
           
           if (schedApps.isEmpty) {
-            return const Center(child: Text('No approved applications waiting for scheduling', style: TextStyle(color: Color(0xFFA1A1AA))));
+            return Center(child: Text('No approved applications waiting for scheduling', style: TextStyle(color: AppTheme.textSecondary)));
           }
 
           return ListView.builder(
@@ -364,17 +364,17 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(app['company_name'] ?? '', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(app['company_name'] ?? '', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
                           const SizedBox(height: 4),
-                          Text('Target: ₹${(app['funding_goal_hard_cap'] ?? 0).toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFA1A1AA), fontSize: 11)),
+                          Text('Target: ₹${(app['funding_goal_hard_cap'] ?? 0).toStringAsFixed(0)}', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                         ],
                       ),
                     ),
                     ElevatedButton(
                       onPressed: () => _schedulePitch(appId),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.black,
+                        backgroundColor: AppTheme.gold,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
                       child: const Text('Schedule', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
@@ -394,11 +394,11 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(adminAllSessionsProvider),
       child: sessionsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
-        error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.white54))),
+        loading: () => Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+        error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: AppTheme.textSecondary))),
         data: (sessions) {
           if (sessions.isEmpty) {
-            return const Center(child: Text('No active or scheduled pitches found', style: TextStyle(color: Color(0xFFA1A1AA))));
+            return Center(child: Text('No active or scheduled pitches found', style: TextStyle(color: AppTheme.textSecondary)));
           }
 
           return ListView.builder(
@@ -424,7 +424,7 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(session['company_name'] ?? '', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                        Text(session['company_name'] ?? '', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
@@ -449,8 +449,8 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                           ElevatedButton(
                             onPressed: () => _goLive(sessionId),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black,
+                              backgroundColor: AppTheme.gold,
+                              foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               minimumSize: Size.zero,
                             ),

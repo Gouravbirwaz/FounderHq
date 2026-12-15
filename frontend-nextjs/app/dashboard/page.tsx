@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
     Activity,
     CheckSquare,
@@ -12,7 +12,6 @@ import {
     TrendingDown,
     Plus,
     Clock,
-    Loader2,
     Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,26 +19,30 @@ import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { toast, ToastProvider } from "@/components/ui/Toast";
+import { APP_THEME } from "@/lib/theme";
+import { LazySection } from "@/components/ui/LazySection";
 
-// ─── Design Tokens (matches prospects/page.tsx) ──────────────────────────────
+// ─── Design Tokens (Matched 1:1 with founderhq_app AppTheme) ─────────────────
 const T = {
-    gold:       "#F5C563",
-    goldMuted:  "#F5C56318",
-    goldBorder: "#F5C56335",
-    up:         "#5BAF85",
-    upBg:       "rgba(91,175,133,0.08)",
-    warn:       "#C4A03A",
-    warnBg:     "rgba(196,160,58,0.08)",
-    neutral:    "#6B7280",
-    neutralBg:  "rgba(107,114,128,0.08)",
-    text:       "var(--text-primary, #F0EDE6)",
-    textMuted:  "var(--text-secondary, #8A8F9E)",
-    textDim:    "var(--text-tertiary, #4D5265)",
-    border:     "var(--border-subtle, rgba(255,255,255,0.07))",
-    borderStrong: "var(--border-default, rgba(255,255,255,0.13))",
-    surface:    "var(--surface-1, #10141F)",
-    card:       "var(--card-bg, #0E1219)",
-    mono:       "'DM Mono', monospace",
+    gold:         APP_THEME.accent,
+    goldMuted:    APP_THEME.accentSoft,
+    goldBorder:   APP_THEME.accentBorder,
+    up:           APP_THEME.up,
+    upBg:         APP_THEME.upBg,
+    warn:         APP_THEME.warn,
+    warnBg:       APP_THEME.warnBg,
+    down:         APP_THEME.down,
+    downBg:       APP_THEME.downBg,
+    neutral:      APP_THEME.neutral,
+    neutralBg:    APP_THEME.neutralBg,
+    text:         APP_THEME.text,
+    textMuted:    APP_THEME.textMuted,
+    textDim:      APP_THEME.textDim,
+    border:       APP_THEME.border,
+    borderStrong: APP_THEME.borderStrong,
+    surface:      APP_THEME.surface,
+    card:         APP_THEME.card,
+    mono:         APP_THEME.mono,
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -65,6 +68,8 @@ function Card({ children, style }: { children: React.ReactNode; style?: React.CS
         <div style={{
             backgroundColor: T.card,
             border: `1px solid ${T.border}`,
+            borderRadius: APP_THEME.radiusCard,
+            overflow: "hidden",
             ...style,
         }}>
             {children}
@@ -78,14 +83,14 @@ function CardHeader({ label, action }: { label: string; action?: React.ReactNode
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "16px 20px",
+            padding: "14px 18px",
             borderBottom: `1px solid ${T.border}`,
         }}>
             <p style={{
                 fontFamily: T.mono,
                 fontSize: "10px",
                 fontWeight: 700,
-                letterSpacing: "0.12em",
+                letterSpacing: "0.1em",
                 textTransform: "uppercase",
                 color: T.textMuted,
                 margin: 0,
@@ -105,32 +110,34 @@ function ViewAllBtn({ onClick }: { onClick: () => void }) {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "4px",
-                fontSize: "11px",
-                fontWeight: 600,
+                fontSize: "10px",
+                fontWeight: 700,
                 color: T.gold,
                 background: "none",
                 border: "none",
                 cursor: "pointer",
                 fontFamily: T.mono,
-                letterSpacing: "0.01em",
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
             }}
         >
-            View all <ArrowRight size={11} />
+            View feed <ArrowRight size={11} />
         </button>
     );
 }
 
 function PctBadge({ pct }: { pct: number }) {
     const up = pct >= 0;
-    const color = up ? T.up : "#C46A6A";
-    const bg = up ? T.upBg : "rgba(196,106,106,0.08)";
+    const color = up ? T.up : T.down;
+    const bg = up ? T.upBg : T.downBg;
     return (
         <span style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: "2px",
-            padding: "2px 7px",
-            border: `1px solid ${color}28`,
+            gap: "3px",
+            padding: "2px 8px",
+            borderRadius: "8px",
+            border: `1px solid color-mix(in srgb, ${color} 20%, transparent)`,
             fontSize: "10px",
             fontWeight: 700,
             backgroundColor: bg,
@@ -148,7 +155,6 @@ function PctBadge({ pct }: { pct: number }) {
 export default function Dashboard() {
     const { user }  = useAuth();
     const router    = useRouter();
-    const [loading, setLoading] = useState(true);
 
     const [schedules,      setSchedules]      = useState<ScheduleItem[]>([]);
     const [sentiment,      setSentiment]      = useState<{ score: number; label: string; advice: string } | null>(null);
@@ -157,6 +163,7 @@ export default function Dashboard() {
     const [myCampaign,     setMyCampaign]     = useState<any>(null);
     const [myPoc,          setMyPoc]          = useState<any>(null);
     const [matches,        setMatches]        = useState<any[]>([]);
+    const [marketActive,   setMarketActive]   = useState(false);
 
     const [newSchedTitle,      setNewSchedTitle]      = useState("");
     const [newSchedTime,       setNewSchedTime]       = useState("");
@@ -168,36 +175,52 @@ export default function Dashboard() {
         return () => clearInterval(t);
     }, []);
 
-    const fetchData = async () => {
-        try {
-            try { const d = await apiFetch("/schedule/");         setSchedules(d); }               catch {}
-            try { const d = await apiFetch("/market/sentiment");  setSentiment(d); }                catch {}
-            try { const d = await apiFetch("/market/snapshot");   setMarketSnapshot(d); }           catch {}
-            try { const d = await apiFetch("/market/news");       setNews(d.slice(0, 4)); }         catch {}
-            try {
-                const d = await apiFetch("/funding/campaigns");
-                setMyCampaign(d.find((c: any) => c.owner_id === String(user?.id)) || null);
-            } catch {}
-            try {
-                const d = await apiFetch("/pocs/");
-                setMyPoc(d.find((p: any) => p.author_id === String(user?.id)) || null);
-            } catch {}
-            try {
-                const d = await apiFetch("/auth/matches");
-                setMatches(d || []);
-            } catch {}
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchData();
-        const interval = setInterval(async () => {
-            try { const d = await apiFetch("/market/snapshot"); setMarketSnapshot(d); } catch {}
-        }, 5000);
-        return () => clearInterval(interval);
+    const fetchSchedules = useCallback(async () => {
+        try { const d = await apiFetch("/schedule/"); setSchedules(d); } catch {}
     }, []);
+
+    const fetchMarketOverview = useCallback(async () => {
+        setMarketActive(true);
+        try { const d = await apiFetch("/market/snapshot"); setMarketSnapshot(d); } catch {}
+        try { const d = await apiFetch("/market/sentiment"); setSentiment(d); } catch {}
+    }, []);
+
+    const fetchNewsSection = useCallback(async () => {
+        try { const d = await apiFetch("/market/news"); setNews((d || []).slice(0, 4)); } catch {}
+    }, []);
+
+    const fetchProjectsSection = useCallback(async () => {
+        try {
+            const d = await apiFetch("/funding/campaigns");
+            setMyCampaign((d || []).find((c: any) => c.owner_id === String(user?.id)) || null);
+        } catch {}
+        try {
+            const d = await apiFetch("/pocs/");
+            setMyPoc((d || []).find((p: any) => p.author_id === String(user?.id)) || null);
+        } catch {}
+    }, [user?.id]);
+
+    const fetchMatchesSection = useCallback(async () => {
+        try {
+            const d = await apiFetch("/auth/matches");
+            setMatches(d || []);
+        } catch {}
+    }, []);
+
+    // Load only priority above-the-fold agenda immediately; other regions load on viewport entry
+    useEffect(() => {
+        fetchSchedules();
+    }, [fetchSchedules]);
+
+    // Poll live market snapshot only after market region enters view and tab is visible
+    useEffect(() => {
+        if (!marketActive) return;
+        const interval = setInterval(async () => {
+            if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+            try { const d = await apiFetch("/market/snapshot"); setMarketSnapshot(d); } catch {}
+        }, 10000);
+        return () => clearInterval(interval);
+    }, [marketActive]);
 
     const handleAddSchedule = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -211,7 +234,7 @@ export default function Dashboard() {
             setNewSchedTitle("");
             setNewSchedTime("");
             toast("success", "Task scheduled", "Added to today's agenda.");
-            fetchData();
+            fetchSchedules();
         } catch (err: any) {
             toast("error", "Failed to add task", err.message || "Something went wrong.");
         } finally {
@@ -220,12 +243,12 @@ export default function Dashboard() {
     };
 
     const handleToggleSchedule = async (id: string) => {
-        try { await apiFetch(`/schedule/${id}/toggle`, { method: "PATCH" }); fetchData(); }
+        try { await apiFetch(`/schedule/${id}/toggle`, { method: "PATCH" }); fetchSchedules(); }
         catch (err: any) { toast("error", "Update failed", err.message); }
     };
 
     const handleDeleteSchedule = async (id: string) => {
-        try { await apiFetch(`/schedule/${id}`, { method: "DELETE" }); fetchData(); }
+        try { await apiFetch(`/schedule/${id}`, { method: "DELETE" }); fetchSchedules(); }
         catch (err: any) { toast("error", "Delete failed", err.message); }
     };
 
@@ -251,90 +274,130 @@ export default function Dashboard() {
     const timeStr = currentTime.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
 
     const sentimentColor = sentiment
-        ? sentiment.score >= 60 ? T.up : sentiment.score >= 40 ? T.warn : "#C46A6A"
+        ? sentiment.score >= 60 ? T.up : sentiment.score >= 40 ? T.warn : T.down
         : T.textDim;
 
-    if (loading) {
-        return (
-            <DashboardLayout>
-                <div style={{
-                    display: "flex", minHeight: "80vh",
-                    alignItems: "center", justifyContent: "center",
-                }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", color: T.textDim, fontSize: "13px" }}>
-                        <Loader2 size={16} style={{ color: T.gold }} className="animate-spin" />
-                        Loading workspace…
-                    </div>
-                </div>
-            </DashboardLayout>
-        );
-    }
-
     const borderLine = `1px solid ${T.border}`;
+    const completedTasks = schedules.filter((s) => s.is_completed).length;
 
     return (
         <DashboardLayout>
             <ToastProvider />
-            {/* DM Mono font */}
-            <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');`}</style>
 
             <div style={{
-                maxWidth: 1400,
+                maxWidth: 1360,
                 margin: "0 auto",
-                padding: "28px 24px 80px",
+                padding: "4px 0 48px",
                 color: T.text,
             }}>
-                {/* ── Page Header ──────────────────────────────────────── */}
+                {/* ── Page Header (Matches HomeView greeting) ─────────── */}
                 <div style={{
                     display: "flex",
                     alignItems: "flex-end",
                     justifyContent: "space-between",
-                    marginBottom: "28px",
-                    paddingBottom: "20px",
+                    marginBottom: "20px",
+                    paddingBottom: "16px",
                     borderBottom: borderLine,
                     flexWrap: "wrap",
                     gap: "12px",
                 }}>
                     <div>
-                        <p style={{
-                            fontFamily: T.mono,
-                            fontSize: "9px", fontWeight: 700,
-                            letterSpacing: "0.18em", textTransform: "uppercase",
-                            color: T.gold, marginBottom: "6px",
-                        }}>
-                            FounderHQ · Command Center
-                        </p>
                         <h1 style={{
-                            fontSize: "22px", fontWeight: 600,
+                            fontSize: "24px", fontWeight: 700,
                             letterSpacing: "-0.02em", color: T.text,
-                            lineHeight: 1.1,
+                            lineHeight: 1.15,
                             margin: 0,
                         }}>
-                            Good {currentTime.getHours() < 12 ? "morning" : currentTime.getHours() < 17 ? "afternoon" : "evening"}, {firstName}.
+                            Welcome, {firstName}
                         </h1>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                        <p style={{ fontFamily: T.mono, fontSize: "13px", fontWeight: 500, color: T.text, marginBottom: "2px", margin: 0 }}>
+                        <p style={{ fontFamily: T.mono, fontSize: "13px", fontWeight: 600, color: T.text, margin: "0 0 2px" }}>
                             {timeStr}
                         </p>
-                        <p style={{ fontFamily: T.mono, fontSize: "9px", color: T.textDim, margin: 0 }}>
+                        <p style={{ fontFamily: T.mono, fontSize: "10px", color: T.textDim, margin: 0 }}>
                             {dateStr}
                         </p>
                     </div>
                 </div>
 
-                {/* ── Main Grid ────────────────────────────────────────── */}
-                <div style={{
-                    display: "grid",
-                    gridTemplateColumns: "2fr 1fr",
-                    gap: "20px",
-                    alignItems: "start",
-                }}>
+                {/* ── Essential 3-Column KPI Strip (Aligned 1:1 with lg:grid-cols-3 below) ── */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
+                    <div
+                        onClick={() => router.push("/funding")}
+                        style={{
+                            padding: "16px 18px",
+                            backgroundColor: T.card,
+                            border: borderLine,
+                            borderRadius: APP_THEME.radiusCard,
+                            cursor: "pointer",
+                            minWidth: 0,
+                        }}
+                    >
+                        <p style={{ fontFamily: T.mono, fontSize: "9px", fontWeight: 700, letterSpacing: "0.08em", color: T.textDim, margin: "0 0 8px", textTransform: "uppercase" }}>
+                            {myCampaign ? "Escrow Raised" : "Funding Status"}
+                        </p>
+                        <p style={{ fontFamily: T.mono, fontSize: "18px", fontWeight: 700, color: T.up, margin: 0, fontVariantNumeric: "tabular-nums" }}>
+                            {myCampaign ? `₹${myCampaign.amount_raised.toLocaleString("en-IN")}` : "Active"}
+                        </p>
+                        <p style={{ fontSize: "11px", color: T.textMuted, margin: "4px 0 0" }}>
+                            {myCampaign
+                                ? `${Math.min(100, Math.round((myCampaign.amount_raised / myCampaign.funding_goal) * 100))}% of ₹${myCampaign.funding_goal.toLocaleString("en-IN")}`
+                                : "Open"}
+                        </p>
+                    </div>
+
+                    <div
+                        style={{
+                            padding: "16px 18px",
+                            backgroundColor: T.card,
+                            border: borderLine,
+                            borderRadius: APP_THEME.radiusCard,
+                            minWidth: 0,
+                        }}
+                    >
+                        <p style={{ fontFamily: T.mono, fontSize: "9px", fontWeight: 700, letterSpacing: "0.08em", color: T.textDim, margin: "0 0 8px", textTransform: "uppercase" }}>
+                            Today&apos;s Tasks
+                        </p>
+                        <p style={{ fontFamily: T.mono, fontSize: "18px", fontWeight: 700, color: T.text, margin: 0, fontVariantNumeric: "tabular-nums" }}>
+                            {completedTasks} / {schedules.length}
+                        </p>
+                        <p style={{ fontSize: "11px", color: T.textMuted, margin: "4px 0 0" }}>
+                            {schedules.length === 0 ? "No pending tasks" : `${schedules.length - completedTasks} remaining`}
+                        </p>
+                    </div>
+
+                    <div
+                        onClick={() => router.push(myPoc ? "/incubator" : "/funding")}
+                        style={{
+                            padding: "16px 18px",
+                            backgroundColor: T.card,
+                            border: borderLine,
+                            borderRadius: APP_THEME.radiusCard,
+                            cursor: "pointer",
+                            minWidth: 0,
+                        }}
+                    >
+                        <p style={{ fontFamily: T.mono, fontSize: "9px", fontWeight: 700, letterSpacing: "0.08em", color: T.textDim, margin: "0 0 8px", textTransform: "uppercase" }}>
+                            {myPoc ? "Venture Status" : "Active Round"}
+                        </p>
+                        <p style={{ fontFamily: T.mono, fontSize: "18px", fontWeight: 700, color: T.gold, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {myCampaign ? myCampaign.title : myPoc ? myPoc.title : "None Active"}
+                        </p>
+                        <p style={{ fontSize: "11px", color: T.textMuted, margin: "4px 0 0" }}>
+                            {myCampaign ? myCampaign.status : myPoc ? `${myPoc.upvotes} upvotes` : "Launch round"}
+                        </p>
+                    </div>
+                </div>
+
+                {/* ── Main Grid (2+1 Aligned Columns) ──────────────────── */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
 
                     {/* ── LEFT COLUMN ──────────────────────────────────── */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                    <div className="lg:col-span-2 min-w-0 flex flex-col gap-5">
 
-                        {/* Commodities */}
+                        {/* Commodities (Viewport-Triggered) */}
+                        <LazySection onVisible={fetchMarketOverview} minHeight={180}>
                         <Card>
                             <CardHeader
                                 label="Commodities"
@@ -358,13 +421,14 @@ export default function Dashboard() {
                                     >
                                         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                                             <div style={{
-                                                width: "32px", height: "32px",
-                                                backgroundColor: T.goldMuted,
-                                                border: `1px solid ${T.goldBorder}`,
+                                                width: "34px", height: "34px",
+                                                borderRadius: "10px",
+                                                backgroundColor: T.surface,
+                                                border: `1px solid ${T.border}`,
                                                 display: "flex", alignItems: "center", justifyContent: "center",
                                                 flexShrink: 0,
                                             }}>
-                                                <Coins size={13} color={T.gold} />
+                                                <Coins size={14} color={T.gold} />
                                             </div>
                                             <div>
                                                 <p style={{ fontSize: "13px", fontWeight: 600, color: T.text, lineHeight: 1, margin: 0 }}>
@@ -392,6 +456,7 @@ export default function Dashboard() {
                                 ))}
                             </div>
                         </Card>
+                        </LazySection>
 
                         {/* Equities */}
                         <Card>
@@ -458,7 +523,8 @@ export default function Dashboard() {
                             </div>
                         </Card>
 
-                        {/* News */}
+                        {/* News (Viewport-Triggered) */}
+                        <LazySection onVisible={fetchNewsSection} minHeight={180}>
                         <Card>
                             <CardHeader
                                 label="Market Dispatch"
@@ -475,19 +541,21 @@ export default function Dashboard() {
                                                     display: "flex",
                                                     gap: "14px",
                                                     alignItems: "center",
-                                                    padding: "14px",
+                                                    padding: "12px",
+                                                    borderRadius: "12px",
                                                     border: borderLine,
-                                                    backgroundColor: T.card,
+                                                    backgroundColor: T.surface,
                                                     cursor: "pointer",
-                                                    transition: "all 0.15s",
+                                                    transition: "border-color 0.15s ease",
                                                 }}
-                                                onMouseEnter={e => { e.currentTarget.style.borderColor = T.gold; }}
+                                                onMouseEnter={e => { e.currentTarget.style.borderColor = T.borderStrong; }}
                                                 onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; }}
                                             >
                                                 <div
                                                     style={{
                                                         width: "52px",
                                                         height: "52px",
+                                                        borderRadius: "10px",
                                                         backgroundImage: `url(${item.image_url || "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&q=80&w=800"})`,
                                                         backgroundSize: "cover",
                                                         backgroundPosition: "center",
@@ -510,7 +578,7 @@ export default function Dashboard() {
                                                                 fontFamily: T.mono,
                                                                 fontSize: "9px", fontWeight: 500,
                                                                 padding: "1px 6px",
-                                                                border: borderLine,
+                                                                border: borderLine, borderRadius: 8,
                                                                 backgroundColor: T.surface,
                                                                 color: T.textMuted,
                                                                 textTransform: "uppercase",
@@ -539,7 +607,7 @@ export default function Dashboard() {
                                         display: "flex", flexDirection: "column",
                                         alignItems: "center", justifyContent: "center",
                                         padding: "40px 0", gap: "8px",
-                                        border: `1px dashed ${T.border}`,
+                                        border: `1px dashed ${T.border}`, borderRadius: 14,
                                     }}>
                                         <Newspaper size={16} style={{ color: T.textDim }} />
                                         <p style={{ fontSize: "12px", color: T.textDim, margin: 0 }}>No recent dispatches</p>
@@ -547,8 +615,10 @@ export default function Dashboard() {
                                 )}
                             </div>
                         </Card>
+                        </LazySection>
 
-                        {/* Projects */}
+                        {/* Projects (Viewport-Triggered) */}
+                        <LazySection onVisible={fetchProjectsSection} minHeight={40}>
                         {(myCampaign || myPoc) && (
                             <Card>
                                 <CardHeader label="Your Projects" />
@@ -561,8 +631,9 @@ export default function Dashboard() {
                                     {myCampaign && (
                                         <div style={{
                                             padding: "16px",
+                                            borderRadius: "12px",
                                             border: borderLine,
-                                            backgroundColor: T.card,
+                                            backgroundColor: T.surface,
                                         }}>
                                             <div style={{
                                                 display: "flex", alignItems: "center",
@@ -581,7 +652,7 @@ export default function Dashboard() {
                                                     fontSize: "9px", fontWeight: 500,
                                                     padding: "2px 8px",
                                                     backgroundColor: T.upBg, color: T.up,
-                                                    border: `1px solid ${T.up}28`,
+                                                    border: `1px solid color-mix(in srgb, ${T.up} 16%, transparent)`, borderRadius: 8,
                                                     textTransform: "uppercase",
                                                 }}>
                                                     {myCampaign.status}
@@ -619,8 +690,9 @@ export default function Dashboard() {
                                     {myPoc && (
                                         <div style={{
                                             padding: "16px",
+                                            borderRadius: "12px",
                                             border: borderLine,
-                                            backgroundColor: T.card,
+                                            backgroundColor: T.surface,
                                         }}>
                                             <div style={{
                                                 display: "flex", alignItems: "center",
@@ -639,7 +711,7 @@ export default function Dashboard() {
                                                     fontSize: "9px", fontWeight: 500,
                                                     padding: "2px 8px",
                                                     backgroundColor: T.surface, color: T.textMuted,
-                                                    border: borderLine,
+                                                    border: borderLine, borderRadius: 8,
                                                     textTransform: "uppercase",
                                                 }}>
                                                     {myPoc.stage}
@@ -676,14 +748,16 @@ export default function Dashboard() {
                                 </div>
                             </Card>
                         )}
+                        </LazySection>
 
-                        {/* Lead Matches */}
+                        {/* Lead Matches (Viewport-Triggered) */}
+                        <LazySection onVisible={fetchMatchesSection} minHeight={160}>
                         <Card>
                             <CardHeader label="Recommended Leads" />
                             <div style={{ padding: "16px 20px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
                                 {matches && matches.length > 0 ? (
                                     matches.map((m: any) => (
-                                        <div key={m.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", border: borderLine, backgroundColor: T.card }}>
+                                        <div key={m.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", borderRadius: "12px", border: borderLine, backgroundColor: T.surface }}>
                                             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                                                 <div style={{
                                                     width: "36px", height: "36px", borderRadius: "50%",
@@ -706,29 +780,30 @@ export default function Dashboard() {
                                             <button
                                                 onClick={() => router.push(`/message?userId=${m.id}`)}
                                                 style={{
-                                                    backgroundColor: "transparent", border: borderLine,
-                                                    color: T.text, fontSize: "10px", fontFamily: T.mono,
-                                                    padding: "6px 12px", cursor: "pointer", transition: "all 0.15s"
+                                                    backgroundColor: T.card, border: borderLine, borderRadius: "10px",
+                                                    color: T.text, fontSize: "10px", fontFamily: T.mono, fontWeight: 600,
+                                                    padding: "6px 12px", cursor: "pointer", transition: "border-color 0.15s ease"
                                                 }}
-                                                onMouseEnter={e => { e.currentTarget.style.borderColor = T.gold; e.currentTarget.style.color = T.gold; }}
-                                                onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.text; }}
+                                                onMouseEnter={e => { e.currentTarget.style.borderColor = T.borderStrong; }}
+                                                onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; }}
                                             >
                                                 Connect
                                             </button>
                                         </div>
                                     ))
                                 ) : (
-                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "30px 0", gap: "8px", border: `1px dashed ${T.border}` }}>
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "30px 0", gap: "8px", border: `1px dashed ${T.border}`, borderRadius: 14 }}>
                                         <Users size={16} style={{ color: T.textDim }} />
                                         <p style={{ fontSize: "11px", color: T.textDim, margin: 0 }}>No matches found yet</p>
                                     </div>
                                 )}
                             </div>
                         </Card>
+                        </LazySection>
                     </div>
 
                     {/* ── RIGHT COLUMN ─────────────────────────────────── */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                    <div className="lg:col-span-1 min-w-0 flex flex-col gap-5">
 
                         {/* Market Sentiment */}
                         <Card>
@@ -868,7 +943,7 @@ export default function Dashboard() {
                                         padding: "32px 0", gap: "6px",
                                     }}>
                                         <p style={{ fontSize: "12px", color: T.up, fontWeight: 500, margin: 0 }}>
-                                            ✓ All caught up
+                                            All caught up
                                         </p>
                                         <p style={{ fontSize: "11px", color: T.textDim, margin: 0 }}>
                                             No tasks for today
@@ -892,15 +967,16 @@ export default function Dashboard() {
                                         style={{
                                             width: "100%",
                                             padding: "8px 12px",
+                                            borderRadius: "10px",
                                             fontSize: "12px",
                                             color: T.text,
-                                            backgroundColor: "transparent",
+                                            backgroundColor: T.surface,
                                             border: borderLine,
                                             outline: "none",
                                             fontFamily: "inherit",
                                             transition: "border-color 0.15s",
                                         }}
-                                        onFocus={e  => (e.currentTarget.style.borderColor = T.gold)}
+                                        onFocus={e  => (e.currentTarget.style.borderColor = T.borderStrong)}
                                         onBlur={e   => (e.currentTarget.style.borderColor = T.border)}
                                     />
                                     <div style={{ display: "flex", gap: "8px" }}>
@@ -919,15 +995,16 @@ export default function Dashboard() {
                                                 style={{
                                                     width: "100%",
                                                     padding: "8px 10px 8px 28px",
+                                                    borderRadius: "10px",
                                                     fontSize: "12px",
                                                     color: T.text,
-                                                    backgroundColor: "transparent",
+                                                    backgroundColor: T.surface,
                                                     border: borderLine,
                                                     outline: "none",
                                                     fontFamily: T.mono,
                                                     transition: "border-color 0.15s",
                                                 }}
-                                                onFocus={e  => (e.currentTarget.style.borderColor = T.gold)}
+                                                onFocus={e  => (e.currentTarget.style.borderColor = T.borderStrong)}
                                                 onBlur={e   => (e.currentTarget.style.borderColor = T.border)}
                                             />
                                         </div>
@@ -939,10 +1016,11 @@ export default function Dashboard() {
                                                 alignItems: "center",
                                                 gap: "4px",
                                                 padding: "8px 14px",
-                                                fontSize: "12px",
+                                                borderRadius: "10px",
+                                                fontSize: "11px",
                                                 fontWeight: 700,
-                                                color: "var(--surface-0)",
-                                                backgroundColor: T.gold,
+                                                color: APP_THEME.accentContrast,
+                                                backgroundColor: APP_THEME.accentCta,
                                                 border: "none",
                                                 cursor: submittingSchedule ? "not-allowed" : "pointer",
                                                 opacity: submittingSchedule ? 0.6 : 1,
