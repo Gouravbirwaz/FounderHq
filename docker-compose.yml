@@ -7,10 +7,14 @@ services:
     command:
       [
         "postgres",
-        "-c", "wal_level=replica",
-        "-c", "max_wal_senders=10",
-        "-c", "max_replication_slots=10",
-        "-c", "hot_standby=on"
+        "-c",
+        "wal_level=replica",
+        "-c",
+        "max_wal_senders=10",
+        "-c",
+        "max_replication_slots=10",
+        "-c",
+        "hot_standby=on",
       ]
     environment:
       POSTGRES_USER: postgres
@@ -41,7 +45,7 @@ services:
       [
         "bash",
         "-c",
-        "if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then rm -rf /var/lib/postgresql/data/* && until pg_isready -h postgres -p 5432 -U postgres; do sleep 2; done && PGPASSWORD=replicator_pass pg_basebackup -h postgres -p 5432 -U replicator -D /var/lib/postgresql/data -Fp -Xs -R -P; fi && chown -R postgres:postgres /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data && exec gosu postgres postgres -c hot_standby=on"
+        "if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then rm -rf /var/lib/postgresql/data/* && until pg_isready -h postgres -p 5432 -U postgres; do sleep 2; done && PGPASSWORD=replicator_pass pg_basebackup -h postgres -p 5432 -U replicator -D /var/lib/postgresql/data -Fp -Xs -R -P; fi && chown -R postgres:postgres /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data && exec gosu postgres postgres -c hot_standby=on",
       ]
     volumes:
       - postgres_replica_data:/var/lib/postgresql/data
@@ -102,7 +106,7 @@ services:
       [
         "bash",
         "-c",
-        "mongosh --host mongodb:27017 --eval 'try { rs.status(); } catch (e) { rs.initiate({_id: \"rs0\", members: [{_id: 0, host: \"mongodb:27017\", priority: 2}, {_id: 1, host: \"mongodb-replica:27017\", priority: 1}]}); }'"
+        'mongosh --host mongodb:27017 --eval ''try { rs.status(); } catch (e) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongodb:27017", priority: 2}, {_id: 1, host: "mongodb-replica:27017", priority: 1}]}); }''',
       ]
     restart: "no"
 
@@ -223,9 +227,6 @@ services:
         condition: service_started
     restart: unless-stopped
 
-
-
-
   fundraising-service:
     build:
       context: .
@@ -316,7 +317,6 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-
   n8n:
     build:
       context: .
@@ -340,8 +340,6 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
-
-
 
 volumes:
   postgres_data:

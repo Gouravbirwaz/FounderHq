@@ -1,5 +1,5 @@
 {
-  "name": "fonuderhq_final_workflow",
+  "name": "founderhq_ai_calling_workflow",
   "nodes": [
     {
       "parameters": {
@@ -13,7 +13,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -3120,
+        -2800,
         320
       ],
       "webhookId": "founderhq-cold-call"
@@ -25,79 +25,103 @@
             {
               "id": "userEmail",
               "name": "userEmail",
-              "value": "={{ $json.body.userEmail ?? $json.userEmail ?? '' }}",
+              "value": "={{ $json.body?.userEmail ?? $json.userEmail ?? '' }}",
               "type": "string"
             },
             {
               "id": "objectives",
               "name": "objectives",
-              "value": "={{ $json.body.objectives ?? $json.objectives ?? 'Schedule a discovery call' }}",
+              "value": "={{ $json.body?.objectives ?? $json.objectives ?? '' }}",
               "type": "string"
             },
             {
               "id": "pitch",
               "name": "pitch",
-              "value": "={{ $json.body.pitch ?? $json.pitch ?? '' }}",
+              "value": "={{ $json.body?.pitch ?? $json.pitch ?? '' }}",
               "type": "string"
             },
             {
               "id": "callDuration",
               "name": "callDuration",
-              "value": "={{ $json.body.callDuration ?? $json.callDuration ?? 180 }}",
+              "value": "={{ $json.body?.callDuration ?? $json.callDuration ?? 180 }}",
               "type": "number"
             },
             {
               "id": "leads",
               "name": "leads",
-              "value": "={{ $json.body.leads ?? $json.leads ?? [] }}",
+              "value": "={{ $json.body?.leads ?? $json.leads ?? [] }}",
               "type": "array"
             },
             {
               "id": "maxRetries",
               "name": "maxRetries",
-              "value": "={{ $json.body.maxRetries ?? $json.maxRetries ?? 2 }}",
+              "value": "={{ $json.body?.maxRetries ?? $json.maxRetries ?? 2 }}",
               "type": "number"
             },
             {
               "id": "retryDelayMinutes",
               "name": "retryDelayMinutes",
-              "value": "={{ $json.body.retryDelayMinutes ?? $json.retryDelayMinutes ?? 30 }}",
+              "value": "={{ $json.body?.retryDelayMinutes ?? $json.retryDelayMinutes ?? 30 }}",
               "type": "number"
             },
             {
               "id": "enableVoicemail",
               "name": "enableVoicemail",
-              "value": "={{ $json.body.enableVoicemail ?? $json.enableVoicemail ?? true }}",
-              "type": "boolean"
-            },
-            {
-              "id": "enableFollowUpEmail",
-              "name": "enableFollowUpEmail",
-              "value": "={{ $json.body.enableFollowUpEmail ?? $json.enableFollowUpEmail ?? true }}",
+              "value": "={{ $json.body?.enableVoicemail ?? $json.enableVoicemail ?? true }}",
               "type": "boolean"
             },
             {
               "id": "campaignId",
               "name": "campaignId",
-              "value": "={{ $json.body.campaignId ?? $json.campaignId ?? '' }}",
+              "value": "={{ $json.body?.campaignId ?? $json.campaignId ?? '' }}",
               "type": "string"
             },
             {
               "id": "agentPersona",
               "name": "agentPersona",
-              "value": "={{ $json.body.agentPersona ?? $json.agentPersona ?? 'founder_direct' }}",
+              "value": "={{ $json.body?.agentPersona ?? $json.agentPersona ?? 'founder_direct' }}",
               "type": "string"
             },
             {
               "id": "voiceProfile",
               "name": "voiceProfile",
-              "value": "={{ $json.body.voiceProfile ?? $json.voiceProfile ?? 'alloy_confident' }}",
+              "value": "={{ $json.body?.voiceProfile ?? $json.voiceProfile ?? 'alloy_confident' }}",
+              "type": "string"
+            },
+            {
+              "id": "vapiPhoneNumberId",
+              "name": "vapiPhoneNumberId",
+              "value": "={{ $json.body?.vapiPhoneNumberId ?? $json.vapiPhoneNumberId ?? '210408ae-f8d5-4e3e-9022-ea0faefe269a' }}",
+              "type": "string"
+            },
+            {
+              "id": "assistantName",
+              "name": "assistantName",
+              "value": "={{ $json.body?.assistantName ?? $json.assistantName ?? 'Alex' }}",
+              "type": "string"
+            },
+            {
+              "id": "companyName",
+              "name": "companyName",
+              "value": "={{ $json.body?.companyName ?? $json.companyName ?? 'FounderHQ' }}",
+              "type": "string"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "={{ $json.body?.timezone ?? $json.timezone ?? 'Asia/Kolkata' }}",
+              "type": "string"
+            },
+            {
+              "id": "geminiApiKey",
+              "name": "geminiApiKey",
+              "value": "={{ $json.body?.geminiApiKey ?? $json.geminiApiKey ?? '' }}",
               "type": "string"
             },
             {
               "id": "callbackUrl",
               "name": "callbackUrl",
-              "value": "={{ $json.body.callbackUrl ?? $json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
+              "value": "={{ $json.body?.callbackUrl ?? $json.callbackUrl ?? 'http://host.docker.internal:8000/api/v1/prospects/leads/summary' }}",
               "type": "string"
             }
           ]
@@ -109,8 +133,25 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -2896,
+        -2560,
         320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'accepted', campaignId: $json.campaignId, leadsCount: ($json.leads || []).length }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "660f3a54-4a38-430e-9849-256d47fd9239",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -2320,
+        520
       ]
     },
     {
@@ -123,162 +164,33 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        -2672,
+        -2320,
         320
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "leadPhone",
-              "name": "leadPhone",
-              "value": "={{ $json.leadPhone ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $json.leadName ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $json.leadEmail ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $json.leadCompany ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "leadTitle",
-              "name": "leadTitle",
-              "value": "={{ $json.leadTitle ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callResultId",
-              "name": "callResultId",
-              "value": "={{ $json.callResultId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "campaignId",
-              "name": "campaignId",
-              "value": "={{ $('Extract Campaign Data').item.json.campaignId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "agentPersona",
-              "name": "agentPersona",
-              "value": "={{ $('Extract Campaign Data').item.json.agentPersona ?? 'founder_direct' }}",
-              "type": "string"
-            },
-            {
-              "id": "voiceProfile",
-              "name": "voiceProfile",
-              "value": "={{ $('Extract Campaign Data').item.json.voiceProfile ?? 'alloy_confident' }}",
-              "type": "string"
-            },
-            {
-              "id": "openingHook",
-              "name": "openingHook",
-              "value": "={{ $json.openingHook ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "valueProp",
-              "name": "valueProp",
-              "value": "={{ $json.valueProp ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callbackUrl",
-              "name": "callbackUrl",
-              "value": "={{ $('Extract Campaign Data').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
-              "type": "string"
-            },
-            {
-              "id": "userEmail",
-              "name": "userEmail",
-              "value": "={{ $('Extract Campaign Data').item.json.userEmail ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "objectives",
-              "name": "objectives",
-              "value": "={{ $('Extract Campaign Data').item.json.objectives ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "pitch",
-              "name": "pitch",
-              "value": "={{ $('Extract Campaign Data').item.json.pitch ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callDuration",
-              "name": "callDuration",
-              "value": "={{ $('Extract Campaign Data').item.json.callDuration ?? 180 }}",
-              "type": "number"
-            },
-            {
-              "id": "maxRetries",
-              "name": "maxRetries",
-              "value": "={{ $('Extract Campaign Data').item.json.maxRetries ?? 2 }}",
-              "type": "number"
-            },
-            {
-              "id": "retryCount",
-              "name": "retryCount",
-              "value": "=0",
-              "type": "number"
-            },
-            {
-              "id": "enableVoicemail",
-              "name": "enableVoicemail",
-              "value": "={{ $('Extract Campaign Data').item.json.enableVoicemail ?? true }}",
-              "type": "boolean"
-            },
-            {
-              "id": "enableFollowUpEmail",
-              "name": "enableFollowUpEmail",
-              "value": "={{ $('Extract Campaign Data').item.json.enableFollowUpEmail ?? true }}",
-              "type": "boolean"
-            },
-            {
-              "id": "callAttempts",
-              "name": "callAttempts",
-              "value": "=[]",
-              "type": "array"
-            },
-            {
-              "id": "bestTimeToCall",
-              "name": "bestTimeToCall",
-              "value": "=",
-              "type": "string"
-            },
-            {
-              "id": "timezone",
-              "name": "timezone",
-              "value": "=America/New_York",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
+        "jsCode": "const campaign = $('Extract Campaign Data').first().json;\nconst lead = $input.item.json || {};\n\nconst rawPhone = String(lead.leadPhone || '').trim();\nconst phoneDigits = rawPhone.replace(/\\D/g, '');\nlet normalizedPhone = rawPhone;\nif (phoneDigits) {\n  if (rawPhone.startsWith('+')) {\n    normalizedPhone = '+' + phoneDigits;\n  } else if (rawPhone.startsWith('00') && phoneDigits.length > 10) {\n    normalizedPhone = '+' + phoneDigits.slice(2);\n  } else {\n    const trimmed = (phoneDigits.length === 11 && phoneDigits.startsWith('0')) ? phoneDigits.slice(1) : phoneDigits;\n    normalizedPhone = trimmed.length === 10 ? '+91' + trimmed : '+' + trimmed;\n  }\n}\n\nreturn {\n  leadPhone: normalizedPhone,\n  leadName: String(lead.leadName || 'Prospect').trim(),\n  leadEmail: String(lead.leadEmail || '').trim(),\n  leadCompany: String(lead.leadCompany || '').trim(),\n  leadTitle: String(lead.leadTitle || '').trim(),\n  callResultId: String(lead.callResultId || '').trim(),\n  openingHook: String(lead.openingHook || '').trim(),\n  valueProp: String(lead.valueProp || '').trim(),\n  campaignId: String(lead.campaignId || campaign.campaignId || '').trim(),\n  agentPersona: String(lead.agentPersona || campaign.agentPersona || 'founder_direct').trim(),\n  voiceProfile: String(lead.voiceProfile || campaign.voiceProfile || 'alloy_confident').trim(),\n  vapiPhoneNumberId: String(lead.vapiPhoneNumberId || campaign.vapiPhoneNumberId || 'f84fec9c-28f6-48a9-ba12-329a2b8c8a49').trim(),\n  assistantName: String(lead.assistantName || campaign.assistantName || 'Alex').trim(),\n  companyName: String(lead.companyName || campaign.companyName || 'FounderHQ').trim(),\n  callbackUrl: String(lead.callbackUrl || campaign.callbackUrl || 'http://host.docker.internal:8000/api/v1/prospects/leads/summary').trim(),\n  userEmail: String(campaign.userEmail || '').trim(),\n  objectives: String(lead.objectives || campaign.objectives || '').trim(),\n  pitch: String(lead.pitch || campaign.pitch || '').trim(),\n  callDuration: Math.max(30, Number(lead.callDuration ?? campaign.callDuration ?? 180)),\n  maxRetries: Math.max(0, Number(lead.maxRetries ?? campaign.maxRetries ?? 2)),\n  retryDelayMinutes: Math.max(1, Number(lead.retryDelayMinutes ?? campaign.retryDelayMinutes ?? 30)),\n  enableVoicemail: lead.enableVoicemail !== undefined ? Boolean(lead.enableVoicemail) : Boolean(campaign.enableVoicemail ?? true),\n  timezone: String(lead.timezone || campaign.timezone || 'Asia/Kolkata').trim(),\n  geminiApiKey: String(campaign.geminiApiKey || '').trim(),\n  retryCount: 0,\n  pollCount: 0,\n  callAttempts: []\n};"
       },
       "id": "030619d3-603c-4e56-b65a-44a47729a16f",
       "name": "Extract Lead Data",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        -2448,
+        -2080,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = { ...$input.item.json };\nitem.pollCount = 0;\nitem.callId = '';\nitem.callStatus = 'initiating';\nitem.endedReason = '';\nitem.transcript = '';\nitem.recordingUrl = '';\nitem.callDurationActual = 0;\nitem.vapiAnalysis = {};\nitem.callCreateError = '';\nreturn item;"
+      },
+      "id": "8e45c20f-7a52-49d0-8c53-d649d273c1f0",
+      "name": "Prepare Call State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1840,
         320
       ]
     },
@@ -290,7 +202,7 @@
         "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ {\n  \"phoneNumberId\": \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": Math.max(10, Number($json.callDuration || 180)),\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are a warm, professional sales representative operating in persona: \" + ($json.agentPersona || \"founder_direct\") + \". Your name is Alex. You are calling on behalf of FounderHQ.\\n\\nLead context:\\n- Name: \" + $json.leadName + \"\\n- Company: \" + ($json.leadCompany || \"their company\") + \"\\n- Title: \" + ($json.leadTitle || \"unknown\") + \"\\n\\nYour objective: \" + $json.objectives + \"\\n\\nUse this pitch naturally in conversation: \" + ($json.valueProp || $json.pitch) + \"\\n\\n- Keep the tone conversational and friendly, never pushy\\n- Listen actively and address objections empathetically\\n- Ask open-ended BANT qualification questions (Budget, Authority, Need, Timeline)\\n- Reference their company or title when relevant to show you did your homework\\n- If they show interest, ask for their preferred meeting time and timezone\\n- If they want a callback, ask for their preferred time and note it clearly\\n- If they prefer not to proceed, thank them politely and end gracefully\\n- Keep calls under \" + $json.callDuration + \" seconds\\n- This is attempt #\" + (Number($json.retryCount) + 1) + \" to reach them\"\n        }\n      ],\n      \"temperature\": 0.6\n    },\n    \"voice\": {\n      \"provider\": \"11labs\",\n      \"voiceId\": $json.voiceProfile === \"nova_warm\" ? \"EXAVITQu4vr4xnSDxMaL\" : ($json.voiceProfile === \"echo_analytical\" ? \"VR6AewLTigWG4xSOukaG\" : \"21m00Tcm4TlvDq8ikWAM\")\n    },\n    \"firstMessage\": $json.openingHook ? $json.openingHook : (\"Hi, am I speaking with \" + $json.leadName + \"? This is Alex calling from FounderHQ. Do you have a couple of minutes to chat?\"),\n    \"endCallPhrases\": [\n      \"goodbye\",\n      \"not interested\",\n      \"take me off your list\",\n      \"please do not call again\",\n      \"stop calling\"\n    ],\n    \"recordingEnabled\": true,\n    \"analysisPlan\": {\n      \"summaryPrompt\": \"Summarize the call outcome in 2-3 sentences. Note: was the lead interested, any objections raised, any next steps agreed, preferred callback time if mentioned.\",\n      \"successEvaluationPrompt\": \"Did the call result in a meeting booked, callback scheduled, or clear buying interest? Answer: success, partial, or failed.\",\n      \"successEvaluationRubric\": \"PassFail\"\n    }\n  }\n} }}",
+        "jsonBody": "={{ {\n  \"phoneNumberId\": $json.vapiPhoneNumberId || \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": Math.max(30, Number($json.callDuration || 180)),\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are a warm, concise, professional representative operating in persona: \" + ($json.agentPersona || \"founder_direct\") + \". Your name is \" + ($json.assistantName || \"Alex\") + \". You are calling on behalf of \" + ($json.companyName || \"FounderHQ\") + \".\\n\\nLead context:\\n- Name: \" + $json.leadName + \"\\n- Company: \" + ($json.leadCompany || \"their company\") + \"\\n- Title: \" + ($json.leadTitle || \"unknown\") + \"\\n\\nCall objective: \" + ($json.objectives || \"Understand their needs and qualify fit\") + \"\\n\\nCore pitch: \" + ($json.valueProp || $json.pitch || \"\") + \"\\n\\nConversation guidelines:\\n- Keep the tone natural, respectful, and conversational — never pushy.\\n- Listen actively and address questions or objections clearly.\\n- Qualify BANT naturally (Budget, Authority, Need, Timeline) without sounding scripted.\\n- Do NOT book or promise calendar invites on the call. If they want a callback or follow-up later, ask for their preferred callback timing/day and what they want covered so the founder can follow up.\\n- If they are not interested, thank them politely and end the call gracefully.\\n- Keep the call under \" + $json.callDuration + \" seconds. This is attempt #\" + (Number($json.retryCount || 0) + 1) + \".\"\n        }\n      ],\n      \"temperature\": 0.6\n    },\n    \"voice\": {\n      \"provider\": \"11labs\",\n      \"voiceId\": $json.voiceProfile === \"nova_warm\" ? \"EXAVITQu4vr4xnSDxMaL\" : ($json.voiceProfile === \"echo_analytical\" ? \"VR6AewLTigWG4xSOukaG\" : \"21m00Tcm4TlvDq8ikWAM\")\n    },\n    \"firstMessage\": $json.openingHook ? $json.openingHook : (\"Hi, am I speaking with \" + $json.leadName + \"? This is \" + ($json.assistantName || \"Alex\") + \" calling from \" + ($json.companyName || \"FounderHQ\") + \". Do you have a quick minute?\"),\n    \"endCallPhrases\": [\n      \"goodbye\",\n      \"not interested\",\n      \"take me off your list\",\n      \"please do not call again\",\n      \"stop calling\"\n    ],\n    \"recordingEnabled\": true,\n    \"analysisPlan\": {\n      \"summaryPrompt\": \"Summarize the call outcome in 2-3 sentences. Explicitly note whether the lead asked for a callback (and their exact preferred callback time/reason if mentioned), any objections raised, and agreed next steps.\",\n      \"successEvaluationPrompt\": \"Did the lead express interest or request a callback/follow-up? Answer based strictly on the conversation.\",\n      \"successEvaluationRubric\": \"PassFail\"\n    }\n  }\n} }}",
         "options": {}
       },
       "id": "57f2efc2-4836-419b-a322-ca9452724673",
@@ -298,9 +210,13 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -2224,
-        320
+        -1600,
+        220
       ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
       "credentials": {
         "httpBearerAuth": {
           "id": "1fJssoL9JhGhgOUN",
@@ -310,154 +226,90 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "callId",
-              "name": "callId",
-              "value": "={{ $json.id }}",
-              "type": "string"
-            },
-            {
-              "id": "leadPhone",
-              "name": "leadPhone",
-              "value": "={{ $('Extract Lead Data').item.json.leadPhone }}",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $('Extract Lead Data').item.json.leadName }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $('Extract Lead Data').item.json.leadEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $('Extract Lead Data').item.json.leadCompany }}",
-              "type": "string"
-            },
-            {
-              "id": "leadTitle",
-              "name": "leadTitle",
-              "value": "={{ $('Extract Lead Data').item.json.leadTitle }}",
-              "type": "string"
-            },
-            {
-              "id": "userEmail",
-              "name": "userEmail",
-              "value": "={{ $('Extract Lead Data').item.json.userEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "objectives",
-              "name": "objectives",
-              "value": "={{ $('Extract Lead Data').item.json.objectives }}",
-              "type": "string"
-            },
-            {
-              "id": "pitch",
-              "name": "pitch",
-              "value": "={{ $('Extract Lead Data').item.json.pitch }}",
-              "type": "string"
-            },
-            {
-              "id": "callDuration",
-              "name": "callDuration",
-              "value": "={{ $('Extract Lead Data').item.json.callDuration }}",
-              "type": "number"
-            },
-            {
-              "id": "pollCount",
-              "name": "pollCount",
-              "value": "=0",
-              "type": "number"
-            },
-            {
-              "id": "retryCount",
-              "name": "retryCount",
-              "value": "={{ $('Extract Lead Data').item.json.retryCount ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "maxRetries",
-              "name": "maxRetries",
-              "value": "={{ $('Extract Lead Data').item.json.maxRetries ?? 2 }}",
-              "type": "number"
-            },
-            {
-              "id": "enableVoicemail",
-              "name": "enableVoicemail",
-              "value": "={{ $('Extract Lead Data').item.json.enableVoicemail ?? true }}",
-              "type": "boolean"
-            },
-            {
-              "id": "enableFollowUpEmail",
-              "name": "enableFollowUpEmail",
-              "value": "={{ $('Extract Lead Data').item.json.enableFollowUpEmail ?? true }}",
-              "type": "boolean"
-            },
-            {
-              "id": "timezone",
-              "name": "timezone",
-              "value": "={{ $('Extract Lead Data').item.json.timezone ?? 'America/New_York' }}",
-              "type": "string"
-            },
-            {
-              "id": "callAttemptStart",
-              "name": "callAttemptStart",
-              "value": "={{ new Date().toISOString() }}",
-              "type": "string"
-            },
-            {
-              "id": "callResultId",
-              "name": "callResultId",
-              "value": "={{ $('Extract Lead Data').item.json.callResultId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "campaignId",
-              "name": "campaignId",
-              "value": "={{ $('Extract Lead Data').item.json.campaignId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callbackUrl",
-              "name": "callbackUrl",
-              "value": "={{ $('Extract Lead Data').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
-              "type": "string"
-            }
-          ]
-        },
+        "mode": "combine",
+        "combineBy": "combineByPosition",
         "options": {}
       },
-      "id": "5caf5ed9-37e8-4c7f-b775-ccfd9ecf5a9e",
-      "name": "Extract Call ID",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "a49d5a62-637b-4f8f-a424-6d46c51f49a1",
+      "name": "Merge Call Response",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
       "position": [
-        -2000,
-        240
+        -1360,
+        320
       ]
     },
     {
       "parameters": {
-        "amount": 30
+        "jsCode": "const d = $input.item.json || {};\nconst callId = String(d.id || '').trim();\nconst errMsg = d.error ? (typeof d.error === 'string' ? d.error : (d.error.message || JSON.stringify(d.error))) : '';\n\nreturn {\n  ...d,\n  callId,\n  callStatus: callId ? (d.status || 'queued') : 'failed',\n  callCreateError: errMsg,\n  pollCount: 0,\n  callAttemptStart: new Date().toISOString()\n};"
+      },
+      "id": "5caf5ed9-37e8-4c7f-b775-ccfd9ecf5a9e",
+      "name": "Extract Call ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1120,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-call-created",
+              "leftValue": "={{ Boolean($json.callId) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c01df78a-23d7-4f8e-9a4e-83f91b74cb11",
+      "name": "Call Created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 20
       },
       "id": "d4b5c8a7-8c76-4bb8-ba7a-3ae35028e433",
-      "name": "Wait 30s",
+      "name": "Wait 20s",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -1776,
-        240
+        -640,
+        220
       ],
       "webhookId": "e26e4ebc-9367-4ec8-9bc6-3a256deba05b"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.item.json;"
+      },
+      "id": "7f37c3b7-4a34-4a3a-b73f-12d1d2224a02",
+      "name": "Prepare Poll State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        220
+      ]
     },
     {
       "parameters": {
@@ -471,9 +323,13 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -1552,
-        176
+        -180,
+        120
       ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
       "credentials": {
         "httpBearerAuth": {
           "id": "1fJssoL9JhGhgOUN",
@@ -483,169 +339,30 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "callId",
-              "name": "callId",
-              "value": "={{ $json.id }}",
-              "type": "string"
-            },
-            {
-              "id": "callStatus",
-              "name": "callStatus",
-              "value": "={{ $json.status }}",
-              "type": "string"
-            },
-            {
-              "id": "endedReason",
-              "name": "endedReason",
-              "value": "={{ $json.endedReason ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "transcript",
-              "name": "transcript",
-              "value": "={{ $json.transcript ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "recordingUrl",
-              "name": "recordingUrl",
-              "value": "={{ $json.recordingUrl ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callDurationActual",
-              "name": "callDurationActual",
-              "value": "={{ $json.endedAt && $json.startedAt ? Math.round((new Date($json.endedAt) - new Date($json.startedAt)) / 1000) : 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "pollCount",
-              "name": "pollCount",
-              "value": "={{ Number($('Extract Call ID').item.json.pollCount ?? 0) + 1 }}",
-              "type": "number"
-            },
-            {
-              "id": "leadPhone",
-              "name": "leadPhone",
-              "value": "={{ $('Extract Call ID').item.json.leadPhone }}",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $('Extract Call ID').item.json.leadName }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $('Extract Call ID').item.json.leadEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $('Extract Call ID').item.json.leadCompany }}",
-              "type": "string"
-            },
-            {
-              "id": "leadTitle",
-              "name": "leadTitle",
-              "value": "={{ $('Extract Call ID').item.json.leadTitle }}",
-              "type": "string"
-            },
-            {
-              "id": "userEmail",
-              "name": "userEmail",
-              "value": "={{ $('Extract Call ID').item.json.userEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "objectives",
-              "name": "objectives",
-              "value": "={{ $('Extract Call ID').item.json.objectives }}",
-              "type": "string"
-            },
-            {
-              "id": "pitch",
-              "name": "pitch",
-              "value": "={{ $('Extract Call ID').item.json.pitch }}",
-              "type": "string"
-            },
-            {
-              "id": "retryCount",
-              "name": "retryCount",
-              "value": "={{ $('Extract Call ID').item.json.retryCount }}",
-              "type": "number"
-            },
-            {
-              "id": "maxRetries",
-              "name": "maxRetries",
-              "value": "={{ $('Extract Call ID').item.json.maxRetries }}",
-              "type": "number"
-            },
-            {
-              "id": "enableVoicemail",
-              "name": "enableVoicemail",
-              "value": "={{ $('Extract Call ID').item.json.enableVoicemail }}",
-              "type": "boolean"
-            },
-            {
-              "id": "enableFollowUpEmail",
-              "name": "enableFollowUpEmail",
-              "value": "={{ $('Extract Call ID').item.json.enableFollowUpEmail }}",
-              "type": "boolean"
-            },
-            {
-              "id": "callDuration",
-              "name": "callDuration",
-              "value": "={{ $('Extract Call ID').item.json.callDuration }}",
-              "type": "number"
-            },
-            {
-              "id": "timezone",
-              "name": "timezone",
-              "value": "={{ $('Extract Call ID').item.json.timezone ?? 'America/New_York' }}",
-              "type": "string"
-            },
-            {
-              "id": "vapiAnalysis",
-              "name": "vapiAnalysis",
-              "value": "={{ $json.analysis ?? {} }}",
-              "type": "object"
-            },
-            {
-              "id": "callResultId",
-              "name": "callResultId",
-              "value": "={{ $('Extract Call ID').item.json.callResultId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "campaignId",
-              "name": "campaignId",
-              "value": "={{ $('Extract Call ID').item.json.campaignId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callbackUrl",
-              "name": "callbackUrl",
-              "value": "={{ $('Extract Call ID').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
-              "type": "string"
-            }
-          ]
-        },
+        "mode": "combine",
+        "combineBy": "combineByPosition",
         "options": {}
+      },
+      "id": "9f6e9a1a-75bb-479f-8327-f844e0fd027a",
+      "name": "Merge Poll Response",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        60,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.item.json || {};\nconst endedReason = String(d.endedReason || '').trim();\nconst transcript = String(d.transcript || '').trim();\nconst durationActual = (d.endedAt && d.startedAt)\n  ? Math.max(0, Math.round((new Date(d.endedAt) - new Date(d.startedAt)) / 1000))\n  : Number(d.callDurationActual || 0);\n\nconst reasonLower = endedReason.toLowerCase();\nconst isUnanswered = (\n  reasonLower.includes('no-answer') ||\n  reasonLower.includes('did-not-answer') ||\n  reasonLower.includes('voicemail') ||\n  reasonLower.includes('busy') ||\n  reasonLower.includes('failed-to-connect') ||\n  reasonLower.includes('silence-timed-out') ||\n  (!transcript && durationActual < 8)\n);\n\nreturn {\n  ...d,\n  callStatus: String(d.status || d.callStatus || 'unknown'),\n  endedReason,\n  transcript,\n  recordingUrl: String(d.recordingUrl || '').trim(),\n  callDurationActual: durationActual,\n  vapiAnalysis: d.analysis || d.vapiAnalysis || {},\n  pollCount: Number(d.pollCount || 0) + 1,\n  isUnanswered\n};"
       },
       "id": "ec18e0a3-15af-456e-a6ad-05d8cedd41f0",
       "name": "Store Call Status",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        -1328,
-        176
+        280,
+        220
       ]
     },
     {
@@ -677,8 +394,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -1104,
-        176
+        520,
+        220
       ]
     },
     {
@@ -697,7 +414,7 @@
                 "type": "number",
                 "operation": "lt"
               },
-              "rightValue": 20
+              "rightValue": 25
             }
           ],
           "combinator": "and"
@@ -709,8 +426,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -880,
-        416
+        760,
+        420
       ]
     },
     {
@@ -720,17 +437,16 @@
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict",
-            "version": 1
+            "version": 2
           },
           "conditions": [
             {
               "id": "cond-noanswer",
-              "leftValue": "={{ $json.endedReason }}",
+              "leftValue": "={{ Boolean($json.isUnanswered) }}",
               "operator": {
-                "type": "string",
-                "operation": "contains"
-              },
-              "rightValue": "no-answer"
+                "type": "boolean",
+                "operation": "true"
+              }
             }
           ],
           "combinator": "and"
@@ -742,8 +458,41 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -656,
-        240
+        760,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-retry-count",
+              "leftValue": "={{ $json.retryCount }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": "={{ $json.maxRetries }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a9d559c1-c49d-4623-a2e7-0c139823d4de",
+      "name": "Should Retry Call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        140
       ]
     },
     {
@@ -783,8 +532,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -432,
-        320
+        1240,
+        240
       ]
     },
     {
@@ -795,7 +544,7 @@
         "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ {\n  \"phoneNumberId\": \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": 45,\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are leaving a SHORT voicemail (under 30 seconds). Be warm and natural. Introduce yourself, leave a clear reason to call back, and include a callback number. NEVER mention you are an AI. Script:\\nHi \" + $json.leadName + \", this is Alex from FounderHQ. Sorry I missed you. I was reaching out because \" + $json.objectives + \". Would love to connect briefly — please call me back or I will try you again soon. Have a great day!\"\n        }\n      ],\n      \"temperature\": 0.4\n    },\n    \"voice\": { \"provider\": \"11labs\", \"voiceId\": \"21m00Tcm4TlvDq8ikWAM\" },\n    \"firstMessage\": \"Hi \" + $json.leadName + \", this is Alex from FounderHQ. Sorry I missed you — just leaving a quick message...\",\n    \"endCallPhrases\": [\"goodbye\", \"have a great day\", \"take care\"],\n    \"recordingEnabled\": false,\n    \"voicemailDetection\": {\n      \"provider\": \"twilio\",\n      \"voicemailDetectionTypes\": [\"machine_end_beep\"],\n      \"enabled\": true,\n      \"machineDetectionTimeout\": 31\n    }\n  }\n} }}",
+        "jsonBody": "={{ {\n  \"phoneNumberId\": $json.vapiPhoneNumberId || \"f84fec9c-28f6-48a9-ba12-329a2b8c8a49\",\n  \"customer\": {\n    \"number\": $json.leadPhone,\n    \"name\": $json.leadName\n  },\n  \"maxDurationSeconds\": 45,\n  \"assistant\": {\n    \"model\": {\n      \"provider\": \"openai\",\n      \"model\": \"gpt-4o\",\n      \"messages\": [\n        {\n          \"role\": \"system\",\n          \"content\": \"You are leaving a SHORT voicemail (under 25 seconds). Be warm and natural. Never mention you are an AI.\\nScript: Hi \" + $json.leadName + \", this is \" + ($json.assistantName || \"Alex\") + \" from \" + ($json.companyName || \"FounderHQ\") + \". Sorry I missed you — I was reaching out regarding \" + ($json.objectives || \"connecting briefly\") + \". I'll try reaching you again later, or feel free to call back whenever convenient.\"\n        }\n      ],\n      \"temperature\": 0.4\n    },\n    \"voice\": {\n      \"provider\": \"11labs\",\n      \"voiceId\": $json.voiceProfile === \"nova_warm\" ? \"EXAVITQu4vr4xnSDxMaL\" : ($json.voiceProfile === \"echo_analytical\" ? \"VR6AewLTigWG4xSOukaG\" : \"21m00Tcm4TlvDq8ikWAM\")\n    },\n    \"firstMessage\": \"Hi \" + $json.leadName + \", this is \" + ($json.assistantName || \"Alex\") + \" from \" + ($json.companyName || \"FounderHQ\") + \". Sorry I missed you — just leaving a quick note.\",\n    \"endCallPhrases\": [\"goodbye\", \"have a great day\", \"take care\"],\n    \"recordingEnabled\": false,\n    \"voicemailDetection\": {\n      \"provider\": \"twilio\",\n      \"voicemailDetectionTypes\": [\"machine_end_beep\"],\n      \"enabled\": true,\n      \"machineDetectionTimeout\": 31\n    }\n  }\n} }}",
         "options": {}
       },
       "id": "48bc2ca8-1c0d-4ffc-90a4-f4e75e07e085",
@@ -803,9 +552,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        -208,
-        224
+        1480,
+        140
       ],
+      "onError": "continueRegularOutput",
       "credentials": {
         "httpBearerAuth": {
           "id": "1fJssoL9JhGhgOUN",
@@ -815,151 +565,43 @@
     },
     {
       "parameters": {
-        "amount": 30,
+        "amount": "={{ Math.max(1, Number($json.retryDelayMinutes ?? 30)) }}",
         "unit": "minutes"
       },
       "id": "113ad90d-a8ec-4404-900c-5c6c7f661151",
-      "name": "Wait Before Retry (30 min)",
+      "name": "Wait Before Retry",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -208,
-        416
+        1720,
+        240
       ],
       "webhookId": "413b80ee-7f12-493d-93c1-b832322e0248"
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond-retry-count",
-              "leftValue": "={{ $json.retryCount }}",
-              "operator": {
-                "type": "number",
-                "operation": "lt"
-              },
-              "rightValue": "={{ $json.maxRetries }}"
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+        "jsCode": "const d = $input.item.json || {};\nconst prevAttempts = Array.isArray(d.callAttempts) ? d.callAttempts : [];\n\nreturn {\n  ...d,\n  retryCount: Number(d.retryCount || 0) + 1,\n  callAttempts: [\n    ...prevAttempts,\n    {\n      attempt: Number(d.retryCount || 0) + 1,\n      callId: d.callId || '',\n      status: d.callStatus || 'ended',\n      endedReason: d.endedReason || ''\n    }\n  ]\n};"
       },
-      "id": "a9d559c1-c49d-4623-a2e7-0c139823d4de",
-      "name": "Should Retry Call?",
-      "type": "n8n-nodes-base.if",
+      "id": "ece1aa82-5447-4bac-831c-49583535d3c4",
+      "name": "Increment Retry Count",
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        16,
-        416
+        1960,
+        240
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "retryCount",
-              "name": "retryCount",
-              "value": "={{ Number($json.retryCount) + 1 }}",
-              "type": "number"
-            },
-            {
-              "id": "leadPhone",
-              "name": "leadPhone",
-              "value": "={{ $json.leadPhone }}",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $json.leadName }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $json.leadEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $json.leadCompany }}",
-              "type": "string"
-            },
-            {
-              "id": "leadTitle",
-              "name": "leadTitle",
-              "value": "={{ $json.leadTitle }}",
-              "type": "string"
-            },
-            {
-              "id": "userEmail",
-              "name": "userEmail",
-              "value": "={{ $json.userEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "objectives",
-              "name": "objectives",
-              "value": "={{ $json.objectives }}",
-              "type": "string"
-            },
-            {
-              "id": "pitch",
-              "name": "pitch",
-              "value": "={{ $json.pitch }}",
-              "type": "string"
-            },
-            {
-              "id": "callDuration",
-              "name": "callDuration",
-              "value": "={{ $json.callDuration }}",
-              "type": "number"
-            },
-            {
-              "id": "maxRetries",
-              "name": "maxRetries",
-              "value": "={{ $json.maxRetries }}",
-              "type": "number"
-            },
-            {
-              "id": "enableVoicemail",
-              "name": "enableVoicemail",
-              "value": "={{ $json.enableVoicemail }}",
-              "type": "boolean"
-            },
-            {
-              "id": "enableFollowUpEmail",
-              "name": "enableFollowUpEmail",
-              "value": "={{ $json.enableFollowUpEmail }}",
-              "type": "boolean"
-            },
-            {
-              "id": "timezone",
-              "name": "timezone",
-              "value": "={{ $json.timezone ?? 'America/New_York' }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
+        "jsCode": "return $input.item.json;"
       },
-      "id": "ece1aa82-5447-4bac-831c-49583535d3c4",
-      "name": "Increment Retry Count",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "6f73c7ad-d231-4288-b4c1-f0dc8c6244ab",
+      "name": "Prepare Analysis Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        240,
-        528
+        1240,
+        -60
       ]
     },
     {
@@ -971,13 +613,13 @@
           "parameters": [
             {
               "name": "key",
-              "value": "AIzaSyCj9TZRMe1G9Rje9aTvr-1jooOTCU7MTZ4"
+              "value": "={{ $json.geminiApiKey || 'AIzaSyCj9TZRMe1G9Rje9aTvr-1jooOTCU7MTZ4' }}"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  contents: [{\n    parts: [{\n      text: `You are an expert sales call analyst. Analyze the following cold call transcript and return a structured JSON analysis.\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"interestLevel\": \"High|Medium|Low|None\",\n  \"score\": 7,\n  \"sentimentScore\": 0.65,\n  \"sentimentLabel\": \"positive|neutral|skeptical|negative\",\n  \"bantScores\": {\n    \"budget\": {\"score\": 7, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"},\n    \"authority\": {\"score\": 8, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"},\n    \"need\": {\"score\": 8, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"},\n    \"timeline\": {\"score\": 7, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"short note\"}\n  },\n  \"interestedInMeeting\": true,\n  \"wantsCallback\": false,\n  \"callbackTime\": \"\",\n  \"suggestedMeetingTime\": \"Tuesday 3pm\",\n  \"timezone\": \"EST\",\n  \"objections\": [\"Too expensive\"],\n  \"objectionsAddressed\": true,\n  \"topicsDiscussed\": [\"pricing\", \"ROI\"],\n  \"nextSteps\": [\"Send case study\", \"Follow up in 2 days\"],\n  \"summaryBullets\": [\"Lead was receptive\", \"Asked about pricing\"],\n  \"callDurationSeconds\": 120,\n  \"callDisposition\": \"interested|callback|not_interested|no_answer|left_voicemail\",\n  \"urgency\": \"high|medium|low\",\n  \"buyingSignals\": [\"asked about pricing\", \"mentioned budget cycle\"],\n  \"recommendedFollowUpEmail\": true,\n  \"followUpEmailSubject\": \"Quick follow-up from our call\",\n  \"followUpEmailBody\": \"Hi [name], great speaking with you...\"\n}\n\nTranscript: ${$json.transcript || '(no transcript — call may not have connected)'}\n\nLead: ${$json.leadName}, ${$json.leadTitle || ''} at ${$json.leadCompany || 'their company'}\nCall status: ${$json.callStatus}, ended reason: ${$json.endedReason || 'N/A'}\nCall duration: ${$json.callDurationActual || 0} seconds`\n    }]\n  }]\n}) }}",
+        "jsonBody": "={{ JSON.stringify({\n  contents: [{\n    parts: [{\n      text: `You are an expert B2B sales call intelligence analyst.\nAnalyze the call transcript and metadata below. Infer everything strictly from the actual call — NEVER hardcode or fabricate meeting times, callback times, objections, or scores.\n\nReturn ONLY valid JSON matching this schema:\n{\n  \"interestLevel\": \"High|Medium|Low|None\",\n  \"score\": 0,\n  \"sentimentScore\": 0.0,\n  \"sentimentLabel\": \"positive|neutral|skeptical|negative\",\n  \"bantScores\": {\n    \"budget\": {\"score\": 0, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"brief note from transcript\"},\n    \"authority\": {\"score\": 0, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"brief note from transcript\"},\n    \"need\": {\"score\": 0, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"brief note from transcript\"},\n    \"timeline\": {\"score\": 0, \"status\": \"qualified|unverified|blocked\", \"evidence\": \"brief note from transcript\"}\n  },\n  \"wantsCallback\": false,\n  \"callbackTime\": \"exact time/day/window requested by lead, or empty string if not specified\",\n  \"callbackReason\": \"why the lead wants a callback or follow-up, or empty string\",\n  \"callbackSummary\": \"One clear sentence telling the founder whether the lead wants a callback/follow-up and when/why (or if they declined / call did not connect).\",\n  \"objections\": [],\n  \"topicsDiscussed\": [],\n  \"buyingSignals\": [],\n  \"nextSteps\": [],\n  \"summaryBullets\": [],\n  \"callDisposition\": \"interested|callback_requested|follow_up_needed|not_interested|no_answer|left_voicemail|failed\",\n  \"urgency\": \"high|medium|low\",\n  \"followUpEmailSubject\": \"\",\n  \"followUpEmailBody\": \"\"\n}\n\nRules:\n1. Do NOT invent calendar meetings or fake callback times. Leave callbackTime as \"\" if the lead did not state one.\n2. Clearly state in callbackSummary and summaryBullets whether the lead wants a callback, when/how they want to be contacted, or if they are not interested.\n3. If there is no transcript or the call failed/went unanswered, set score=0, interestLevel=\"None\", wantsCallback=false, and state the exact call status honestly.\n\nCall Context:\n- Lead: ${$json.leadName} (${$json.leadTitle || 'Role unknown'} at ${$json.leadCompany || 'Company unknown'})\n- Campaign Objective: ${$json.objectives || 'N/A'}\n- Call Status: ${$json.callStatus} | Ended Reason: ${$json.endedReason || $json.callCreateError || 'N/A'}\n- Call Duration: ${$json.callDurationActual || 0}s | Attempts: ${Number($json.retryCount || 0) + 1}\n- Vapi Summary: ${($json.vapiAnalysis && $json.vapiAnalysis.summary) ? $json.vapiAnalysis.summary : 'N/A'}\n\nTranscript:\n${$json.transcript || '(No conversation transcript — call did not connect or ended immediately)'}`\n    }]\n  }],\n  generationConfig: {\n    temperature: 0.2,\n    responseMimeType: \"application/json\"\n  }\n}) }}",
         "options": {}
       },
       "id": "c7af7807-c6ea-4f87-b229-da678cb56405",
@@ -985,566 +627,46 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        240,
-        192
+        1480,
+        -140
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "9a1c3f41-72b0-40a2-b57e-56f75df0d1c8",
+      "name": "Merge Analysis Response",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1720,
+        -60
       ]
     },
     {
       "parameters": {
-        "jsCode": "const geminiText = $input.item.json.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';\n\nlet analysis;\ntry {\n  const cleaned = geminiText.replace(/```json|```/g, '').trim();\n  analysis = JSON.parse(cleaned);\n} catch (e) {\n  analysis = {\n    interestLevel: 'Unknown', score: 0, sentimentScore: 0, sentimentLabel: 'neutral',\n    bantScores: {}, interestedInMeeting: false,\n    wantsCallback: false, callbackTime: '',\n    suggestedMeetingTime: '', timezone: 'UTC',\n    objections: [], objectionsAddressed: false,\n    topicsDiscussed: [], nextSteps: [],\n    summaryBullets: ['Failed to parse AI analysis'], callDurationSeconds: 0,\n    callDisposition: 'unknown', urgency: 'low', buyingSignals: [],\n    recommendedFollowUpEmail: false,\n    followUpEmailSubject: 'Following up from our call',\n    followUpEmailBody: ''\n  };\n}\n\nconst storeNode = $('Store Call Status').item.json;\n\nreturn {\n  ...analysis,\n  callResultId: storeNode.callResultId,\n  campaignId:   storeNode.campaignId,\n  callbackUrl:  storeNode.callbackUrl,\n  leadName:     storeNode.leadName,\n  leadEmail:    storeNode.leadEmail,\n  leadCompany:  storeNode.leadCompany,\n  leadTitle:    storeNode.leadTitle,\n  leadPhone:    storeNode.leadPhone,\n  userEmail:    storeNode.userEmail,\n  transcript:   storeNode.transcript,\n  recordingUrl: storeNode.recordingUrl,\n  callId:       storeNode.callId,\n  callStatus:   storeNode.callStatus,\n  endedReason:  storeNode.endedReason,\n  callDurationActual: storeNode.callDurationActual,\n  retryCount:   storeNode.retryCount,\n  maxRetries:   storeNode.maxRetries,\n  enableFollowUpEmail: storeNode.enableFollowUpEmail,\n  timezone:     storeNode.timezone,\n  vapiAnalysis: storeNode.vapiAnalysis,\n  analyzedAt:   new Date().toISOString()\n};"
+        "jsCode": "const d = $input.item.json || {};\nconst geminiText = d.candidates?.[0]?.content?.parts?.[0]?.text || '';\n\nlet analysis = null;\nif (geminiText) {\n  try {\n    const cleaned = geminiText.replace(/```json|```/gi, '').trim();\n    analysis = JSON.parse(cleaned);\n  } catch (e) {\n    const start = geminiText.indexOf('{');\n    const end = geminiText.lastIndexOf('}') + 1;\n    if (start >= 0 && end > start) {\n      try { analysis = JSON.parse(geminiText.slice(start, end)); } catch (_) {}\n    }\n  }\n}\n\nconst hasTranscript = Boolean((d.transcript || '').trim());\nconst attemptsMade = Number(d.retryCount || 0) + 1;\nconst reasonText = d.callCreateError || d.endedReason || d.callStatus || 'ended';\n\nif (!analysis || typeof analysis !== 'object') {\n  const defaultDisposition = d.callCreateError\n    ? 'failed'\n    : (d.isUnanswered ? (d.enableVoicemail ? 'left_voicemail' : 'no_answer') : 'follow_up_needed');\n  analysis = {\n    interestLevel: 'None',\n    score: 0,\n    sentimentScore: 0,\n    sentimentLabel: 'neutral',\n    bantScores: {},\n    wantsCallback: false,\n    callbackTime: '',\n    callbackReason: '',\n    callbackSummary: hasTranscript\n      ? 'Call completed; AI summary fallback used due to analysis parse error.'\n      : `Call did not connect (${reasonText}) after ${attemptsMade} attempt(s); no callback requested.`,\n    objections: [],\n    topicsDiscussed: [],\n    buyingSignals: [],\n    nextSteps: hasTranscript\n      ? ['Review raw transcript and decide follow-up']\n      : [`Verify phone number or retry outreach later (${reasonText})`],\n    summaryBullets: hasTranscript\n      ? [`Connected with ${d.leadName} (${d.callDurationActual || 0}s).`, 'Review transcript for full conversation details.']\n      : [`Call ended (${reasonText}) after ${attemptsMade} attempt(s) with no conversation.`],\n    callDisposition: defaultDisposition,\n    urgency: 'low',\n    followUpEmailSubject: `Following up — ${d.leadCompany || d.leadName}`,\n    followUpEmailBody: ''\n  };\n}\n\nconst wantsCallback = Boolean(analysis.wantsCallback);\nconst callbackTime = String(analysis.callbackTime || '').trim();\nconst callbackReason = String(analysis.callbackReason || '').trim();\nconst callbackSummary = String(analysis.callbackSummary || '').trim();\n\nconst summaryBullets = Array.isArray(analysis.summaryBullets) ? [...analysis.summaryBullets] : [];\nif (callbackSummary && !summaryBullets.some(b => String(b).toLowerCase().includes('callback'))) {\n  summaryBullets.unshift(callbackSummary);\n}\nif (wantsCallback && callbackTime && !summaryBullets.some(b => String(b).includes(callbackTime))) {\n  summaryBullets.push(`Preferred callback time: ${callbackTime}${callbackReason ? ` (${callbackReason})` : ''}`);\n}\n\nconst nextSteps = Array.isArray(analysis.nextSteps) ? [...analysis.nextSteps] : [];\nif (wantsCallback) {\n  const cbStep = `Call back ${d.leadName}${callbackTime ? ` at ${callbackTime}` : ''}${callbackReason ? ` — ${callbackReason}` : ''}`;\n  if (!nextSteps.some(s => String(s).toLowerCase().includes('call back'))) {\n    nextSteps.unshift(cbStep);\n  }\n}\n\nconst callDisposition = String(analysis.callDisposition || (wantsCallback ? 'callback_requested' : 'completed'));\n\nreturn {\n  callResultId: d.callResultId || '',\n  campaignId: d.campaignId || '',\n  callbackUrl: d.callbackUrl || 'http://host.docker.internal:8000/api/v1/prospects/leads/summary',\n  outcome: callDisposition,\n  callDisposition,\n  wantsCallback,\n  callbackTime,\n  callbackReason,\n  callbackSummary,\n  interestedInMeeting: false,\n  is_meating_scheduled: false,\n  meetingStart: '',\n  leadName: d.leadName || '',\n  leadEmail: d.leadEmail || '',\n  leadCompany: d.leadCompany || '',\n  leadTitle: d.leadTitle || '',\n  leadPhone: d.leadPhone || '',\n  userEmail: d.userEmail || '',\n  score: Number(analysis.score ?? 0),\n  interestLevel: String(analysis.interestLevel || 'None'),\n  bantScores: analysis.bantScores || {},\n  sentimentScore: Number(analysis.sentimentScore ?? 0),\n  sentimentLabel: String(analysis.sentimentLabel || 'neutral'),\n  objections: Array.isArray(analysis.objections) ? analysis.objections : [],\n  topicsDiscussed: Array.isArray(analysis.topicsDiscussed) ? analysis.topicsDiscussed : [],\n  buyingSignals: Array.isArray(analysis.buyingSignals) ? analysis.buyingSignals : [],\n  nextSteps,\n  summaryBullets,\n  recordingUrl: d.recordingUrl || '',\n  transcript: d.transcript || '',\n  callId: d.callId || '',\n  callStatus: d.callStatus || 'ended',\n  endedReason: d.endedReason || d.callCreateError || '',\n  callDurationSeconds: Number(d.callDurationActual || 0),\n  retryCount: Number(d.retryCount || 0),\n  urgency: String(analysis.urgency || 'low'),\n  followUpEmailSubject: String(analysis.followUpEmailSubject || ''),\n  followUpEmailBody: String(analysis.followUpEmailBody || ''),\n  processedAt: new Date().toISOString()\n};"
       },
       "id": "31c6747a-4c79-481f-abe9-3af9013adc15",
-      "name": "Parse Analysis",
+      "name": "Parse Analysis & Build Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        464,
-        192
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond-meeting",
-              "leftValue": "={{ $json.interestedInMeeting }}",
-              "operator": {
-                "type": "boolean",
-                "operation": "true"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "5475020a-6d6a-49ba-acb3-43c891581cad",
-      "name": "Lead Interested in Meeting?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        688,
-        192
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond-callback",
-              "leftValue": "={{ $json.wantsCallback }}",
-              "operator": {
-                "type": "boolean",
-                "operation": "true"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "c362480c-ec41-4305-90d1-ec85f3721d05",
-      "name": "Wants Callback?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        1136,
-        288
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const timezone = $json.timezone || 'UTC';\nconst now = new Date();\nconst start = new Date(now);\nstart.setDate(start.getDate() + 1);\nstart.setHours(10, 0, 0, 0);\nconst end = new Date(start.getTime() + 30 * 60 * 1000);\n\nreturn {\n  ...$json,\n  meetingStart: start.toISOString(),\n  meetingEnd:   end.toISOString(),\n  meetingTimezone: timezone,\n  meetingTitle: `FounderHQ Discovery Call — ${$json.leadName}`,\n  meetingDescription: `Call booked via automated AI cold call system.\\n\\nLead: ${$json.leadName} (${$json.leadTitle || ''} at ${$json.leadCompany || 'N/A'})\\nCall score: ${$json.score}/10 | Interest: ${$json.interestLevel}\\nObjections: ${($json.objections || []).join(', ') || 'None'}\\nNext steps: ${($json.nextSteps || []).join(', ')}\\n\\nOriginal transcript: ${$json.transcript?.substring(0, 500) || 'N/A'}`\n};"
-      },
-      "id": "4f668f9b-43a1-4bfe-a457-42b600ae7952",
-      "name": "Prepare Meeting Details",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        912,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "calendar": {
-          "__rl": true,
-          "value": "testuserbirwaz@gmail.com",
-          "mode": "list",
-          "cachedResultName": "testuserbirwaz@gmail.com"
-        },
-        "start": "={{ $json.meetingStart }}",
-        "end": "={{ $json.meetingEnd }}",
-        "additionalFields": {
-          "attendees": "={{ $json.leadEmail }}",
-          "description": "={{ $json.meetingDescription }}",
-          "sendUpdates": "all",
-          "summary": "={{ $json.meetingTitle }}"
-        }
-      },
-      "id": "008a49a6-4129-46e4-ac68-4913590a885c",
-      "name": "Book Google Calendar Meeting",
-      "type": "n8n-nodes-base.googleCalendar",
-      "typeVersion": 1.3,
-      "position": [
-        1136,
-        0
-      ],
-      "credentials": {
-        "googleCalendarOAuth2Api": {
-          "id": "5MRwUMDkUdaTCX4g",
-          "name": "Google Calendar OAuth2 API"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $('Prepare Meeting Details').item.json.leadEmail }}",
-        "subject": "={{ 'Our upcoming call — ' + $('Prepare Meeting Details').item.json.leadName }}",
-        "message": "={{ \n'Hi ' + $('Prepare Meeting Details').item.json.leadName + ',\\n\\n' +\n'Great speaking with you! I just sent a calendar invite for our discovery call. Here is a quick summary:\\n\\n' +\n'📅 Time: ' + new Date($('Prepare Meeting Details').item.json.meetingStart).toLocaleString('en-US', {timeZone: $('Prepare Meeting Details').item.json.timezone, dateStyle:'full', timeStyle:'short'}) + ' (' + $('Prepare Meeting Details').item.json.timezone + ')\\n\\n' +\n'We will cover:\\n' +\n($('Prepare Meeting Details').item.json.nextSteps || []).map(s => '• ' + s).join('\\n') + '\\n\\n' +\n'Looking forward to it! If you need to reschedule, just reply to this email.\\n\\n' +\n'Best,\\nAlex\\nFounderHQ'\n}}",
-        "options": {
-          "appendAttribution": false
-        }
-      },
-      "id": "3dbeee83-5e13-4ac6-900e-f37270d9b2e7",
-      "name": "Send Meeting Confirmation Email",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        1360,
-        0
-      ],
-      "webhookId": "d94edfc0-d3e3-4778-9c75-d70f92ac0e55",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "qkyqVkbc6E9i03Oh",
-          "name": "Gmail OAuth2 API"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "outcome",
-              "name": "outcome",
-              "value": "meeting_booked",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $('Prepare Meeting Details').item.json.leadName }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $('Prepare Meeting Details').item.json.leadEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $('Prepare Meeting Details').item.json.leadCompany }}",
-              "type": "string"
-            },
-            {
-              "id": "score",
-              "name": "score",
-              "value": "={{ $('Prepare Meeting Details').item.json.score }}",
-              "type": "number"
-            },
-            {
-              "id": "interestLevel",
-              "name": "interestLevel",
-              "value": "={{ $('Prepare Meeting Details').item.json.interestLevel }}",
-              "type": "string"
-            },
-            {
-              "id": "meetingStart",
-              "name": "meetingStart",
-              "value": "={{ $('Prepare Meeting Details').item.json.meetingStart }}",
-              "type": "string"
-            },
-            {
-              "id": "recordingUrl",
-              "name": "recordingUrl",
-              "value": "={{ $('Prepare Meeting Details').item.json.recordingUrl }}",
-              "type": "string"
-            },
-            {
-              "id": "nextSteps",
-              "name": "nextSteps",
-              "value": "={{ $('Prepare Meeting Details').item.json.nextSteps }}",
-              "type": "array"
-            },
-            {
-              "id": "summaryBullets",
-              "name": "summaryBullets",
-              "value": "={{ $('Prepare Meeting Details').item.json.summaryBullets }}",
-              "type": "array"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "91930040-8f45-4199-b428-151a7da64a28",
-      "name": "Meeting: Booked",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1584,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "calendar": {
-          "__rl": true,
-          "value": "primary",
-          "mode": "list"
-        },
-        "start": "={{ (() => { const d = new Date(); d.setDate(d.getDate()+1); d.setHours(14,0,0,0); return d.toISOString(); })() }}",
-        "end": "={{ (() => { const d = new Date(); d.setDate(d.getDate()+1); d.setHours(14,30,0,0); return d.toISOString(); })() }}",
-        "additionalFields": {
-          "description": "={{ 'Lead requested callback.\\n\\nPreferred time: ' + ($json.callbackTime || 'Not specified') + '\\nPhone: ' + $json.leadPhone + '\\nNotes: ' + ($json.summaryBullets || []).join('\\n') }}",
-          "summary": "={{ '📞 Callback: ' + $json.leadName + ' (' + $json.leadCompany + ')' }}"
-        }
-      },
-      "id": "ee30a6cb-ac32-430b-9b3c-cd885e6bdd47",
-      "name": "Schedule Callback Event",
-      "type": "n8n-nodes-base.googleCalendar",
-      "typeVersion": 1.3,
-      "position": [
-        1360,
-        192
-      ],
-      "credentials": {
-        "googleCalendarOAuth2Api": {
-          "id": "ElmQvrca8jgbFpHf",
-          "name": "Google Calendar OAuth2 API"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $json.leadEmail }}",
-        "subject": "={{ $json.followUpEmailSubject || ('Quick follow-up — ' + $json.leadName) }}",
-        "message": "={{ \n$json.followUpEmailBody || \n('Hi ' + $json.leadName + ',\\n\\n' +\n'Thanks for taking my call earlier. I wanted to follow up with a couple of resources that might be relevant to you:\\n\\n' +\n($json.nextSteps || ['• Our case studies: founderhq.com/cases']).map(s => '• ' + s).join('\\n') + '\\n\\n' +\n'If now isn\\'t the right time, no worries at all — feel free to reach out whenever it makes sense.\\n\\n' +\n'Best,\\nAlex\\nFounderHQ')\n}}",
-        "options": {
-          "appendAttribution": false
-        }
-      },
-      "id": "925c07b9-7963-4485-834f-75bd52213636",
-      "name": "Send Follow-Up Email",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        1360,
-        384
-      ],
-      "webhookId": "f90b4688-cb40-43d3-854a-c0435f759ab3",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "qkyqVkbc6E9i03Oh",
-          "name": "Gmail OAuth2 API"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "outcome",
-              "name": "outcome",
-              "value": "no_meeting",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $json.leadName }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $json.leadEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $json.leadCompany ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "score",
-              "name": "score",
-              "value": "={{ $json.score ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "interestLevel",
-              "name": "interestLevel",
-              "value": "={{ $json.interestLevel ?? 'None' }}",
-              "type": "string"
-            },
-            {
-              "id": "callDisposition",
-              "name": "callDisposition",
-              "value": "={{ $json.callDisposition ?? 'not_interested' }}",
-              "type": "string"
-            },
-            {
-              "id": "objections",
-              "name": "objections",
-              "value": "={{ $json.objections ?? [] }}",
-              "type": "array"
-            },
-            {
-              "id": "recordingUrl",
-              "name": "recordingUrl",
-              "value": "={{ $json.recordingUrl ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "retryCount",
-              "name": "retryCount",
-              "value": "={{ $json.retryCount ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "summaryBullets",
-              "name": "summaryBullets",
-              "value": "={{ $json.summaryBullets ?? [] }}",
-              "type": "array"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "94d89830-37a0-44a6-bfd1-59a9af5dc0e9",
-      "name": "Meeting: Not Booked",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1584,
-        288
+        1960,
+        -60
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $json.userEmail ? 'https://hooks.slack.com/services/YOUR_SLACK_WEBHOOK' : 'https://hooks.slack.com/services/YOUR_SLACK_WEBHOOK' }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  text: '*FounderHQ Cold Call Result* :phone:',\n  blocks: [\n    {\n      type: 'section',\n      text: {\n        type: 'mrkdwn',\n        text: '*Lead:* ' + ($json.leadName || 'N/A') + ' (' + ($json.leadCompany || '') + ')\\n' +\n              '*Outcome:* ' + ($json.outcome || 'N/A') + '\\n' +\n              '*Interest Level:* ' + ($json.interestLevel || 'N/A') + ' | Score: ' + ($json.score || 0) + '/10\\n' +\n              '*Disposition:* ' + ($json.callDisposition || $json.outcome || 'N/A') + '\\n' +\n              ($json.meetingStart ? '*Meeting:* ' + $json.meetingStart + '\\n' : '') +\n              '*Objections:* ' + (($json.objections || []).join(', ') || 'None') + '\\n' +\n              '*Summary:*\\n' + (($json.summaryBullets || []).map(b => '• ' + b).join('\\n') || 'N/A')\n      }\n    }\n  ]\n}) }}",
-        "options": {}
-      },
-      "id": "18557848-d2ee-40a7-9a9c-ec7112e5b466",
-      "name": "Notify Sales Rep",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        2032,
-        192
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "outcome",
-              "name": "outcome",
-              "value": "={{ $json.outcome }}",
-              "type": "string"
-            },
-            {
-              "id": "leadName",
-              "name": "leadName",
-              "value": "={{ $json.leadName }}",
-              "type": "string"
-            },
-            {
-              "id": "leadEmail",
-              "name": "leadEmail",
-              "value": "={{ $json.leadEmail }}",
-              "type": "string"
-            },
-            {
-              "id": "leadCompany",
-              "name": "leadCompany",
-              "value": "={{ $json.leadCompany ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "score",
-              "name": "score",
-              "value": "={{ $json.score ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "interestLevel",
-              "name": "interestLevel",
-              "value": "={{ $json.interestLevel ?? 'None' }}",
-              "type": "string"
-            },
-            {
-              "id": "callDisposition",
-              "name": "callDisposition",
-              "value": "={{ $json.callDisposition ?? 'unknown' }}",
-              "type": "string"
-            },
-            {
-              "id": "meetingStart",
-              "name": "meetingStart",
-              "value": "={{ $json.meetingStart ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "objections",
-              "name": "objections",
-              "value": "={{ $json.objections ?? [] }}",
-              "type": "array"
-            },
-            {
-              "id": "nextSteps",
-              "name": "nextSteps",
-              "value": "={{ $json.nextSteps ?? [] }}",
-              "type": "array"
-            },
-            {
-              "id": "summaryBullets",
-              "name": "summaryBullets",
-              "value": "={{ $json.summaryBullets ?? [] }}",
-              "type": "array"
-            },
-            {
-              "id": "recordingUrl",
-              "name": "recordingUrl",
-              "value": "={{ $json.recordingUrl ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "retryCount",
-              "name": "retryCount",
-              "value": "={{ $json.retryCount ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "processedAt",
-              "name": "processedAt",
-              "value": "={{ new Date().toISOString() }}",
-              "type": "string"
-            },
-            {
-              "id": "callResultId",
-              "name": "callResultId",
-              "value": "={{ $('Parse Analysis').item.json.callResultId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "campaignId",
-              "name": "campaignId",
-              "value": "={{ $('Parse Analysis').item.json.campaignId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "leadPhone",
-              "name": "leadPhone",
-              "value": "={{ $('Parse Analysis').item.json.leadPhone ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callId",
-              "name": "callId",
-              "value": "={{ $('Parse Analysis').item.json.callId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "transcript",
-              "name": "transcript",
-              "value": "={{ $('Parse Analysis').item.json.transcript ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callDurationSeconds",
-              "name": "callDurationSeconds",
-              "value": "={{ $('Parse Analysis').item.json.callDurationActual ?? $('Parse Analysis').item.json.callDurationSeconds ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "bantScores",
-              "name": "bantScores",
-              "value": "={{ $('Parse Analysis').item.json.bantScores ?? {} }}",
-              "type": "object"
-            },
-            {
-              "id": "sentimentScore",
-              "name": "sentimentScore",
-              "value": "={{ $('Parse Analysis').item.json.sentimentScore ?? 0 }}",
-              "type": "number"
-            },
-            {
-              "id": "sentimentLabel",
-              "name": "sentimentLabel",
-              "value": "={{ $('Parse Analysis').item.json.sentimentLabel ?? 'neutral' }}",
-              "type": "string"
-            },
-            {
-              "id": "followUpEmailSubject",
-              "name": "followUpEmailSubject",
-              "value": "={{ $('Parse Analysis').item.json.followUpEmailSubject ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "followUpEmailBody",
-              "name": "followUpEmailBody",
-              "value": "={{ $('Parse Analysis').item.json.followUpEmailBody ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "callbackUrl",
-              "name": "callbackUrl",
-              "value": "={{ $('Parse Analysis').item.json.callbackUrl ?? 'http://backend:8000/prospects/leads/summary' }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "38719d4d-6a98-4aea-b113-992013a3a7b6",
-      "name": "Return Results to FounderHQ",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1808,
-        192
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $json.callbackUrl || 'http://backend:8000/prospects/leads/summary' }}",
+        "url": "={{ $json.callbackUrl || 'http://host.docker.internal:8000/api/v1/prospects/leads/summary' }}",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
@@ -1555,24 +677,12 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        2256,
-        192
-      ]
-    },
-    {
-      "parameters": {
-        "options": {
-          "responseCode": 200
-        }
-      },
-      "id": "660f3a54-4a38-430e-9849-256d47fd9239",
-      "name": "Respond to Webhook",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        2480,
-        192
-      ]
+        2200,
+        -60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     }
   ],
   "pinData": {},
@@ -1619,7 +729,23 @@
       "main": [
         [
           {
+            "node": "Prepare Call State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Call State": {
+      "main": [
+        [
+          {
             "node": "Initiate VAPI Call",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Call Response",
             "type": "main",
             "index": 0
           }
@@ -1627,6 +753,17 @@
       ]
     },
     "Initiate VAPI Call": {
+      "main": [
+        [
+          {
+            "node": "Merge Call Response",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Call Response": {
       "main": [
         [
           {
@@ -1641,18 +778,52 @@
       "main": [
         [
           {
-            "node": "Wait 30s",
+            "node": "Call Created?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Wait 30s": {
+    "Call Created?": {
+      "main": [
+        [
+          {
+            "node": "Wait 20s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Analysis Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 20s": {
+      "main": [
+        [
+          {
+            "node": "Prepare Poll State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Poll State": {
       "main": [
         [
           {
             "node": "Poll Call Status",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Poll Response",
             "type": "main",
             "index": 0
           }
@@ -1660,6 +831,17 @@
       ]
     },
     "Poll Call Status": {
+      "main": [
+        [
+          {
+            "node": "Merge Poll Response",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Poll Response": {
       "main": [
         [
           {
@@ -1703,14 +885,14 @@
       "main": [
         [
           {
-            "node": "Wait 30s",
+            "node": "Wait 20s",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No Answer / Voicemail?",
+            "node": "Prepare Analysis Input",
             "type": "main",
             "index": 0
           }
@@ -1721,6 +903,24 @@
       "main": [
         [
           {
+            "node": "Should Retry Call?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Analysis Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Retry Call?": {
+      "main": [
+        [
+          {
             "node": "Voicemail Enabled & First Attempt?",
             "type": "main",
             "index": 0
@@ -1728,7 +928,7 @@
         ],
         [
           {
-            "node": "Analyze with Gemini",
+            "node": "Prepare Analysis Input",
             "type": "main",
             "index": 0
           }
@@ -1742,45 +942,33 @@
             "node": "Drop Voicemail",
             "type": "main",
             "index": 0
-          },
-          {
-            "node": "Wait Before Retry (30 min)",
-            "type": "main",
-            "index": 0
           }
         ],
         [
           {
-            "node": "Wait Before Retry (30 min)",
+            "node": "Wait Before Retry",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Wait Before Retry (30 min)": {
+    "Drop Voicemail": {
       "main": [
         [
           {
-            "node": "Should Retry Call?",
+            "node": "Wait Before Retry",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Should Retry Call?": {
+    "Wait Before Retry": {
       "main": [
         [
           {
             "node": "Increment Retry Count",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Analyze with Gemini",
             "type": "main",
             "index": 0
           }
@@ -1791,7 +979,23 @@
       "main": [
         [
           {
-            "node": "Initiate VAPI Call",
+            "node": "Prepare Call State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Analysis Input": {
+      "main": [
+        [
+          {
+            "node": "Analyze with Gemini",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Analysis Response",
             "type": "main",
             "index": 0
           }
@@ -1802,149 +1006,25 @@
       "main": [
         [
           {
-            "node": "Parse Analysis",
+            "node": "Merge Analysis Response",
             "type": "main",
-            "index": 0
+            "index": 1
           }
         ]
       ]
     },
-    "Parse Analysis": {
+    "Merge Analysis Response": {
       "main": [
         [
           {
-            "node": "Lead Interested in Meeting?",
+            "node": "Parse Analysis & Build Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Lead Interested in Meeting?": {
-      "main": [
-        [
-          {
-            "node": "Prepare Meeting Details",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Wants Callback?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wants Callback?": {
-      "main": [
-        [
-          {
-            "node": "Schedule Callback Event",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Send Follow-Up Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Schedule Callback Event": {
-      "main": [
-        [
-          {
-            "node": "Meeting: Not Booked",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Follow-Up Email": {
-      "main": [
-        [
-          {
-            "node": "Meeting: Not Booked",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare Meeting Details": {
-      "main": [
-        [
-          {
-            "node": "Book Google Calendar Meeting",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Book Google Calendar Meeting": {
-      "main": [
-        [
-          {
-            "node": "Send Meeting Confirmation Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Meeting Confirmation Email": {
-      "main": [
-        [
-          {
-            "node": "Meeting: Booked",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Meeting: Booked": {
-      "main": [
-        [
-          {
-            "node": "Return Results to FounderHQ",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Meeting: Not Booked": {
-      "main": [
-        [
-          {
-            "node": "Return Results to FounderHQ",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Return Results to FounderHQ": {
-      "main": [
-        [
-          {
-            "node": "Notify Sales Rep",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Notify Sales Rep": {
+    "Parse Analysis & Build Summary": {
       "main": [
         [
           {

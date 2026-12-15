@@ -913,6 +913,7 @@ class CallSummaryPayload(BaseModel):
     leadCompany: Optional[str] = None
     interestLevel: Optional[str] = None
     callId: Optional[str] = None
+    callStatus: Optional[str] = None
     transcript: Optional[str] = None
     callDurationSeconds: Optional[int] = None
     bantScores: Optional[Dict[str, Any]] = None
@@ -922,6 +923,10 @@ class CallSummaryPayload(BaseModel):
     followUpEmailBody: Optional[str] = None
     urgency: Optional[str] = None
     buyingSignals: Optional[List[str]] = Field(default_factory=list)
+    wantsCallback: Optional[bool] = None
+    callbackTime: Optional[str] = None
+    callbackReason: Optional[str] = None
+    callbackSummary: Optional[str] = None
 
     class Config:
         populate_by_name = True
@@ -933,6 +938,26 @@ class CallProgressPayload(BaseModel):
     agent_stage: str = "dialing"
     call_status: str = "in-progress"
     note: Optional[str] = None
+
+
+def _normalize_e164_phone(raw_phone: Optional[str], default_cc: str = "+91") -> str:
+    """Normalize phone strings (spaces, dashes, 0-prefix, missing country code) into E.164 format."""
+    raw = str(raw_phone or "").strip()
+    if not raw:
+        return ""
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if not digits:
+        return raw
+    if raw.startswith("+"):
+        return f"+{digits}"
+    if raw.startswith("00") and len(digits) > 10:
+        return f"+{digits[2:]}"
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) == 10:
+        cc = default_cc if default_cc.startswith("+") else f"+{default_cc}"
+        return f"{cc}{digits}"
+    return f"+{digits}"
 
 
 def _serialize_call_result(r) -> Dict[str, Any]:
@@ -1088,9 +1113,9 @@ async def _dispatch_n8n_batch(
             if env_cb:
                 n8n_payload["callbackUrl"] = env_cb
             elif "://n8n:" in target_url:
-                n8n_payload["callbackUrl"] = "http://backend:8000/prospects/leads/summary"
+                n8n_payload["callbackUrl"] = "http://backend:8000/api/v1/prospects/leads/summary"
             else:
-                n8n_payload["callbackUrl"] = os.getenv("BACKEND_LOCAL_CALLBACK_URL", "http://host.docker.internal:8000/prospects/leads/summary")
+                n8n_payload["callbackUrl"] = os.getenv("BACKEND_LOCAL_CALLBACK_URL", "http://host.docker.internal:8000/api/v1/prospects/leads/summary")
 
             try:
                 resp = await client.post(target_url, json=n8n_payload)
@@ -1178,7 +1203,7 @@ async def launch_call_campaign(
         n8n_leads.append({
             "callResultId": str(call_result.id),
             "leadId": str(lead.id),
-            "leadPhone": lead.phone,
+            "leadPhone": _normalize_e164_phone(lead.phone),
             "leadName": lead.name,
             "leadEmail": lead.email or "",
             "leadCompany": lead.company or "",
@@ -1301,9 +1326,18 @@ async def receive_call_summary(payload: CallSummaryPayload):
         )
 
     score_val = payload.score if payload.score is not None else payload.intrest_score
-    summary_val = payload.summaryBullets or payload.summary or []
+    summary_val = list(payload.summaryBullets or payload.summary or [])
+    if payload.callbackSummary and payload.callbackSummary not in summary_val:
+        summary_val.insert(0, payload.callbackSummary)
     objections_val = payload.objections or payload.objection or []
-    next_steps_val = payload.nextSteps or payload.next_step or []
+    next_steps_val = list(payload.nextSteps or payload.next_step or [])
+    if payload.wantsCallback:
+        cb_note = f"Callback requested{f' ({payload.callbackTime})' if payload.callbackTime else ''}{f': {payload.callbackReason}' if payload.callbackReason else ''}"
+        if cb_note not in next_steps_val and not any("callback" in s.lower() or "call back" in s.lower() for s in next_steps_val):
+            next_steps_val.insert(0, cb_note)
+        call_result.notes = cb_note
+    elif payload.callbackSummary and not call_result.notes:
+        call_result.notes = payload.callbackSummary
     recording_val = payload.recordingUrl or payload.recording
     meeting_flag = bool(
         payload.interestedInMeeting
@@ -1312,8 +1346,13 @@ async def receive_call_summary(payload: CallSummaryPayload):
     )
     meeting_link_val = payload.meeting_link or (payload.meetingStart if meeting_flag else None)
 
-    call_result.call_status = "completed"
-    call_result.agent_stage = "completed"
+    is_failed = (
+        (payload.outcome or "").lower() == "failed"
+        or (payload.callDisposition or "").lower() == "failed"
+        or (payload.callStatus or "").lower() == "failed"
+    )
+    call_result.call_status = "failed" if is_failed else "completed"
+    call_result.agent_stage = "failed" if is_failed else "completed"
     call_result.interest_score = score_val
     call_result.interest_level = payload.interestLevel or (
         "High" if (score_val or 0) >= 7 else "Medium" if (score_val or 0) >= 4 else "Low" if score_val is not None else None

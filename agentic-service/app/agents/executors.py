@@ -121,11 +121,13 @@ def _web_source(item: Dict[str, Any], confidence: float = 0.85) -> Dict:
 
 
 _FILLER_PHRASES = re.compile(
-    r"\b(i want to|we want to|i need to|help me|please|analyze the market|identify competitors|"
-    r"understand pricing models|suggest a practical|market-entry strategy|go-to-market|gtm plan|"
-    r"evaluate launching|assess a|cover buyer pain points|pricing benchmarks|and|for)\b",
+    r"\b(i want to|we want to|i need to|help me|please|launch|launching|build|building|"
+    r"analyze the market|identify competitors|understand pricing models|suggest a practical|"
+    r"market-entry strategy|go-to-market|gtm plan|evaluate|assess|cover buyer pain points|"
+    r"pricing benchmarks)\b",
     re.IGNORECASE,
 )
+_SEARCH_STOPWORDS = {"a", "an", "and", "for", "in", "of", "on", "the", "to", "with", "my", "our"}
 
 
 def _build_search_query(request: str, plan: Optional[Dict] = None, suffix: str = "") -> str:
@@ -134,9 +136,12 @@ def _build_search_query(request: str, plan: Optional[Dict] = None, suffix: str =
     first_clause = re.split(r"[.?!;\n]", (request or "").strip())[0]
     cleaned = _FILLER_PHRASES.sub(" ", first_clause)
     cleaned = re.sub(r"[^A-Za-z0-9\s\-\+/&]", " ", cleaned)
-    tokens = [t for t in cleaned.split() if len(t) > 1]
+    tokens = [t for t in cleaned.split() if len(t) > 1 and t.lower() not in _SEARCH_STOPWORDS]
     if len(tokens) < 3 and isinstance(plan, dict) and plan.get("research_scope"):
-        tokens = [t for t in re.sub(r"[^A-Za-z0-9\s\-]", " ", str(plan["research_scope"])).split() if len(t) > 1]
+        tokens = [
+            t for t in re.sub(r"[^A-Za-z0-9\s\-]", " ", str(plan["research_scope"])).split()
+            if len(t) > 1 and t.lower() not in _SEARCH_STOPWORDS
+        ]
     base = " ".join(tokens[:8]).strip() or (request or "").strip()[:80]
     return f"{base} {suffix}".strip()
 
