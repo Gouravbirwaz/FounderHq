@@ -43,6 +43,24 @@ jobs:
           - name: fundraise-ws
             context: ./fundraise-ws
             image: founderhq_fundraise_ws
+          - name: ai-gateway
+            context: ./ai-gateway
+            image: founderhq_ai_gateway
+          - name: league-service
+            context: ./league-service
+            image: founderhq_league_service
+          - name: fundraising-service
+            context: .
+            file: ./fundraising-service/Dockerfile
+            image: founderhq_fundraising_service
+          - name: market-service
+            context: .
+            file: ./market-service/Dockerfile
+            image: founderhq_market_service
+          - name: n8n
+            context: .
+            file: ./n8n/Dockerfile
+            image: founderhq_n8n
 
     steps:
       - uses: actions/checkout@v4

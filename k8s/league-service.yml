@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: league-service-deployment
+  namespace: founderhq-ns
+  labels:
+    app: league-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: league-service
+  template:
+    metadata:
+      labels:
+        app: league-service
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z postgres 5432; do echo waiting for postgres; sleep 2; done']
+        - name: wait-for-rabbitmq
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done']
+      containers:
+        - name: league-service-container
+          image: gourav1310/founderhq_league_service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8005
+              name: http
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: DATABASE_URL
+            - name: LEAGUE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: DATABASE_URL
+            - name: DATABASE_READ_URL
+              value: "postgresql://postgres:postgres@postgres-read:5432/founderhq"
+            - name: RABBITMQ_URL
+              value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: LEAGUE_ENABLED
+              value: "true"
+            - name: LEAGUE_SHOW_FUNDING
+              value: "true"
+            - name: LEAGUE_VAULT_DIR
+              value: "/app/league_vault"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: JWT_SECRET
+                  optional: true
+            - name: LEAGUE_DOC_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: LEAGUE_DOC_ENCRYPTION_KEY
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8005
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8005
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          volumeMounts:
+            - name: league-vault
+              mountPath: /app/league_vault
+      volumes:
+        - name: league-vault
+          persistentVolumeClaim:
+            claimName: league-vault-pvc
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: league-vault-pvc
+  namespace: founderhq-ns
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: league-service
+  namespace: founderhq-ns
+  labels:
+    app: league-service
+spec:
+  selector:
+    app: league-service
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8005
+      targetPort: 8005
+  type: ClusterIP

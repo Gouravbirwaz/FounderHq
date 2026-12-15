@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: n8n
+  namespace: founderhq-ns
+  labels:
+    app: n8n
+spec:
+  serviceName: n8n
+  replicas: 1
+  selector:
+    matchLabels:
+      app: n8n
+  template:
+    metadata:
+      labels:
+        app: n8n
+    spec:
+      containers:
+        - name: n8n
+          image: gourav1310/founderhq_n8n:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5678
+              name: http
+          env:
+            - name: N8N_HOST
+              value: "n8n"
+            - name: N8N_PORT
+              value: "5678"
+            - name: N8N_PROTOCOL
+              value: "http"
+            - name: WEBHOOK_URL
+              value: "http://n8n:5678/"
+            - name: N8N_SECURE_COOKIE
+              value: "false"
+            - name: GENERIC_TIMEZONE
+              value: "Asia/Kolkata"
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: BACKEND_CALLBACK_URL
+              value: "http://backend-service:8000/api/v1/prospects/leads/summary"
+            - name: N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
+              value: "true"
+            - name: N8N_RUNNERS_ENABLED
+              value: "true"
+            - name: N8N_OWNER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: N8N_OWNER_API_KEY
+                  optional: true
+            - name: VAPI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: VAPI_API_KEY
+                  optional: true
+            - name: VAPI_PHONE_NUMBER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: VAPI_PHONE_NUMBER_ID
+                  optional: true
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret
+                  key: GROQ_API_KEY
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 5678
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5678
+            initialDelaySeconds: 45
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "768Mi"
+          volumeMounts:
+            - name: n8n-data
+              mountPath: /home/node/.n8n
+  volumeClaimTemplates:
+    - metadata:
+        name: n8n-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: n8n
+  namespace: founderhq-ns
+  labels:
+    app: n8n
+spec:
+  selector:
+    app: n8n
+  ports:
+    - name: http
+      protocol: TCP
+      port: 5678
+      targetPort: 5678
+  type: ClusterIP

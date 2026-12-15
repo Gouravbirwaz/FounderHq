@@ -52,6 +52,14 @@ spec:
               value: "founderhq"
             - name: RABBITMQ_URL
               value: "amqp://guest:guest@rabbitmq:5672/"
+            - name: AI_GATEWAY_URL
+              value: "http://ai-gateway:8006"
+            - name: BACKEND_URL
+              value: "http://backend-service:8000"
+            - name: AGENT_TIMEOUT_SECONDS
+              value: "300"
+            - name: AI_GATEWAY_CLIENT_TIMEOUT
+              value: "240"
             - name: JWT_SECRET
               value: "founderhq-super-secret-key-2024"
             - name: GEMINI_API_KEY
@@ -62,11 +70,11 @@ spec:
                   optional: true
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "300m"
+              cpu: "150m"
               memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           readinessProbe:
             httpGet:
               path: /health
