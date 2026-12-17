@@ -261,9 +261,9 @@ export default function HuddlePanel() {
                             style={{
                                 width: "100%",
                                 padding: "11px",
-                                borderRadius: "12px",
-                                background: "var(--accent-cta, #2563EB)",
-                                color: "var(--accent-contrast, #FFFFFF)",
+                                borderRadius: "9999px",
+                                background: "var(--accent-cta, #D5EC5C)",
+                                color: "var(--accent-contrast, #0C0D0E)",
                                 fontWeight: 700,
                                 fontSize: "13px",
                                 border: "none",

@@ -6,26 +6,28 @@ import 'rnd_studio_view.dart';
 import '../agent/agent_chat_view.dart';
 
 class AdvancedHubView extends StatelessWidget {
-  const AdvancedHubView({Key? key}) : super(key: key);
+  const AdvancedHubView({super.key});
 
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 800;
+    final bgCol = AppTheme.bg(context);
+    final titleCol = AppTheme.titleColor(context);
 
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
+      backgroundColor: bgCol,
       appBar: AppBar(
-        backgroundColor: AppTheme.darkBg,
+        backgroundColor: bgCol,
         elevation: 0,
         automaticallyImplyLeading: false,
-        leadingWidth: isMobile ? 56 : 0,
+        leadingWidth: isMobile ? 64 : 0,
         leading: isMobile ? const SizedBox.shrink() : null,
         titleSpacing: isMobile ? 4 : 20,
         title: Text(
-          'Advanced AI',
-          style: GoogleFonts.outfit(
-            color: AppTheme.textPrimary,
-            fontSize: 21,
+          'AI Studio',
+          style: GoogleFonts.plusJakartaSans(
+            color: titleCol,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -35,12 +37,11 @@ class AdvancedHubView extends StatelessWidget {
         children: [
           _AgentCard(
             badge: 'AUTONOMOUS COPILOT',
-            badgeColor: AppTheme.emerald,
-            icon: Icons.smart_toy_outlined,
+            highlighted: true,
+            icon: Icons.smart_toy_rounded,
             title: 'FounderHQ Agent',
             subtitle: 'Chat with your cross-platform AI agent using @tags, tool calls, and instant actions.',
-            highlights: const [],
-            ctaLabel: 'OPEN AGENT CHAT',
+            ctaLabel: 'Open Agent Chat',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AgentChatView()),
@@ -49,12 +50,11 @@ class AdvancedHubView extends StatelessWidget {
           const SizedBox(height: 16),
           _AgentCard(
             badge: '5-ROUND SPARRING',
-            badgeColor: AppTheme.gold,
-            icon: Icons.local_fire_department_outlined,
+            highlighted: false,
+            icon: Icons.local_fire_department_rounded,
             title: 'VC Pitch Griller',
             subtitle: 'Adversarial Q&A with Vikram (Metrics), Garry (Product), and Aarav (Vision).',
-            highlights: const [],
-            ctaLabel: 'ENTER BOARDROOM',
+            ctaLabel: 'Enter Boardroom',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const PitchGrillerView()),
@@ -62,13 +62,12 @@ class AdvancedHubView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _AgentCard(
-            badge: 'RESEARCH INTELLIGENCE',
-            badgeColor: AppTheme.textPrimary,
-            icon: Icons.psychology_outlined,
+            badge: '9-AGENT INTELLIGENCE',
+            highlighted: false,
+            icon: Icons.psychology_rounded,
             title: 'R&D Research Studio',
-            subtitle: 'Audit market white-spaces, competitor moats, failure pre-mortems, and wedges.',
-            highlights: const [],
-            ctaLabel: 'OPEN RESEARCH STUDIO',
+            subtitle: 'Autonomous 9-agent market intelligence, live SSE workspace, and evidence-validated reports.',
+            ctaLabel: 'Open Research Studio',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const RndStudioView()),
@@ -82,35 +81,43 @@ class AdvancedHubView extends StatelessWidget {
 
 class _AgentCard extends StatelessWidget {
   final String badge;
-  final Color badgeColor;
+  final bool highlighted;
   final IconData icon;
   final String title;
   final String subtitle;
-  final List<String> highlights;
   final String ctaLabel;
   final VoidCallback onTap;
 
   const _AgentCard({
     required this.badge,
-    required this.badgeColor,
+    required this.highlighted,
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.highlights,
     required this.ctaLabel,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final lime = AppTheme.limeVolt;
+    final onLime = AppTheme.onLime;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppTheme.darkCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppTheme.darkBorder),
+          color: cardCol,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: highlighted ? lime.withValues(alpha: 0.45) : borderCol,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,57 +125,73 @@ class _AgentCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: badgeColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    color: highlighted ? lime : surfaceCol,
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: badgeColor, size: 20),
+                  child: Icon(
+                    icon,
+                    color: highlighted ? onLime : AppTheme.accent(context),
+                    size: 21,
+                  ),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                   decoration: BoxDecoration(
-                    color: badgeColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: badgeColor.withOpacity(0.35)),
+                    color: surfaceCol,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: borderCol),
                   ),
                   child: Text(
                     badge,
-                    style: GoogleFonts.jetBrainsMono(fontSize: 8.5, fontWeight: FontWeight.w700, color: badgeColor),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.accent(context),
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            Text(title, style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
-            const SizedBox(height: 6),
-            Text(subtitle, style: GoogleFonts.inter(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.45)),
-            if (highlights.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              ...highlights.map((h) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        Icon(Icons.check, size: 13, color: badgeColor),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(h, style: GoogleFonts.inter(fontSize: 11.5, color: AppTheme.textPrimary))),
-                      ],
-                    ),
-                  )),
-            ],
             const SizedBox(height: 16),
+            Text(
+              title,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: titleCol,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                color: bodyCol,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 18),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                color: badgeColor,
-                borderRadius: BorderRadius.circular(10),
+                color: highlighted ? lime : surfaceCol,
+                borderRadius: BorderRadius.circular(999),
+                border: highlighted ? null : Border.all(color: borderCol),
               ),
               alignment: Alignment.center,
               child: Text(
                 ctaLabel,
-                style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: highlighted ? onLime : titleCol,
+                ),
               ),
             ),
           ],

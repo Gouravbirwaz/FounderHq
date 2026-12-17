@@ -391,6 +391,38 @@ class CampaignActionNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
+  Future<Map<String, dynamic>?> payAllocationWithUPI({
+    required String campaignId,
+    required String allocationId,
+    required String referenceId,
+    String? txnId,
+    String? appName,
+    bool upiVerified = false,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final client = ref.read(apiClientProvider);
+      final res = await client.dio.post(
+        '/api/v1/funding/campaigns/$campaignId/allocation/$allocationId/pay-upi',
+        data: {
+          'reference_id': referenceId,
+          if (txnId != null && txnId.isNotEmpty) 'txn_id': txnId,
+          if (appName != null && appName.isNotEmpty) 'app_name': appName,
+          'upi_verified': upiVerified,
+        },
+      );
+      state = const AsyncValue.data(null);
+      ref.invalidate(allocationsProvider(campaignId));
+      ref.invalidate(campaignDetailProvider(campaignId));
+      ref.invalidate(campaignsListProvider);
+      ref.invalidate(fundingStatsProvider);
+      return Map<String, dynamic>.from(res.data as Map);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return null;
+    }
+  }
+
   Future<bool> toggleWatch({required String campaignId, required bool watchingNow}) async {
     try {
       final client = ref.read(apiClientProvider);

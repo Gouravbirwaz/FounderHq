@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dio/dio.dart';
 import 'dart:async';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:upi_india/upi_india.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/huddle_client.dart';
 import '../../core/api_client.dart';
@@ -14,8 +11,8 @@ import '../../core/providers/auth_provider.dart';
 import 'huddle_room_view.dart';
 import 'schedule_huddle_view.dart';
 import 'payment_success_view.dart';
-import '../../shared/custom_bottom_sheet.dart';
 import '../../shared/glass_card.dart';
+import '../../shared/upi_app_picker_sheet.dart';
 
 class HuddleLandingView extends ConsumerStatefulWidget {
   const HuddleLandingView({Key? key}) : super(key: key);
@@ -181,147 +178,38 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
 
   Future<void> _payBookingWithUPI(String bookingId, int durationMinutes, double cost, {String? huddleType}) async {
     setState(() => _isLoading = true);
-    
     final refId = 'upi_huddle_${DateTime.now().millisecondsSinceEpoch}';
-    final receiverId = dotenv.get('UPI_RECEIVER_ID', fallback: 'founderhq@yesbank');
-    final receiverName = dotenv.get('UPI_RECEIVER_NAME', fallback: 'FounderHQ');
-
-    // Extract bank name from UPI ID
-    String bankName = 'Bank';
-    if (receiverId.contains('@')) {
-      final bankCode = receiverId.split('@')[1];
-      bankName = _getBankNameFromCode(bankCode);
-    }
-    final displayName = '$receiverName - $bankName';
-
     try {
-      final upiIndia = UpiIndia();
-      final apps = await upiIndia.getAllUpiApps(mandatoryTransactionId: false);
-      
-      if (apps.isEmpty) {
-        await _executeDirectUpiLinkFallback(bookingId, durationMinutes, cost, refId, displayName, huddleType: huddleType);
-        return;
-      }
-
-      if (!mounted) return;
-      final selectedApp = await showModalBottomSheet<UpiApp>(
-        context: context,
-        backgroundColor: AppTheme.charcoal,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (context) {
-          return Container(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'SELECT UPI PAYMENT APP',
-                  style: GoogleFonts.inter(
-                    color: AppTheme.textSecondary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 16,
-                  ),
-                  itemCount: apps.length,
-                  itemBuilder: (context, idx) {
-                    final app = apps[idx];
-                    return GestureDetector(
-                      onTap: () => Navigator.pop(context, app),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.memory(
-                            app.icon,
-                            width: 40,
-                            height: 40,
-                            errorBuilder: (c, e, s) => Icon(Icons.payment, color: AppTheme.textPrimary, size: 40),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            app.name,
-                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      );
-
-      if (selectedApp == null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      final UpiResponse response = await upiIndia.startTransaction(
-        app: selectedApp,
-        receiverUpiId: receiverId,
-        receiverName: receiverName,
-        transactionRefId: refId,
-        transactionNote: 'Huddle Booking Payment',
+      final upiRes = await UpiAppLauncher.pay(
+        context,
         amount: cost,
+        referenceId: refId,
+        transactionNote: 'Huddle Booking Payment',
       );
-
-      if (response.status == UpiPaymentStatus.SUCCESS) {
-        await _confirmPaymentOnBackend(bookingId, durationMinutes, cost, refId, huddleType: huddleType);
-      } else {
-        throw Exception("UPI transaction status is ${response.status}");
+      if (!mounted) return;
+      if (!upiRes.succeeded) {
+        if (!upiRes.cancelled && (upiRes.errorMessage ?? '').isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(upiRes.errorMessage!)));
+        }
+        return;
       }
+      final finalRef = (upiRes.txnId?.isNotEmpty == true) ? upiRes.txnId! : upiRes.referenceId;
+      await _confirmPaymentOnBackend(bookingId, durationMinutes, cost, finalRef, huddleType: huddleType);
     } catch (e) {
-      try {
-        await _executeDirectUpiLinkFallback(bookingId, durationMinutes, cost, refId, displayName, huddleType: huddleType);
-      } catch (fallbackError) {
-        String errorMsg = "UPI Transaction failed";
-        if (fallbackError is DioException) {
-          errorMsg = fallbackError.response?.data?['detail'] ?? errorMsg;
-        } else {
-          errorMsg = fallbackError.toString();
-        }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMsg)));
-        }
+      String errorMsg = "UPI Transaction failed";
+      if (e is DioException) {
+        errorMsg = e.response?.data?['detail'] ?? errorMsg;
+      } else {
+        errorMsg = e.toString();
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMsg)));
       }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
-  }
-
-  Future<void> _executeDirectUpiLinkFallback(
-      String bookingId, int durationMinutes, double cost, String refId, String displayName, {String? huddleType}) async {
-    final receiverId = dotenv.get('UPI_RECEIVER_ID', fallback: 'founderhq@yesbank');
-    final upiUri = Uri.parse(
-      "upi://pay?pa=$receiverId&pn=${Uri.encodeComponent(displayName)}&am=${cost.toStringAsFixed(2)}&tr=$refId&cu=INR&tn=Huddle+Booking+Payment",
-    );
-
-    final launched = await launchUrl(
-      upiUri,
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched) {
-      throw Exception("Could not launch UPI deep link fallback");
-    }
-    await _confirmPaymentOnBackend(bookingId, durationMinutes, cost, refId, huddleType: huddleType);
   }
 
   Future<void> _confirmPaymentOnBackend(
@@ -357,24 +245,6 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
         ),
       );
     }
-  }
-
-  String _getBankNameFromCode(String code) {
-    final bankMap = {
-      'yesbank': 'Yes Bank',
-      'okhdfcbank': 'HDFC Bank',
-      'ibl': 'ICICI Bank',
-      'utbi': 'Axis Bank',
-      'airtelpaymentsbank': 'Airtel Payments Bank',
-      'aubank': 'AU Bank',
-      'barodampay': 'Bank of Baroda',
-      'federal': 'Federal Bank',
-      'googleplay': 'Google Pay',
-      'oksbi': 'SBI',
-      'okaxis': 'Axis Bank',
-      'okicic': 'ICICI Bank',
-    };
-    return bankMap[code] ?? code.replaceAll(RegExp(r'[^a-zA-Z]'), '').toUpperCase();
   }
 
   void _showPaymentOptions(Map<String, dynamic> bk) {
@@ -466,7 +336,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.techBlue,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onLime,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -681,7 +551,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.techBlue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.techBlue, foregroundColor: AppTheme.onLime, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                               child: const Text('Pay Booking Fee', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                               onPressed: () => _showPaymentOptions(bk),
                             ),
@@ -697,7 +567,7 @@ class _HuddleLandingViewState extends ConsumerState<HuddleLandingView> {
                   if (canJoinRoom) ...[
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.onLime, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                       icon: Icon(bk['type'] == 'voice' ? Icons.mic : Icons.videocam, size: 14),
                       label: const Text('Join Huddle Call', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       onPressed: () {

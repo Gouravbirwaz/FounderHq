@@ -239,7 +239,7 @@ export function DocSendDrawer({
 
                                     <div style={{ padding: "12px", borderRadius: "10px", backgroundColor: "var(--surface-2, #121216)", border: "1px solid var(--border-subtle)", textAlign: "center" }}>
                                         <span style={{ fontSize: "9px", fontFamily: "'DM Mono', monospace", color: "#8A8F9E", textTransform: "uppercase", display: "block" }}>Completion</span>
-                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "#60A5FA" }}>{analytics.average_completion_percent}%</span>
+                                        <span style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'DM Mono', monospace", color: "var(--accent-violet, #D5EC5C)" }}>{analytics.average_completion_percent}%</span>
                                     </div>
                                 </div>
 

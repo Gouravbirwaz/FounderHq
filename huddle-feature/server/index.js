@@ -54,7 +54,22 @@ app.use('/messages', messageRoutes);
 
 
 // MongoDB Connection
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/huddle_db';
+function withLocalDirectConnection(uri) {
+    try {
+        const parsed = new URL(uri);
+        if (
+            (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+            !parsed.searchParams.has('directConnection') &&
+            !parsed.searchParams.has('replicaSet')
+        ) {
+            parsed.searchParams.set('directConnection', 'true');
+            return parsed.toString();
+        }
+    } catch (_) {}
+    return uri;
+}
+
+const MONGO_URI = withLocalDirectConnection(process.env.MONGO_URI || 'mongodb://localhost:27017/huddle_db');
 mongoose.connect(MONGO_URI)
     .then(() => console.log('Connected to MongoDB'))
     .catch(err => console.error('MongoDB connection error:', err));

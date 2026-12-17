@@ -8,6 +8,7 @@ import '../../core/api_client.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/razorpay_checkout_sheet.dart';
+import '../../shared/upi_app_picker_sheet.dart';
 
 class FeatureRow {
   final String label;
@@ -368,18 +369,18 @@ class _BillingViewState extends ConsumerState<BillingView> {
 
                     const SizedBox(height: 16),
 
-                    // Monthly / Annual toggle
+                    // Monthly / Annual toggle (Screen 3 Pill Selector)
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: AppTheme.darkCard,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.darkBorder),
+                        color: AppTheme.card(context),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppTheme.border(context)),
                       ),
                       child: Row(
                         children: [
-                          _cycleButton('monthly', 'MONTHLY'),
-                          _cycleButton('annual', 'ANNUAL · SAVE 20%'),
+                          _cycleButton('monthly', 'Monthly'),
+                          _cycleButton('annual', 'Annual · Save 20%'),
                         ],
                       ),
                     ),
@@ -401,19 +402,18 @@ class _BillingViewState extends ConsumerState<BillingView> {
       child: GestureDetector(
         onTap: () => setState(() => _billingCycle = cycle),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.gold : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: selected ? AppTheme.limeVolt : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
-            style: GoogleFonts.jetBrainsMono(
-              color: selected ? Colors.white : AppTheme.textSecondary,
-              fontSize: 10.5,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.6,
+            style: GoogleFonts.plusJakartaSans(
+              color: selected ? AppTheme.onLime : AppTheme.bodyColor(context),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -542,23 +542,23 @@ class _BillingViewState extends ConsumerState<BillingView> {
             );
           }),
           if (!isFree) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
-              height: 46,
+              height: 48,
               child: ElevatedButton(
                 onPressed: isCurrent ? null : () => _openCheckout(plan),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: plan.isRecommended ? AppTheme.gold : AppTheme.darkSurface,
-                  foregroundColor: plan.isRecommended ? Colors.white : AppTheme.gold,
-                  disabledBackgroundColor: AppTheme.darkSurface,
-                  side: plan.isRecommended ? null : BorderSide(color: AppTheme.gold.withOpacity(0.45)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  backgroundColor: plan.isRecommended ? AppTheme.limeVolt : AppTheme.surface(context),
+                  foregroundColor: plan.isRecommended ? AppTheme.onLime : AppTheme.titleColor(context),
+                  disabledBackgroundColor: AppTheme.surface(context),
+                  side: plan.isRecommended ? null : BorderSide(color: AppTheme.border(context)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                   elevation: 0,
                 ),
                 child: Text(
-                  isCurrent ? 'ACTIVE PLAN' : 'PROCEED TO CHECKOUT',
-                  style: GoogleFonts.jetBrainsMono(fontSize: 11.5, fontWeight: FontWeight.bold, letterSpacing: 1),
+                  isCurrent ? 'Active Plan' : 'Continue with ${plan.name}',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -686,6 +686,100 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Razorpay checkout error: $e'), backgroundColor: AppTheme.roseRed),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _payWithPhoneUpiApp() async {
+    setState(() => _isProcessing = true);
+    _pollTimer?.cancel();
+    try {
+      final client = ref.read(apiClientProvider);
+      final coupon = _couponCtrl.text.trim();
+      final res = await client.dio.post(
+        '/api/v1/billing/create-upi-qr',
+        data: {
+          'plan': widget.plan.id,
+          'billing_cycle': widget.billingCycle,
+          if (coupon.isNotEmpty) 'coupon_code': coupon,
+        },
+      );
+      final data = res.data as Map<String, dynamic>;
+      final sessionId = data['session_id']?.toString() ?? 'upi_bill_${DateTime.now().millisecondsSinceEpoch}';
+      final vpa = data['merchant_upi_vpa']?.toString();
+      final amtPaise = (data['amount'] as num?)?.toDouble();
+      final amountInr = amtPaise != null ? amtPaise / 100.0 : _baseAmount;
+
+      if (!mounted) return;
+      final upiRes = await UpiAppLauncher.pay(
+        context,
+        amount: amountInr,
+        referenceId: sessionId,
+        transactionNote: 'FounderHQ ${widget.plan.name} (${widget.billingCycle})',
+        merchantVpa: vpa,
+        merchantName: 'FounderHQ',
+      );
+
+      if (!mounted) return;
+      if (!upiRes.succeeded) {
+        if (!upiRes.cancelled && (upiRes.errorMessage ?? '').isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(upiRes.errorMessage!), backgroundColor: AppTheme.roseRed),
+          );
+        }
+        return;
+      }
+
+      // Check instant Razorpay settlement first, else record UTR/txn reference
+      try {
+        final statusRes = await client.dio.get('/api/v1/billing/check-order-status/$sessionId');
+        final statusMap = statusRes.data as Map<String, dynamic>;
+        if (statusMap['is_paid'] == true) {
+          widget.onPaymentComplete();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('UPI Payment Confirmed! ${widget.plan.name} activated.'),
+                backgroundColor: AppTheme.emerald,
+              ),
+            );
+            Navigator.of(context).pop();
+          }
+          return;
+        }
+      } catch (_) {}
+
+      final refCode = (upiRes.txnId?.isNotEmpty == true) ? upiRes.txnId! : upiRes.referenceId;
+      await client.dio.post(
+        '/api/v1/billing/submit-upi-utr',
+        data: {
+          'plan': widget.plan.id,
+          'session_id': sessionId,
+          'utr_reference': refCode,
+          'amount': amountInr,
+          'billing_cycle': widget.billingCycle,
+        },
+      );
+      widget.onPaymentComplete();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'UPI payment recorded ($refCode). Membership activates once reconciled.',
+              style: const TextStyle(color: AppTheme.onLime, fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: AppTheme.limeVolt,
+          ),
+        );
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('UPI app payment failed: $e'), backgroundColor: AppTheme.roseRed),
         );
       }
     } finally {
@@ -830,32 +924,56 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
         : DateTime(now.year, now.month + 1, now.day);
     final dateStr = '${renewDate.day.toString().padLeft(2, '0')} ${_monthName(renewDate.month)} ${renewDate.year}';
 
+    final bgCol = AppTheme.bg(context);
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
+      backgroundColor: bgCol,
       appBar: AppBar(
-        backgroundColor: AppTheme.darkBg,
+        backgroundColor: bgCol,
         elevation: 0,
-        iconTheme: IconThemeData(color: AppTheme.textPrimary),
+        automaticallyImplyLeading: false,
+        leadingWidth: 62,
+        leading: Center(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: 40,
+              height: 40,
+              margin: const EdgeInsets.only(left: 12),
+              decoration: BoxDecoration(
+                color: surfaceCol,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderCol),
+              ),
+              child: Icon(Icons.chevron_left_rounded, color: titleCol, size: 22),
+            ),
+          ),
+        ),
+        centerTitle: true,
         title: Text(
-          'SECURE CHECKOUT',
-          style: GoogleFonts.jetBrainsMono(
-            color: AppTheme.gold,
-            fontSize: 11,
-            letterSpacing: 1.8,
-            fontWeight: FontWeight.bold,
+          'Payment method',
+          style: GoogleFonts.plusJakartaSans(
+            color: titleCol,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
         children: [
-          // Invoice Slip Card
+          // Invoice Summary Card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppTheme.darkCard,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppTheme.gold.withOpacity(0.35)),
+              color: cardCol,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: borderCol),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -868,39 +986,39 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                         plan.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 22, fontWeight: FontWeight.w800),
+                        style: GoogleFonts.plusJakartaSans(color: titleCol, fontSize: 22, fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Text(
                       plan.formattedPrice(widget.billingCycle),
-                      style: GoogleFonts.jetBrainsMono(color: AppTheme.gold, fontSize: 22, fontWeight: FontWeight.w800),
+                      style: GoogleFonts.plusJakartaSans(color: AppTheme.accent(context), fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${widget.billingCycle.toUpperCase()} · Renews $dateStr',
-                  style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 11),
+                  '${widget.billingCycle[0].toUpperCase()}${widget.billingCycle.substring(1)} · Renews $dateStr',
+                  style: GoogleFonts.plusJakartaSans(color: bodyCol, fontSize: 12),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _couponCtrl,
-                  style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 12),
+                  style: GoogleFonts.plusJakartaSans(color: titleCol, fontSize: 13),
                   textCapitalization: TextCapitalization.characters,
                   decoration: InputDecoration(
                     labelText: 'Promo / Coupon Code (optional)',
-                    labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
+                    labelStyle: GoogleFonts.plusJakartaSans(color: bodyCol, fontSize: 12.5),
                     filled: true,
-                    fillColor: AppTheme.darkSurface,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    fillColor: surfaceCol,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: AppTheme.darkBorder),
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: borderCol),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: AppTheme.gold),
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: AppTheme.accent(context)),
                     ),
                   ),
                 ),
@@ -908,93 +1026,102 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 22),
 
-          // Rail Selector
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppTheme.darkCard,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.darkBorder),
-            ),
-            child: Row(
-              children: [
-                _railBtn('razorpay', 'RAZORPAY GATEWAY'),
-                _railBtn('upi_qr', 'SMART UPI QR / UTR'),
-              ],
-            ),
+          Text(
+            'Select Payment',
+            style: GoogleFonts.plusJakartaSans(color: titleCol, fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+
+          // Screen 3 signature selectable payment method rows
+          _paymentOptionCard(
+            id: 'upi_app',
+            icon: Icons.smartphone_rounded,
+            label: 'UPI Apps on Phone',
+          ),
+          const SizedBox(height: 10),
+          _paymentOptionCard(
+            id: 'razorpay',
+            icon: Icons.account_balance_wallet_rounded,
+            label: 'Razorpay Gateway',
+          ),
+          const SizedBox(height: 10),
+          _paymentOptionCard(
+            id: 'upi_qr',
+            icon: Icons.qr_code_2_rounded,
+            label: 'Smart UPI QR / UTR',
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          if (_rail == 'razorpay')
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppTheme.darkCard,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppTheme.darkBorder),
+          if (_rail == 'upi_app')
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                onPressed: _isProcessing ? null : _payWithPhoneUpiApp,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.limeVolt,
+                  foregroundColor: AppTheme.onLime,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  elevation: 0,
+                ),
+                child: Text(
+                  _isProcessing ? 'Opening UPI App...' : 'Pay via Phone UPI · ${plan.formattedPrice(widget.billingCycle)}',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Razorpay Checkout',
-                    style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton.icon(
-                      onPressed: _isProcessing ? null : _payWithRazorpay,
-                      icon: const Icon(Icons.lock_outline, size: 18),
-                      label: Text(
-                        _isProcessing ? 'INITIALIZING...' : 'PAY ${plan.formattedPrice(widget.billingCycle)} NOW',
-                        style: GoogleFonts.jetBrainsMono(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.gold,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                ],
+            )
+          else if (_rail == 'razorpay')
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                onPressed: _isProcessing ? null : _payWithRazorpay,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.limeVolt,
+                  foregroundColor: AppTheme.onLime,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  elevation: 0,
+                ),
+                child: Text(
+                  _isProcessing ? 'Initializing...' : 'Continue · ${plan.formattedPrice(widget.billingCycle)}',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
               ),
             )
           else
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppTheme.darkCard,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppTheme.darkBorder),
+                color: cardCol,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: borderCol),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Dynamic UPI QR & UTR',
-                    style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
+                    style: GoogleFonts.plusJakartaSans(color: titleCol, fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 14),
                   if (_qrSessionId == null)
                     SizedBox(
                       width: double.infinity,
-                      height: 48,
+                      height: 52,
                       child: ElevatedButton.icon(
                         onPressed: _isProcessing ? null : _generateUpiQr,
                         icon: const Icon(Icons.qr_code_2, size: 18),
                         label: Text(
-                          _isProcessing ? 'GENERATING SESSION...' : 'GENERATE UPI QR SESSION',
-                          style: GoogleFonts.jetBrainsMono(fontSize: 11.5, fontWeight: FontWeight.bold),
+                          _isProcessing ? 'Generating Session...' : 'Continue with UPI QR',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.gold,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          backgroundColor: AppTheme.limeVolt,
+                          foregroundColor: AppTheme.onLime,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                         ),
                       ),
                     )
@@ -1100,17 +1227,17 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
+                      height: 50,
                       child: ElevatedButton(
                         onPressed: _isSubmittingUtr ? null : _submitUtr,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.gold,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          backgroundColor: AppTheme.limeVolt,
+                          foregroundColor: AppTheme.onLime,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                         ),
                         child: Text(
-                          _isSubmittingUtr ? 'SUBMITTING...' : 'SUBMIT UTR FOR RECONCILIATION',
-                          style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold),
+                          _isSubmittingUtr ? 'Submitting...' : 'Submit UTR for Reconciliation',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -1123,27 +1250,45 @@ class _BillSlipViewState extends ConsumerState<BillSlipView> {
     );
   }
 
-  Widget _railBtn(String id, String label) {
+  Widget _paymentOptionCard({required String id, required IconData icon, required String label}) {
     final selected = _rail == id;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _rail = id),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? AppTheme.goldSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-            border: selected ? Border.all(color: AppTheme.gold.withOpacity(0.45)) : null,
+    return GestureDetector(
+      onTap: () => setState(() => _rail = id),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.limeVolt : AppTheme.card(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? AppTheme.limeVolt : AppTheme.border(context),
           ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: GoogleFonts.jetBrainsMono(
-              color: selected ? AppTheme.gold : AppTheme.textSecondary,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: selected ? AppTheme.onLime : AppTheme.titleColor(context)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  color: selected ? AppTheme.onLime : AppTheme.titleColor(context),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-          ),
+            if (selected)
+              Container(
+                width: 22,
+                height: 22,
+                decoration: const BoxDecoration(
+                  color: AppTheme.onLime,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check, color: AppTheme.limeVolt, size: 14),
+              ),
+          ],
         ),
       ),
     );

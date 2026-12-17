@@ -206,7 +206,7 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BillingView())),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.gold,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppTheme.onLime,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         child: Text('UPGRADE PLAN', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
@@ -249,7 +249,7 @@ class _NewsDetailViewState extends ConsumerState<NewsDetailView> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onLime,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                   ),

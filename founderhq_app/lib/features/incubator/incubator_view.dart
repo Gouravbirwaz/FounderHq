@@ -537,7 +537,7 @@ class _IncubatorViewState extends ConsumerState<IncubatorView> {
                       }
                     }
                   },
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.onLime),
                   child: const Text('Share', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
@@ -1149,7 +1149,7 @@ class _FallbackPitchBackdrop extends StatelessWidget {
               label: Text('LAUNCH DEMO', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.gold,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onLime,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               ),

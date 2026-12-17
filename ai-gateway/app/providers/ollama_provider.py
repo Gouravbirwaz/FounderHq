@@ -2,7 +2,7 @@ import json
 import logging
 import re
 import time
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, AsyncIterator, Dict, List, Optional, Tuple, Union
 
 import httpx
 
@@ -296,18 +296,18 @@ class OllamaProvider(LLMProvider):
                 pass
         return options
 
-    async def _post_chat(
+    def _build_chat_payload(
         self,
-        client: httpx.AsyncClient,
         model: str,
         req: ProviderRequest,
+        stream: bool = False,
         num_ctx_override: Optional[int] = None,
         num_gpu_override: Optional[int] = None,
     ) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
             "model": model,
             "messages": _normalize_messages(req.messages, req.system_instruction, req.json_mode),
-            "stream": False,
+            "stream": stream,
             "keep_alive": parse_keep_alive(AI_OLLAMA_KEEP_ALIVE),
             "options": self._build_options(req, num_ctx_override, num_gpu_override),
         }
@@ -317,7 +317,23 @@ class OllamaProvider(LLMProvider):
         normalized_tools = _normalize_tools(req.tools)
         if normalized_tools:
             payload["tools"] = normalized_tools
+        return payload
 
+    async def _post_chat(
+        self,
+        client: httpx.AsyncClient,
+        model: str,
+        req: ProviderRequest,
+        num_ctx_override: Optional[int] = None,
+        num_gpu_override: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        payload = self._build_chat_payload(
+            model,
+            req,
+            stream=False,
+            num_ctx_override=num_ctx_override,
+            num_gpu_override=num_gpu_override,
+        )
         resp = await client.post(
             f"{self.base_url}/api/chat",
             json=payload,
@@ -331,49 +347,19 @@ class OllamaProvider(LLMProvider):
             )
         return resp.json()
 
-    async def generate(self, req: ProviderRequest) -> ProviderResponse:
-        model = req.model or AI_MODEL_DEFAULT
-        started = time.perf_counter()
-        offload_mode = "auto"
-
-        client = self._get_client()
-        try:
-            data = await self._post_chat(client, model, req)
-        except ProviderError as first_err:
-            if AI_CPU_FALLBACK_ON_OOM and _is_vram_oom_error(str(first_err)):
-                logger.warning(
-                    "VRAM exhaustion detected for model '%s'; retrying with CPU fallback (num_gpu=0, num_ctx=%s).",
-                    model,
-                    AI_CPU_FALLBACK_NUM_CTX,
-                )
-                offload_mode = "cpu_fallback"
-                data = await self._post_chat(
-                    client,
-                    model,
-                    req,
-                    num_ctx_override=AI_CPU_FALLBACK_NUM_CTX,
-                    num_gpu_override=0,
-                )
-            else:
-                raise
-        except httpx.TimeoutException as exc:
-            raise ProviderError(
-                f"Ollama request timed out after {req.timeout_seconds}s for model '{model}'",
-                status_code=504,
-                retryable=True,
-            ) from exc
-        except httpx.RequestError as exc:
-            raise ProviderError(
-                f"Ollama unreachable at {self.base_url}: {exc}",
-                status_code=503,
-                retryable=True,
-            ) from exc
-
-        latency_ms = (time.perf_counter() - started) * 1000
-        message = data.get("message") or {}
-        text = (message.get("content") or "").strip()
-
-        raw_tool_calls = message.get("tool_calls") or []
+    @staticmethod
+    def _build_provider_response(
+        *,
+        provider_name: str,
+        model: str,
+        text: str,
+        raw_tool_calls: List[Dict[str, Any]],
+        req: ProviderRequest,
+        data: Dict[str, Any],
+        latency_ms: float,
+        offload_mode: str,
+        ttft_ms_override: Optional[float] = None,
+    ) -> ProviderResponse:
         tool_calls: List[ProviderToolCall] = []
         for idx, tc in enumerate(raw_tool_calls):
             fn = tc.get("function") or {}
@@ -429,10 +415,12 @@ class OllamaProvider(LLMProvider):
 
         prompt_eval_ns = int(data.get("prompt_eval_duration") or 0)
         load_ns = int(data.get("load_duration") or 0)
-        ttft_ms = round((load_ns + prompt_eval_ns) / 1e6, 2) if (load_ns or prompt_eval_ns) else None
+        ttft_ms = ttft_ms_override
+        if ttft_ms is None and (load_ns or prompt_eval_ns):
+            ttft_ms = round((load_ns + prompt_eval_ns) / 1e6, 2)
 
         return ProviderResponse(
-            provider=self.name,
+            provider=provider_name,
             model=data.get("model") or model,
             text=text,
             parsed_json=parsed_json,
@@ -446,6 +434,177 @@ class OllamaProvider(LLMProvider):
             finish_reason=data.get("done_reason") or ("stop" if data.get("done") else None),
             offload_mode=offload_mode,
         )
+
+    async def generate(self, req: ProviderRequest) -> ProviderResponse:
+        model = req.model or AI_MODEL_DEFAULT
+        started = time.perf_counter()
+        offload_mode = "auto"
+
+        client = self._get_client()
+        try:
+            data = await self._post_chat(client, model, req)
+        except ProviderError as first_err:
+            if AI_CPU_FALLBACK_ON_OOM and _is_vram_oom_error(str(first_err)):
+                logger.warning(
+                    "VRAM exhaustion detected for model '%s'; retrying with CPU fallback (num_gpu=0, num_ctx=%s).",
+                    model,
+                    AI_CPU_FALLBACK_NUM_CTX,
+                )
+                offload_mode = "cpu_fallback"
+                data = await self._post_chat(
+                    client,
+                    model,
+                    req,
+                    num_ctx_override=AI_CPU_FALLBACK_NUM_CTX,
+                    num_gpu_override=0,
+                )
+            else:
+                raise
+        except httpx.TimeoutException as exc:
+            raise ProviderError(
+                f"Ollama request timed out after {req.timeout_seconds}s for model '{model}'",
+                status_code=504,
+                retryable=True,
+            ) from exc
+        except httpx.RequestError as exc:
+            raise ProviderError(
+                f"Ollama unreachable at {self.base_url}: {exc}",
+                status_code=503,
+                retryable=True,
+            ) from exc
+
+        latency_ms = (time.perf_counter() - started) * 1000
+        message = data.get("message") or {}
+        text = (message.get("content") or "").strip()
+        raw_tool_calls = message.get("tool_calls") or []
+        return self._build_provider_response(
+            provider_name=self.name,
+            model=model,
+            text=text,
+            raw_tool_calls=raw_tool_calls,
+            req=req,
+            data=data,
+            latency_ms=latency_ms,
+            offload_mode=offload_mode,
+        )
+
+    async def stream_chat(self, req: ProviderRequest) -> AsyncIterator[Dict[str, Any]]:
+        """Stream chat tokens from Ollama `/api/chat` NDJSON with CPU fallback before first token."""
+        model = req.model or AI_MODEL_DEFAULT
+        started = time.perf_counter()
+        client = self._get_client()
+
+        async def _stream_once(
+            *,
+            offload_mode: str,
+            num_ctx_override: Optional[int] = None,
+            num_gpu_override: Optional[int] = None,
+        ) -> AsyncIterator[Dict[str, Any]]:
+            payload = self._build_chat_payload(
+                model,
+                req,
+                stream=True,
+                num_ctx_override=num_ctx_override,
+                num_gpu_override=num_gpu_override,
+            )
+            text_parts: List[str] = []
+            collected_tool_calls: List[Dict[str, Any]] = []
+            final_data: Dict[str, Any] = {}
+            first_token_ms: Optional[float] = None
+
+            try:
+                async with client.stream(
+                    "POST",
+                    f"{self.base_url}/api/chat",
+                    json=payload,
+                    timeout=req.timeout_seconds,
+                ) as resp:
+                    if resp.status_code != 200:
+                        raw_body = (await resp.aread()).decode("utf-8", errors="replace")
+                        raise ProviderError(
+                            f"Ollama HTTP {resp.status_code} for model '{model}': {raw_body[:300]}",
+                            status_code=resp.status_code,
+                            retryable=resp.status_code in (404, 408, 429) or resp.status_code >= 500,
+                        )
+
+                    async for line in resp.aiter_lines():
+                        stripped = (line or "").strip()
+                        if not stripped:
+                            continue
+                        try:
+                            chunk = json.loads(stripped)
+                        except json.JSONDecodeError:
+                            continue
+
+                        if chunk.get("error"):
+                            err_msg = str(chunk["error"])
+                            raise ProviderError(
+                                f"Ollama stream error for model '{model}': {err_msg}",
+                                status_code=502,
+                                retryable=True,
+                            )
+
+                        msg = chunk.get("message") or {}
+                        delta = msg.get("content") or ""
+                        if msg.get("tool_calls"):
+                            collected_tool_calls.extend(msg["tool_calls"])
+                        if delta:
+                            if first_token_ms is None:
+                                first_token_ms = round((time.perf_counter() - started) * 1000, 2)
+                            text_parts.append(delta)
+                            yield {"type": "token", "text": delta}
+
+                        if chunk.get("done"):
+                            final_data = chunk
+                            break
+            except httpx.TimeoutException as exc:
+                raise ProviderError(
+                    f"Ollama stream timed out after {req.timeout_seconds}s for model '{model}'",
+                    status_code=504,
+                    retryable=True,
+                ) from exc
+            except httpx.RequestError as exc:
+                raise ProviderError(
+                    f"Ollama unreachable at {self.base_url}: {exc}",
+                    status_code=503,
+                    retryable=True,
+                ) from exc
+
+            latency_ms = (time.perf_counter() - started) * 1000
+            full_text = "".join(text_parts).strip()
+            provider_resp = self._build_provider_response(
+                provider_name=self.name,
+                model=model,
+                text=full_text,
+                raw_tool_calls=collected_tool_calls,
+                req=req,
+                data=final_data,
+                latency_ms=latency_ms,
+                offload_mode=offload_mode,
+                ttft_ms_override=first_token_ms,
+            )
+            yield {"type": "done", "response": provider_resp}
+
+        emitted_any = False
+        try:
+            async for item in _stream_once(offload_mode="auto"):
+                if item.get("type") == "token":
+                    emitted_any = True
+                yield item
+        except ProviderError as first_err:
+            if not emitted_any and AI_CPU_FALLBACK_ON_OOM and _is_vram_oom_error(str(first_err)):
+                logger.warning(
+                    "VRAM exhaustion detected during stream for '%s'; retrying with CPU fallback.",
+                    model,
+                )
+                async for item in _stream_once(
+                    offload_mode="cpu_fallback",
+                    num_ctx_override=AI_CPU_FALLBACK_NUM_CTX,
+                    num_gpu_override=0,
+                ):
+                    yield item
+            else:
+                raise
 
     async def list_models(self) -> List[Dict[str, Any]]:
         async with httpx.AsyncClient(timeout=5.0) as client:

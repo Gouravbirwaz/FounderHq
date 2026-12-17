@@ -207,3 +207,13 @@ def test_email_generate_draft_creates_interactive_card_and_leaked_recovery():
     assert len(leaked) == 1
     assert leaked[0]["name"] == "email_generate_draft"
     assert leaked[0]["arguments"]["subject"] == "Meet"
+
+
+def test_copilot_stream_fast_path_and_tool_intent():
+    from app.api import copilot
+
+    assert copilot._should_enable_tools("What is a good burn multiple at Seed stage?", []) is False
+    assert copilot._should_enable_tools("Check my vault metrics", []) is True
+    assert copilot._should_enable_tools("Say hi", ["leads"]) is True
+    assert copilot._looks_like_potential_tool_prefix('{"name": "foo"') is True
+    assert copilot._looks_like_potential_tool_prefix("Here is your breakdown:") is False

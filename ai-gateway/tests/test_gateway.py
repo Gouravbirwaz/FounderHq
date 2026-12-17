@@ -362,3 +362,73 @@ async def test_gateway_respects_shared_deadline_across_candidates():
     # Capped to at most 2 Ollama models, and second timeout reflects elapsed time
     assert len(recorded_timeouts) == 2
     assert recorded_timeouts[1] < recorded_timeouts[0]
+
+
+@pytest.mark.asyncio
+async def test_gateway_stream_chat_emits_tokens_and_done():
+    fake_ollama = MagicMock(spec=OllamaProvider)
+
+    async def fake_stream(req):
+        yield {"type": "token", "text": "Hello "}
+        yield {"type": "token", "text": "world!"}
+        yield {
+            "type": "done",
+            "response": ProviderResponse(
+                provider="ollama",
+                model="qwen2.5:1.5b",
+                text="Hello world!",
+                prompt_tokens=10,
+                completion_tokens=4,
+                total_tokens=14,
+                latency_ms=35.0,
+                ttft_ms=12.0,
+            ),
+        }
+
+    fake_ollama.stream_chat = fake_stream
+    fake_ollama.list_models = AsyncMock(return_value=[{"name": "qwen2.5:1.5b"}])
+    service = AIGatewayService(
+        ollama_provider=fake_ollama,
+        limiter=InferenceLimiter(max_concurrent=1, max_queue_size=4),
+    )
+
+    events = []
+    with patch("app.gateway.service.gateway_cache", GatewayCache(redis_url="redis://127.0.0.1:1")):
+        async for ev in service.stream_chat(
+            messages=[{"role": "user", "content": "Say hi"}],
+            task_name="unit_test_stream",
+            use_cache=False,
+        ):
+            events.append(ev)
+
+    assert [e["type"] for e in events] == ["token", "token", "done"]
+    assert "".join(e["text"] for e in events if e["type"] == "token") == "Hello world!"
+    assert events[-1]["text"] == "Hello world!"
+    assert events[-1]["model"] == "qwen2.5:1.5b"
+
+
+def test_chat_stream_endpoint_emits_sse_and_uses_cache():
+    async def fake_service_stream(**kwargs):
+        yield {"type": "token", "text": "Hi "}
+        yield {"type": "token", "text": "founder!"}
+        yield {
+            "type": "done",
+            "provider": "ollama",
+            "model": "qwen2.5:1.5b",
+            "text": "Hi founder!",
+            "cached": False,
+        }
+
+    with patch("app.api.inference.ai_gateway_service.stream_chat", side_effect=fake_service_stream):
+        client = TestClient(app)
+        with client.stream(
+            "POST",
+            "/api/v1/gateway/chat/stream",
+            json={"messages": [{"role": "user", "content": "Hello"}], "task_name": "chat"},
+        ) as resp:
+            assert resp.status_code == 200
+            lines = [line for line in resp.iter_lines() if line.startswith("data:")]
+
+    assert len(lines) == 3
+    assert '"text": "Hi "' in lines[0]
+    assert '"type": "done"' in lines[-1]

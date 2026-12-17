@@ -131,7 +131,7 @@ class FundraisePaymentSuccessView extends StatelessWidget {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onLime,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),

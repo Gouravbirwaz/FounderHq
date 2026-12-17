@@ -321,13 +321,13 @@ export default function AdvancedFeaturesDashboard() {
                                             transition: "all 0.15s",
                                             ...(suite.primary
                                                 ? {
-                                                    background: T.gold,
-                                                    border: `1px solid ${T.gold}`, borderRadius: 12,
-                                                    color: "#000",
+                                                    background: "var(--accent-cta, #D5EC5C)",
+                                                    border: "1px solid var(--accent-cta, #D5EC5C)", borderRadius: 9999,
+                                                    color: "var(--accent-contrast, #0C0D0E)",
                                                 }
                                                 : {
                                                     background: "transparent",
-                                                    border: borderLine, borderRadius: 12,
+                                                    border: borderLine, borderRadius: 9999,
                                                     color: T.text,
                                                 }),
                                         }}

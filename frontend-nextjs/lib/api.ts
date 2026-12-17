@@ -160,3 +160,64 @@ export async function apiFetchBlob(endpoint: string): Promise<{ url: string; mim
         revoke: () => window.URL.revokeObjectURL(url)
     };
 }
+
+/**
+ * Streams Server-Sent Events (SSE) JSON payloads from an authenticated POST/GET endpoint.
+ */
+export async function apiStreamSse(
+    endpoint: string,
+    options: RequestInit,
+    onEvent: (event: any) => void
+): Promise<void> {
+    const token = typeof window !== 'undefined' ? localStorage.getItem("auth_token") : null;
+    const response = await fetch(`${API_URL}${endpoint}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+            ...((options.headers as Record<string, string>) || {}),
+        },
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({ detail: "Unknown error" }));
+        throw new Error(error.detail || response.statusText);
+    }
+    if (!response.body) {
+        throw new Error("Streaming not supported by browser response body.");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    const processLines = (block: string) => {
+        for (const rawLine of block.split(/\r?\n/)) {
+            const line = rawLine.trim();
+            if (!line || !line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+                onEvent(JSON.parse(payload));
+            } catch {
+                // ignore malformed chunk
+            }
+        }
+    };
+
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split(/\r?\n\r?\n/);
+        buffer = parts.pop() || "";
+        for (const part of parts) {
+            processLines(part);
+        }
+    }
+
+    if (buffer.trim()) {
+        processLines(buffer);
+    }
+}

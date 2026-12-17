@@ -255,28 +255,28 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
                                 // Primary Sign-In Button
                                 SizedBox(
-                                  height: 52,
+                                  height: 54,
                                   child: ElevatedButton(
                                     onPressed: authState.isLoading ? null : _handleLogin,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppTheme.gold,
-                                      foregroundColor: Colors.white,
-                                      disabledBackgroundColor: AppTheme.textSecondary,
+                                      backgroundColor: AppTheme.limeVolt,
+                                      foregroundColor: AppTheme.onLime,
+                                      disabledBackgroundColor: AppTheme.darkSurface,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(999),
                                       ),
                                     ),
                                     child: authState.isLoading
-                                        ? SizedBox(
+                                        ? const SizedBox(
                                             height: 20,
                                             width: 20,
-                                            child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2),
+                                            child: CircularProgressIndicator(color: AppTheme.onLime, strokeWidth: 2),
                                           )
                                         : Text(
                                             'Sign In',
-                                            style: GoogleFonts.inter(
-                                              fontSize: 14.5,
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 15,
                                               fontWeight: FontWeight.w700,
                                               color: AppTheme.darkCard,
                                             ),

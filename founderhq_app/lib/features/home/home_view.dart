@@ -8,9 +8,11 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
 import '../../core/providers/market_provider.dart';
 import '../../core/providers/schedule_provider.dart';
+import '../../core/providers/theme_provider.dart';
 import '../../core/models/schedule.dart';
 import '../../core/huddle_client.dart';
 import '../../shared/lazy_viewport_loader.dart';
+import '../agent/agent_chat_view.dart';
 import '../news/news_detail_view.dart';
 import '../news/news_view.dart';
 import '../terminal/stock_detail_view.dart';
@@ -78,10 +80,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
   }
 
   void _showAddTaskSheet(BuildContext context) {
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final accentCol = AppTheme.accent(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.darkCard,
+      backgroundColor: cardCol,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (context) => Padding(
         padding: EdgeInsets.only(
@@ -94,31 +102,31 @@ class _HomeViewState extends ConsumerState<HomeView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Add Task', style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+            Text('Add Task', style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold, color: titleCol)),
             const SizedBox(height: 16),
             TextField(
               controller: _taskTitleController,
-              style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13),
+              style: GoogleFonts.inter(color: titleCol, fontSize: 13),
               decoration: InputDecoration(
                 labelText: 'Task Title',
-                labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
+                labelStyle: GoogleFonts.inter(color: bodyCol, fontSize: 12),
                 filled: true,
-                fillColor: AppTheme.darkSurface,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.darkBorder)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.gold)),
+                fillColor: surfaceCol,
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderCol)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: accentCol)),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _taskTimeController,
-              style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13),
+              style: GoogleFonts.inter(color: titleCol, fontSize: 13),
               decoration: InputDecoration(
                 labelText: 'Due Time (e.g. 5:00 PM)',
-                labelStyle: GoogleFonts.inter(color: AppTheme.textSecondary, fontSize: 12),
+                labelStyle: GoogleFonts.inter(color: bodyCol, fontSize: 12),
                 filled: true,
-                fillColor: AppTheme.darkSurface,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.darkBorder)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.gold)),
+                fillColor: surfaceCol,
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderCol)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: accentCol)),
               ),
             ),
             const SizedBox(height: 18),
@@ -128,11 +136,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.gold,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                backgroundColor: AppTheme.limeVolt,
+                foregroundColor: AppTheme.onLime,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
               ),
-              child: Text('SAVE TASK', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
+              child: Text('Save Task', style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -169,9 +177,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final double progress = goal > 0 ? (raised / goal).clamp(0.0, 1.0) : 0.0;
 
     final stats = fundingStatsAsync.value ?? {};
+    final firstName = name.trim().split(' ').first;
+    final roleTag = (user?['role'] ?? 'Founder').toString();
+    final isDark = AppTheme.isDark(context);
+    final bgCol = AppTheme.bg(context);
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
 
     return Scaffold(
-      backgroundColor: AppTheme.bg(context),
+      backgroundColor: bgCol,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -182,27 +200,87 @@ class _HomeViewState extends ConsumerState<HomeView> {
             ref.invalidate(scheduleProvider);
             ref.invalidate(recommendedMatchesProvider);
           },
-          color: AppTheme.accent(context),
-          backgroundColor: AppTheme.card(context),
+          color: AppTheme.limeVolt,
+          backgroundColor: cardCol,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Greeting Header
+                // Top Header matching clean circular action layout
                 Row(
                   children: [
-                    if (isMobile) const SizedBox(width: 44),
+                    if (isMobile) const SizedBox(width: 50),
                     Expanded(
-                      child: Text(
-                        'Welcome, $name',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.titleColor(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.shield_moon_outlined, size: 12, color: mutedCol),
+                              const SizedBox(width: 5),
+                              Text(
+                                'FounderHQ · ${roleTag[0].toUpperCase()}${roleTag.substring(1)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: mutedCol,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Hi, $firstName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w700,
+                              color: titleCol,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => ref.read(themeModeProvider.notifier).toggleTheme(),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: surfaceCol,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: borderCol),
+                        ),
+                        child: Icon(
+                          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                          color: titleCol,
+                          size: 19,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AgentChatView()),
+                      ),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.limeVolt,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: AppTheme.onLime,
+                          size: 19,
                         ),
                       ),
                     ),
@@ -210,81 +288,171 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 ),
                 const SizedBox(height: 16),
 
-                // Live Market Ticker Strip (only subscribes when visible in viewport)
+                // Pill Search / AI Command Bar
+                GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AgentChatView()),
+                  ),
+                  child: Container(
+                    height: 50,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: cardCol,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: borderCol),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded, color: bodyCol, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Ask FounderHQ AI or search workspace...',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              color: mutedCol,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.tune_rounded, color: mutedCol, size: 19),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Horizontal Services / Live Metrics Pill Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Metrics & Signals',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: titleCol,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsView())),
+                      child: Text(
+                        'See All',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: bodyCol,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: [
+                      if (myCampaign != null) ...[
+                        _metricPill(
+                          icon: Icons.trending_up_rounded,
+                          topLabel: 'ARR ${_fmtInr(mrr * 12)}',
+                          mainLabel: 'MRR ${_fmtInr(mrr)}',
+                        ),
+                        _metricPill(
+                          icon: Icons.timelapse_rounded,
+                          topLabel: 'Reported MIS',
+                          mainLabel: '${runwayMo.toStringAsFixed(1)} mo',
+                        ),
+                        _metricPill(
+                          icon: Icons.account_balance_wallet_rounded,
+                          topLabel: '${(progress * 100).toStringAsFixed(0)}% of goal',
+                          mainLabel: _fmtInr(raised),
+                        ),
+                      ] else ...[
+                        _metricPill(
+                          icon: Icons.check_circle_outline_rounded,
+                          topLabel: 'Ecosystem',
+                          mainLabel: _fmtInr(stats['capital_raised']),
+                        ),
+                        _metricPill(
+                          icon: Icons.shield_outlined,
+                          topLabel: 'Escrow',
+                          mainLabel: _fmtInr(stats['escrow_balance']),
+                        ),
+                        _metricPill(
+                          icon: Icons.layers_outlined,
+                          topLabel: 'Rounds',
+                          mainLabel: '${stats['active_rounds_count'] ?? campaigns.length} Active',
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Live Market Ticker Pill Row (lazy viewport)
                 LazyViewportLoader(
-                  placeholderHeight: 42,
+                  placeholderHeight: 50,
                   builder: (ctx) => Consumer(
                     builder: (ctx, cRef, _) {
                       final stocksAsync = cRef.watch(marketStocksProvider);
                       return stocksAsync.when(
-                        loading: () => const SizedBox(height: 40),
+                        loading: () => const SizedBox(height: 44),
                         error: (_, __) => const SizedBox.shrink(),
                         data: (stocks) => _buildLiveTickerRow(stocks),
                       );
                     },
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
 
-                // KPI Row (Real Campaign or Ecosystem Metrics)
+                // Featured Raise Card (with inner Lime-Volt progress band matching screenshot)
                 Row(
-                  children: myCampaign != null
-                      ? [
-                          Expanded(child: _kpiBox('REPORTED MRR', _fmtInr(mrr), 'ARR ${_fmtInr(mrr * 12)}', AppTheme.emerald)),
-                          const SizedBox(width: 10),
-                          Expanded(child: _kpiBox('RUNWAY', '${runwayMo.toStringAsFixed(1)} mo', 'Reported MIS', AppTheme.textPrimary)),
-                          const SizedBox(width: 10),
-                          Expanded(child: _kpiBox('ESCROW RAISED', _fmtInr(raised), '${(progress * 100).toStringAsFixed(0)}% of goal', AppTheme.gold)),
-                        ]
-                      : [
-                          Expanded(child: _kpiBox('SETTLED', _fmtInr(stats['capital_raised']), 'Ecosystem', AppTheme.emerald)),
-                          const SizedBox(width: 10),
-                          Expanded(child: _kpiBox('IN ESCROW', _fmtInr(stats['escrow_balance']), 'Protected', AppTheme.gold)),
-                          const SizedBox(width: 10),
-                          Expanded(child: _kpiBox('ROUNDS', '${stats['active_rounds_count'] ?? campaigns.length}', 'Active', AppTheme.textPrimary)),
-                        ],
-                ),
-
-                const SizedBox(height: 14),
-
-                // Active Round Quick Card
-                if (myCampaign != null) ...[
-                  const SizedBox(height: 14),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => CampaignDetailView(campaign: myCampaign!)),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppTheme.darkCard,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.gold.withOpacity(0.35)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.account_balance_outlined, color: AppTheme.gold, size: 20),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('YOUR ACTIVE RAISE ROUND', style: GoogleFonts.jetBrainsMono(fontSize: 8.5, color: AppTheme.gold)),
-                                const SizedBox(height: 2),
-                                Text(myCampaign['title']?.toString() ?? 'Round', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.chevron_right, color: AppTheme.gold, size: 18),
-                        ],
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      myCampaign != null ? 'Active Raise' : 'Capital Overview',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: titleCol,
                       ),
                     ),
-                  ),
-                ],
-                const SizedBox(height: 14),
+                    GestureDetector(
+                      onTap: () {
+                        if (myCampaign != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => CampaignDetailView(campaign: myCampaign!)),
+                          );
+                        }
+                      },
+                      child: Text(
+                        myCampaign != null ? 'Details' : 'Overview',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: bodyCol,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                _buildFeaturedCapitalCard(
+                  myCampaign: myCampaign,
+                  stats: stats,
+                  raised: raised,
+                  goal: goal,
+                  progress: progress,
+                  campaignsCount: campaigns.length,
+                ),
+                const SizedBox(height: 18),
 
                 // Top Stocks & Crypto (dynamic scroll-triggered loading)
                 LazyViewportLoader(
@@ -293,7 +461,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     builder: (ctx, cRef, _) {
                       final stocksAsync = cRef.watch(marketStocksProvider);
                       return stocksAsync.when(
-                        loading: () => Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppTheme.gold))),
+                        loading: () => Center(child: Padding(padding: const EdgeInsets.all(24), child: CircularProgressIndicator(color: AppTheme.accent(ctx)))),
                         error: (_, __) => const SizedBox.shrink(),
                         data: (stocks) => MediaQuery.of(ctx).size.width >= 560
                             ? Row(
@@ -308,7 +476,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   _buildTopStocksCard(stocks),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 14),
                                   _buildCryptosCard(stocks),
                                 ],
                               ),
@@ -325,7 +493,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     builder: (ctx, cRef, _) {
                       final newsAsync = cRef.watch(marketNewsProvider);
                       return newsAsync.when(
-                        loading: () => Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator(color: AppTheme.textTertiary))),
+                        loading: () => Center(child: Padding(padding: const EdgeInsets.all(16), child: CircularProgressIndicator(color: AppTheme.mutedColor(ctx)))),
                         error: (_, __) => const SizedBox.shrink(),
                         data: (newsList) => _buildNewsCard(newsList),
                       );
@@ -363,22 +531,251 @@ class _HomeViewState extends ConsumerState<HomeView> {
     );
   }
 
-  Widget _kpiBox(String label, String value, String sub, Color color) {
+  Widget _metricPill({
+    required IconData icon,
+    required String topLabel,
+    required String mainLabel,
+  }) {
+    final cardCol = AppTheme.card(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
     return Container(
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
       decoration: BoxDecoration(
-        color: AppTheme.card(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.border(context)),
+        color: cardCol,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: borderCol),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+              color: AppTheme.limeVolt,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: AppTheme.onLime, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                topLabel,
+                style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: mutedCol, fontWeight: FontWeight.w500),
+              ),
+              Text(
+                mainLabel,
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700, color: titleCol),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeaturedCapitalCard({
+    required Map<String, dynamic>? myCampaign,
+    required Map<String, dynamic> stats,
+    required double raised,
+    required double goal,
+    required double progress,
+    required int campaignsCount,
+  }) {
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+
+    final hasCampaign = myCampaign != null;
+    final subLabel = hasCampaign ? 'Your Active Raise Round' : 'Ecosystem Capital Pool';
+    final mainTitle = hasCampaign ? (myCampaign['title']?.toString() ?? 'Seed Round') : 'FounderHQ Capital';
+    final leftHead = hasCampaign ? 'Raised' : 'Settled';
+    final leftVal = hasCampaign ? _fmtInr(raised) : _fmtInr(stats['capital_raised']);
+    final midVal = hasCampaign ? '${(progress * 100).toStringAsFixed(0)}%' : '$campaignsCount rounds';
+    final rightHead = hasCampaign ? 'Goal' : 'In Escrow';
+    final rightVal = hasCampaign ? _fmtInr(goal) : _fmtInr(stats['escrow_balance']);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cardCol,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: borderCol),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.jetBrainsMono(fontSize: 8, color: AppTheme.mutedColor(context), fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.jetBrainsMono(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
-          const SizedBox(height: 3),
-          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 9.5, color: AppTheme.bodyColor(context))),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      subLabel,
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12, color: mutedCol, fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      mainTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.w700, color: titleCol),
+                    ),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _showAddTaskSheet(context),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: surfaceCol, shape: BoxShape.circle, border: Border.all(color: borderCol)),
+                  child: Icon(Icons.add_task_rounded, size: 18, color: titleCol),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () {
+                  if (hasCampaign) {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => CampaignDetailView(campaign: myCampaign)));
+                  }
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: surfaceCol, shape: BoxShape.circle, border: Border.all(color: borderCol)),
+                  child: Icon(Icons.account_balance_outlined, size: 18, color: titleCol),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Signature Lime-Volt Inner Progress Band
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppTheme.limeVolt,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      leftHead,
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.onLime),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      leftVal,
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.onLime.withValues(alpha: 0.72)),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Column(
+                      children: [
+                        Text(
+                          midVal,
+                          style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.onLime),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                height: 1.5,
+                                color: AppTheme.onLime.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_rounded, size: 14, color: AppTheme.onLime),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      rightHead,
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.onLime),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      rightVal,
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.onLime.withValues(alpha: 0.72)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Divider(color: borderCol, height: 1),
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: surfaceCol, shape: BoxShape.circle),
+                child: Icon(Icons.smart_toy_rounded, color: AppTheme.accent(context), size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'FounderHQ Copilot',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700, color: titleCol),
+                    ),
+                    Text(
+                      'Streaming AI Workspace',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 11, color: mutedCol),
+                    ),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgentChatView())),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(color: AppTheme.limeVolt, shape: BoxShape.circle),
+                  child: const Icon(Icons.chat_bubble_rounded, color: AppTheme.onLime, size: 16),
+                ),
+              ),
+              if (hasCampaign) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CampaignDetailView(campaign: myCampaign))),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(color: surfaceCol, shape: BoxShape.circle),
+                    child: Icon(Icons.arrow_outward_rounded, color: titleCol, size: 17),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );
@@ -409,21 +806,21 @@ class _HomeViewState extends ConsumerState<HomeView> {
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StockDetailView(stock: stock))),
       child: Container(
         margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: AppTheme.darkCard,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.darkBorder),
+          color: AppTheme.card(context),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppTheme.border(context)),
         ),
         child: Row(
           children: [
-            Text(name, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 11, color: AppTheme.textPrimary)),
+            Text(name, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 12, color: AppTheme.titleColor(context))),
             const SizedBox(width: 6),
-            Text('\$${stock['price']}', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, color: AppTheme.textSecondary)),
+            Text('\$${stock['price']}', style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.bodyColor(context))),
             const SizedBox(width: 6),
             Text(
               '${isUp ? '+' : ''}${pct.toStringAsFixed(1)}%',
-              style: GoogleFonts.jetBrainsMono(color: isUp ? AppTheme.emerald : AppTheme.roseRed, fontWeight: FontWeight.bold, fontSize: 9.5),
+              style: GoogleFonts.plusJakartaSans(color: isUp ? AppTheme.emerald : AppTheme.roseRed, fontWeight: FontWeight.w700, fontSize: 11),
             ),
           ],
         ),
@@ -435,8 +832,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
     const stockTickers = {'AAPL', 'TSLA', 'SPY', 'ZOMATO', 'SWIGGY'};
     final topStocks = stocks.where((s) => stockTickers.contains(s['ticker'])).take(4).toList();
     return _cardShell(
-      title: 'TOP EQUITIES',
-      icon: Icons.trending_up,
+      title: 'Top Equities',
+      icon: Icons.trending_up_rounded,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: topStocks.map((s) => _stockRow(s, cleanCrypto: false)).toList(),
@@ -450,8 +847,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
         .take(4)
         .toList();
     return _cardShell(
-      title: 'DIGITAL ASSETS',
-      icon: Icons.currency_bitcoin,
+      title: 'Digital Assets',
+      icon: Icons.currency_bitcoin_rounded,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: cryptos.map((s) => _stockRow(s, cleanCrypto: true)).toList(),
@@ -478,15 +875,15 @@ class _HomeViewState extends ConsumerState<HomeView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: GoogleFonts.jetBrainsMono(fontWeight: FontWeight.w700, fontSize: 11, color: AppTheme.textPrimary)),
-                  Text(s['name']?.toString() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 9, color: AppTheme.textTertiary)),
+                  Text(label, style: GoogleFonts.jetBrainsMono(fontWeight: FontWeight.w700, fontSize: 11, color: AppTheme.titleColor(context))),
+                  Text(s['name']?.toString() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 9, color: AppTheme.mutedColor(context))),
                 ],
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('\$${price.toStringAsFixed(1)}', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+                Text('\$${price.toStringAsFixed(1)}', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppTheme.titleColor(context))),
                 Text('${isUp ? '+' : ''}${pct.toStringAsFixed(1)}%', style: GoogleFonts.jetBrainsMono(fontSize: 9, color: isUp ? AppTheme.emerald : AppTheme.roseRed)),
               ],
             ),
@@ -498,9 +895,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Widget _buildNewsCard(List<dynamic> news) {
     final displayNews = news.take(3).toList();
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+    final accentCol = AppTheme.accent(context);
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppTheme.darkCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.darkBorder)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: cardCol, borderRadius: BorderRadius.circular(24), border: Border.all(color: borderCol)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -509,22 +913,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
             children: [
               Expanded(
                 child: Text(
-                  'MARKET INTELLIGENCE',
+                  'Market Intelligence',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700, color: titleCol),
                 ),
               ),
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsView())),
-                child: Text('VIEW FEED ›', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppTheme.gold)),
+                child: Text('See All', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: bodyCol)),
               ),
             ],
           ),
           const SizedBox(height: 12),
           if (displayNews.isEmpty)
-            Text('No market updates available.', style: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 12))
+            Text('No market updates available.', style: GoogleFonts.plusJakartaSans(color: mutedCol, fontSize: 12.5))
           else
             ...displayNews.map((item) => GestureDetector(
                   onTap: () => Navigator.push(
@@ -533,21 +937,21 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   ),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: AppTheme.darkSurface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.darkBorder)),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: surfaceCol, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderCol)),
                     child: Row(
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(item['title']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary)),
+                              Text(item['title']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12, color: titleCol)),
                               const SizedBox(height: 3),
-                              Text(item['source']?.toString() ?? 'Market', style: GoogleFonts.jetBrainsMono(color: AppTheme.gold, fontSize: 9)),
+                              Text(item['source']?.toString() ?? 'Market', style: GoogleFonts.jetBrainsMono(color: accentCol, fontSize: 9)),
                             ],
                           ),
                         ),
-                        Icon(Icons.chevron_right, size: 16, color: AppTheme.textTertiary),
+                        Icon(Icons.chevron_right, size: 16, color: mutedCol),
                       ],
                     ),
                   ),
@@ -559,17 +963,21 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Widget _buildTasksCard(List<Schedule> schedules) {
     final completed = schedules.where((t) => t.isCompleted).length;
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+    final accentCol = AppTheme.accent(context);
     return _cardShell(
       title: 'TASKS ($completed/${schedules.length})',
       icon: Icons.checklist,
       trailing: GestureDetector(
         onTap: () => _showAddTaskSheet(context),
-        child: Icon(Icons.add_circle_outline, size: 18, color: AppTheme.gold),
+        child: Icon(Icons.add_circle_outline, size: 18, color: accentCol),
       ),
       child: schedules.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: Text('All tasks complete', style: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 12))),
+              child: Center(child: Text('All tasks complete', style: GoogleFonts.inter(color: mutedCol, fontSize: 12))),
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -580,7 +988,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     children: [
                       GestureDetector(
                         onTap: () => ref.read(scheduleProvider.notifier).toggleComplete(t.id),
-                        child: Icon(t.isCompleted ? Icons.check_circle : Icons.circle_outlined, size: 16, color: t.isCompleted ? AppTheme.emerald : AppTheme.textSecondary),
+                        child: Icon(t.isCompleted ? Icons.check_circle : Icons.circle_outlined, size: 16, color: t.isCompleted ? AppTheme.emerald : bodyCol),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -590,14 +998,14 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             fontSize: 12,
-                            color: t.isCompleted ? AppTheme.textTertiary : AppTheme.textPrimary,
+                            color: t.isCompleted ? mutedCol : titleCol,
                             decoration: t.isCompleted ? TextDecoration.lineThrough : null,
                           ),
                         ),
                       ),
                       GestureDetector(
                         onTap: () => ref.read(scheduleProvider.notifier).removeSchedule(t.id),
-                        child: Icon(Icons.close, size: 14, color: AppTheme.textTertiary),
+                        child: Icon(Icons.close, size: 14, color: mutedCol),
                       ),
                     ],
                   ),
@@ -609,20 +1017,25 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Widget _buildMatchesCard() {
     final matchesAsync = ref.watch(recommendedMatchesProvider);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+    final accentCol = AppTheme.accent(context);
+    final accentSoftCol = AppTheme.accentSoft(context);
     return _cardShell(
       title: 'RECOMMENDED CONNECTIONS',
       icon: Icons.people_outline,
       trailing: GestureDetector(
         onTap: () => ref.invalidate(recommendedMatchesProvider),
-        child: Icon(Icons.refresh, size: 16, color: AppTheme.textSecondary),
+        child: Icon(Icons.refresh, size: 16, color: bodyCol),
       ),
       child: matchesAsync.when(
-        loading: () => Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(color: AppTheme.gold))),
-        error: (_, __) => Center(child: Text('Unable to load matches', style: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 11))),
+        loading: () => Center(child: Padding(padding: const EdgeInsets.all(12), child: CircularProgressIndicator(color: accentCol))),
+        error: (_, __) => Center(child: Text('Unable to load matches', style: GoogleFonts.inter(color: mutedCol, fontSize: 11))),
         data: (matches) => matches.isEmpty
             ? Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Center(child: Text('No matches yet', style: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 11))),
+                child: Center(child: Text('No matches yet', style: GoogleFonts.inter(color: mutedCol, fontSize: 11))),
               )
             : Column(
                 mainAxisSize: MainAxisSize.min,
@@ -636,16 +1049,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       children: [
                         CircleAvatar(
                           radius: 13,
-                          backgroundColor: AppTheme.goldSoft,
-                          child: Text(mName.isNotEmpty ? mName[0].toUpperCase() : '?', style: GoogleFonts.outfit(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                          backgroundColor: accentSoftCol,
+                          child: Text(mName.isNotEmpty ? mName[0].toUpperCase() : '?', style: GoogleFonts.outfit(color: accentCol, fontSize: 11, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(mName, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
-                              Text(mRole, style: GoogleFonts.jetBrainsMono(color: AppTheme.textTertiary, fontSize: 9)),
+                              Text(mName, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(color: titleCol, fontSize: 12, fontWeight: FontWeight.w600)),
+                              Text(mRole, style: GoogleFonts.jetBrainsMono(color: mutedCol, fontSize: 9)),
                             ],
                           ),
                         ),
@@ -664,11 +1077,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
                             } catch (_) {}
                           },
                           style: TextButton.styleFrom(
-                            backgroundColor: AppTheme.goldSoft,
+                            backgroundColor: accentSoftCol,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             minimumSize: Size.zero,
                           ),
-                          child: Text('CHAT', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                          child: Text('CHAT', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: accentCol)),
                         ),
                       ],
                     ),
@@ -689,10 +1102,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
         minLines: 3,
         maxLines: 6,
         keyboardType: TextInputType.multiline,
-        style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 12.5, height: 1.45),
+        style: GoogleFonts.inter(color: AppTheme.titleColor(context), fontSize: 12.5, height: 1.45),
         decoration: InputDecoration(
           hintText: 'Jot down meeting notes or pitch reminders...',
-          hintStyle: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 12),
+          hintStyle: GoogleFonts.inter(color: AppTheme.mutedColor(context), fontSize: 12),
           border: InputBorder.none,
           isDense: true,
         ),
@@ -702,11 +1115,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Widget _cardShell({required String title, required IconData icon, Widget? trailing, required Widget child}) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.darkCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.darkBorder),
+        color: AppTheme.card(context),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppTheme.border(context)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -714,13 +1127,21 @@ class _HomeViewState extends ConsumerState<HomeView> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: AppTheme.textPrimary),
-              const SizedBox(width: 7),
-              Expanded(child: Text(title, style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary))),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppTheme.surface(context),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 15, color: AppTheme.accent(context)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.titleColor(context)))),
               if (trailing != null) trailing,
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           child,
         ],
       ),

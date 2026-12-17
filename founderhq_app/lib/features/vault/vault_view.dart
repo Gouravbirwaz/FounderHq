@@ -124,7 +124,7 @@ class _VaultViewState extends ConsumerState<VaultView> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.techBlue,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTheme.onLime,
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),

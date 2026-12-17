@@ -48,7 +48,7 @@ export function KnowledgeSection() {
           >
             <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--surface-1)] via-[var(--surface-2)] to-[var(--surface-1)] border border-[var(--border-default)] p-10 md:p-12 h-full min-h-[320px] flex flex-col justify-end transition-shadow duration-300 group-hover:shadow-lg">
               {/* Tag */}
-              <span className="inline-block self-start bg-[var(--accent-violet)] text-white text-xs font-bold tracking-wider uppercase px-3 py-1 rounded-full mb-6">
+              <span className="inline-block self-start bg-[var(--accent-cta)] text-[var(--accent-contrast)] text-xs font-bold tracking-wider uppercase px-3 py-1 rounded-full mb-6">
                 Featured
               </span>
 

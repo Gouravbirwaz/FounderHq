@@ -112,17 +112,18 @@ function SidebarContent({ onCloseAction, isCollapsed }: {
                         display: "flex",
                         alignItems: "center",
                         gap: 12,
-                        padding: isCollapsed ? "10px" : "9px 12px",
-                        borderRadius: "10px",
-                        background: active ? "var(--accent-soft)" : "transparent",
+                        padding: isCollapsed ? "10px" : "9px 14px",
+                        borderRadius: "9999px",
+                        background: active ? "var(--accent-cta)" : "transparent",
+                        border: active ? "1px solid var(--accent-cta)" : "1px solid transparent",
                         cursor: "pointer",
-                        transition: "background-color 0.15s ease, color 0.15s ease",
+                        transition: "background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease",
                         justifyContent: isCollapsed ? "center" : "flex-start",
                     }}
                 >
                     <Icon
                         size={16}
-                        color={active ? "var(--accent-violet)" : "var(--text-secondary)"}
+                        color={active ? "var(--accent-contrast)" : "var(--text-secondary)"}
                         strokeWidth={active ? 2.25 : 1.75}
                         style={{ flexShrink: 0 }}
                     />
@@ -131,8 +132,8 @@ function SidebarContent({ onCloseAction, isCollapsed }: {
                             style={{
                                 flex: 1,
                                 fontSize: 13,
-                                fontWeight: active ? 600 : 500,
-                                color: active ? "var(--accent-violet)" : "var(--text-secondary)",
+                                fontWeight: active ? 700 : 500,
+                                color: active ? "var(--accent-contrast)" : "var(--text-secondary)",
                                 letterSpacing: "-0.01em",
                                 whiteSpace: "nowrap",
                                 overflow: "hidden",

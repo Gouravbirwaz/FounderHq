@@ -1,6 +1,7 @@
+import asyncio
+import os
 import random
 import string
-import os
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends, status, Query
@@ -116,27 +117,30 @@ async def request_huddle(
     await booking.insert()
 
     time_str = payload.proposed_time.strftime("%d-%m-%Y %I:%M %p UTC")
-    try:
-        await send_huddle_proposal_email(
-            recipient_email=recipient.email,
-            recipient_name=recipient.name,
-            requester_name=current_user.name,
-            proposed_time=time_str,
-            booking_id=str(booking.id)
-        )
-    except Exception as e:
-        print(f"Failed to send huddle proposal email: {e}")
 
-    try:
-        await send_fcm_notification(
-            user_id=str(recipient.id),
-            title="New Huddle Invitation",
-            body=f"{current_user.name} invited you to a {duration}m {payload.type} huddle on {time_str}.",
-            notification_type="huddle",
-            persist_in_app=False,
-        )
-    except Exception as e:
-        print(f"Failed to send huddle proposal FCM notification: {e}")
+    async def _dispatch_proposal_notifications() -> None:
+        try:
+            await send_huddle_proposal_email(
+                recipient_email=recipient.email,
+                recipient_name=recipient.name,
+                requester_name=current_user.name,
+                proposed_time=time_str,
+                booking_id=str(booking.id),
+            )
+        except Exception as e:
+            print(f"Failed to send huddle proposal email: {e}")
+        try:
+            await send_fcm_notification(
+                user_id=str(recipient.id),
+                title="New Huddle Invitation",
+                body=f"{current_user.name} invited you to a {duration}m {payload.type} huddle on {time_str}.",
+                notification_type="huddle",
+                persist_in_app=False,
+            )
+        except Exception as e:
+            print(f"Failed to send huddle proposal FCM notification: {e}")
+
+    asyncio.create_task(_dispatch_proposal_notifications())
 
     return BookingResponse(
         id=str(booking.id),
@@ -181,7 +185,13 @@ async def _finalize_huddle_acceptance(booking: HuddleBooking, requester: Optiona
     )
 
     if requester:
-        await _send_huddle_notifications(booking, requester, 0.0, room_code)
+        async def _dispatch_acceptance_notifications():
+            try:
+                await _send_huddle_notifications(booking, requester, 0.0, room_code)
+            except Exception as notify_err:
+                logger.warning("Background huddle acceptance notification failed: %s", notify_err)
+
+        asyncio.create_task(_dispatch_acceptance_notifications())
 
     return BookingResponse(
         id=str(booking.id),

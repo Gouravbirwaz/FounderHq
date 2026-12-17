@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { toast } from "@/components/ui/Toast";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiStreamSse } from "@/lib/api";
 import { APP_THEME } from "@/lib/theme";
 import {
     AtSign,
@@ -35,6 +35,8 @@ const T = {
     card:       APP_THEME.card,
     cardHover:  APP_THEME.surface,
     gold:       APP_THEME.accent,
+    cta:        APP_THEME.accentCta,
+    contrast:   APP_THEME.accentContrast,
     goldSoft:   APP_THEME.accentSoft,
     goldBorder: APP_THEME.accentBorder,
     up:         APP_THEME.up,
@@ -101,6 +103,8 @@ interface AgentMessage {
     pending_actions?: PendingActionItem[];
     next_steps?: DeepLinkItem[];
     upgrade_prompt?: UpgradePrompt | null;
+    streaming?: boolean;
+    statusText?: string | null;
 }
 
 interface SessionSummary {
@@ -691,14 +695,14 @@ function InteractiveActionCard({
                             disabled={isBusy}
                             onClick={handleApproveClick}
                             style={{
-                                height: 32,
-                                padding: "0 14px",
-                                borderRadius: 8,
-                                background: T.gold,
-                                color: "#000",
+                                height: 34,
+                                padding: "0 16px",
+                                borderRadius: 9999,
+                                background: T.cta,
+                                color: T.contrast,
                                 border: "none",
                                 fontSize: 12.5,
-                                fontWeight: 600,
+                                fontWeight: 700,
                                 cursor: isBusy ? "wait" : "pointer",
                                 display: "inline-flex",
                                 alignItems: "center",
@@ -714,9 +718,9 @@ function InteractiveActionCard({
                             disabled={isBusy}
                             onClick={onCancel}
                             style={{
-                                height: 32,
-                                padding: "0 12px",
-                                borderRadius: 8,
+                                height: 34,
+                                padding: "0 14px",
+                                borderRadius: 9999,
                                 background: "transparent",
                                 color: T.textSec,
                                 border: `1px solid ${T.border}`,
@@ -736,14 +740,14 @@ function InteractiveActionCard({
                     <Link
                         href="/billing"
                         style={{
-                            height: 32,
-                            padding: "0 13px",
-                            borderRadius: 8,
-                            background: T.gold,
-                            color: "#000",
+                            height: 34,
+                            padding: "0 16px",
+                            borderRadius: 9999,
+                            background: T.cta,
+                            color: T.contrast,
                             textDecoration: "none",
                             fontSize: 12,
-                            fontWeight: 600,
+                            fontWeight: 700,
                             display: "inline-flex",
                             alignItems: "center",
                             gap: 5,
@@ -1000,62 +1004,117 @@ export default function FounderAgentPage() {
             content: text,
             tags: combinedTags,
         };
+        const streamId = `a-${Date.now() + 1}`;
+        const placeholderAssistant: AgentMessage = {
+            id: streamId,
+            role: "assistant",
+            content: "",
+            tags: combinedTags,
+            tool_uses: [],
+            streaming: true,
+            statusText: combinedTags.length > 0 ? "Analyzing workspace tools..." : "Thinking...",
+        };
+
         const nextHistory = [...messages, userMsg];
-        setMessages(nextHistory);
+        setMessages([...nextHistory, placeholderAssistant]);
         if (!overrideText) setInput("");
         setMentionQuery(null);
         setPickerOpen(false);
         setSending(true);
 
+        const updateLiveAssistant = (updater: (msg: AgentMessage) => AgentMessage) => {
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? updater(m) : m)));
+        };
+
         try {
-            const res = await apiFetch("/agent/chat", {
-                method: "POST",
-                body: JSON.stringify({
-                    session_id: sessionId,
-                    tags: combinedTags,
-                    messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
-                }),
-            });
+            let receivedDone = false;
+            await apiStreamSse(
+                "/agent/chat/stream",
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        tags: combinedTags,
+                        messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+                    }),
+                },
+                (ev) => {
+                    if (!ev || typeof ev !== "object") return;
+                    if (ev.type === "status") {
+                        updateLiveAssistant((m) => ({
+                            ...m,
+                            statusText: String(ev.message || "Working..."),
+                        }));
+                    } else if (ev.type === "tool_start") {
+                        updateLiveAssistant((m) => ({
+                            ...m,
+                            statusText: m.statusText || `Running ${ev.name || "tool"}...`,
+                        }));
+                    } else if (ev.type === "tool_done") {
+                        const toolItem: ToolUseItem = {
+                            name: String(ev.name || ""),
+                            succeeded: ev.succeeded === true,
+                            detail: ev.detail ?? null,
+                        };
+                        updateLiveAssistant((m) => ({
+                            ...m,
+                            tool_uses: [...(m.tool_uses || []), toolItem],
+                        }));
+                    } else if (ev.type === "token") {
+                        const delta = String(ev.text || "");
+                        if (!delta) return;
+                        updateLiveAssistant((m) => ({
+                            ...m,
+                            content: `${m.content}${delta}`,
+                            statusText: null,
+                        }));
+                    } else if (ev.type === "done") {
+                        receivedDone = true;
+                        if (ev.session_id) setSessionId(ev.session_id);
+                        if (Array.isArray(ev.active_tags)) setSelectedTags(ev.active_tags);
+                        if (ev.usage) {
+                            setUsage((prev) => ({ ...prev, ...ev.usage }));
+                        }
+                        updateLiveAssistant((m) => ({
+                            ...m,
+                            content: ev.reply ?? m.content,
+                            tags: ev.active_tags || combinedTags,
+                            tool_uses: ev.tool_uses || m.tool_uses || [],
+                            pending_actions: ev.pending_actions || [],
+                            next_steps: ev.deep_links || [],
+                            upgrade_prompt: ev.upgrade_prompt || null,
+                            streaming: false,
+                            statusText: null,
+                        }));
+                    } else if (ev.type === "error") {
+                        throw new Error(String(ev.detail || "Agent execution failed."));
+                    }
+                }
+            );
 
-            if (res.session_id) setSessionId(res.session_id);
-            if (Array.isArray(res.active_tags)) setSelectedTags(res.active_tags);
-            if (res.usage) {
-                setUsage((prev) => ({ ...prev, ...res.usage }));
+            if (!receivedDone) {
+                updateLiveAssistant((m) => ({ ...m, streaming: false, statusText: null }));
             }
-
-            const assistantMsg: AgentMessage = {
-                id: `a-${Date.now()}`,
-                role: "assistant",
-                content: res.reply,
-                tags: res.active_tags || combinedTags,
-                tool_uses: res.tool_uses || [],
-                pending_actions: res.pending_actions || [],
-                next_steps: res.deep_links || [],
-                upgrade_prompt: res.upgrade_prompt || null,
-            };
-            setMessages((prev) => [...prev, assistantMsg]);
             apiFetch("/agent/sessions").then((s) => setSessions(s?.sessions || [])).catch(() => {});
         } catch (err: any) {
             const msg = String(err?.message || "Agent execution failed.");
             toast("error", "Agent Error", msg);
-            setMessages((prev) => [
-                ...prev,
-                {
-                    id: `err-${Date.now()}`,
-                    role: "assistant",
-                    content: msg,
-                    tags: combinedTags,
-                    upgrade_prompt:
-                        msg.toLowerCase().includes("upgrade") || msg.toLowerCase().includes("limit")
-                            ? {
-                                  title: "Upgrade to FounderHQ Pro",
-                                  message: msg,
-                                  cta_route: "/billing",
-                                  cta_label: "View Pro Plans",
-                              }
-                            : null,
-                },
-            ]);
+            updateLiveAssistant((m) => ({
+                ...m,
+                id: `err-${Date.now()}`,
+                content: m.content ? `${m.content}\n\n${msg}` : msg,
+                streaming: false,
+                statusText: null,
+                upgrade_prompt:
+                    msg.toLowerCase().includes("upgrade") || msg.toLowerCase().includes("limit")
+                        ? {
+                              title: "Upgrade to FounderHQ Pro",
+                              message: msg,
+                              cta_route: "/billing",
+                              cta_label: "View Pro Plans",
+                          }
+                        : null,
+            }));
         } finally {
             setSending(false);
         }
@@ -1311,13 +1370,13 @@ export default function FounderAgentPage() {
                                         display: "inline-flex",
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        height: 30,
-                                        borderRadius: 8,
-                                        background: T.gold,
-                                        color: "#000",
+                                        height: 32,
+                                        borderRadius: 9999,
+                                        background: T.cta,
+                                        color: T.contrast,
                                         textDecoration: "none",
                                         fontSize: 12,
-                                        fontWeight: 600,
+                                        fontWeight: 700,
                                     }}
                                 >
                                     Upgrade to Pro
@@ -1620,7 +1679,43 @@ export default function FounderAgentPage() {
                                                     </div>
                                                 )}
 
-                                                <RichMessageContent content={msg.content} />
+                                                {/* Live status pill while dynamic tools or initial reasoning run */}
+                                                {msg.streaming && msg.statusText && (
+                                                    <div
+                                                        style={{
+                                                            display: "inline-flex",
+                                                            alignItems: "center",
+                                                            gap: 8,
+                                                            alignSelf: "flex-start",
+                                                            padding: "5px 11px",
+                                                            borderRadius: 9999,
+                                                            background: "var(--surface-2)",
+                                                            border: `1px solid ${T.border}`,
+                                                            fontSize: 12.5,
+                                                            color: T.textSec,
+                                                        }}
+                                                    >
+                                                        <Loader2 size={12} className="animate-spin" style={{ color: T.gold }} />
+                                                        <span>{msg.statusText}</span>
+                                                    </div>
+                                                )}
+
+                                                {msg.content && <RichMessageContent content={msg.content} />}
+
+                                                {msg.streaming && (
+                                                    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: msg.content ? -4 : 0 }}>
+                                                        <span
+                                                            className="animate-pulse"
+                                                            style={{
+                                                                display: "inline-block",
+                                                                width: 7,
+                                                                height: 15,
+                                                                borderRadius: 2,
+                                                                background: T.gold,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                )}
 
                                                 {/* Confirmation & Interactive Action Cards */}
                                                 {msg.pending_actions && msg.pending_actions.length > 0 && (
@@ -1664,14 +1759,14 @@ export default function FounderAgentPage() {
                                                         <Link
                                                             href={msg.upgrade_prompt.cta_route}
                                                             style={{
-                                                                height: 32,
-                                                                padding: "0 14px",
-                                                                borderRadius: 8,
-                                                                background: T.gold,
-                                                                color: "#000",
+                                                                height: 34,
+                                                                padding: "0 16px",
+                                                                borderRadius: 9999,
+                                                                background: T.cta,
+                                                                color: T.contrast,
                                                                 textDecoration: "none",
                                                                 fontSize: 12.5,
-                                                                fontWeight: 600,
+                                                                fontWeight: 700,
                                                                 display: "inline-flex",
                                                                 alignItems: "center",
                                                             }}
@@ -1711,29 +1806,6 @@ export default function FounderAgentPage() {
                                         </div>
                                     );
                                 })
-                            )}
-
-                            {sending && (
-                                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                                    <div
-                                        style={{
-                                            width: 28,
-                                            height: 28,
-                                            borderRadius: 9,
-                                            background: T.goldSoft,
-                                            border: `1px solid ${T.goldBorder}`,
-                                            color: T.gold,
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                        }}
-                                    >
-                                        <Loader2 size={14} className="animate-spin" />
-                                    </div>
-                                    <span style={{ fontSize: 13.5, color: T.textSec }}>
-                                        Running workspace tools and preparing plan...
-                                    </span>
-                                </div>
                             )}
 
                             <div ref={messagesEndRef} />
@@ -1971,12 +2043,12 @@ export default function FounderAgentPage() {
                                         onClick={() => void sendMessage()}
                                         title="Send message"
                                         style={{
-                                            width: 34,
-                                            height: 34,
-                                            borderRadius: 10,
-                                            background: sending || !input.trim() ? "var(--border-subtle)" : T.gold,
+                                            width: 36,
+                                            height: 36,
+                                            borderRadius: 9999,
+                                            background: sending || !input.trim() ? "var(--border-subtle)" : T.cta,
                                             border: "none",
-                                            color: sending || !input.trim() ? T.textDim : "#000",
+                                            color: sending || !input.trim() ? T.textDim : T.contrast,
                                             cursor: sending || !input.trim() ? "not-allowed" : "pointer",
                                             display: "inline-flex",
                                             alignItems: "center",

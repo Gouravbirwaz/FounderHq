@@ -3,8 +3,9 @@ Centralized HTTP client for communicating with the FounderHQ AI Gateway microser
 Replaces direct third-party LLM calls inside agentic-service.
 """
 import asyncio
+import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, List, Optional
 
 import httpx
 
@@ -146,6 +147,76 @@ async def chat(
         "timeout_seconds": min(timeout_seconds, 240.0),
     }
     return await _post_gateway("/api/v1/gateway/chat", payload, timeout_seconds)
+
+
+async def stream_chat(
+    *,
+    messages: List[Dict[str, Any]],
+    task_name: str = "chat",
+    system_instruction: Optional[str] = None,
+    model: Optional[str] = None,
+    tools: Optional[List[Dict[str, Any]]] = None,
+    json_mode: bool = False,
+    temperature: float = 0.5,
+    max_tokens: int = 2048,
+    use_cache: bool = True,
+    timeout_seconds: float = DEFAULT_GATEWAY_TIMEOUT,
+) -> AsyncIterator[Dict[str, Any]]:
+    """Stream SSE events (`token`, `done`, `error`) from AI Gateway `/api/v1/gateway/chat/stream`."""
+    payload: Dict[str, Any] = {
+        "messages": messages,
+        "task_name": task_name,
+        "system_instruction": system_instruction,
+        "model": model,
+        "tools": tools,
+        "json_mode": json_mode,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "use_cache": use_cache,
+        "timeout_seconds": min(timeout_seconds, 240.0),
+    }
+
+    last_exc: Optional[Exception] = None
+    client = _get_client()
+    for base_url in _candidate_base_urls():
+        try:
+            async with client.stream(
+                "POST",
+                f"{base_url}/api/v1/gateway/chat/stream",
+                json=payload,
+                timeout=timeout_seconds,
+            ) as resp:
+                if resp.status_code != 200:
+                    raw = (await resp.aread()).decode("utf-8", errors="replace")
+                    last_exc = RuntimeError(
+                        f"AI Gateway /api/v1/gateway/chat/stream returned HTTP {resp.status_code}: {raw[:300]}"
+                    )
+                    break
+
+                async for line in resp.aiter_lines():
+                    stripped = (line or "").strip()
+                    if not stripped or not stripped.startswith("data:"):
+                        continue
+                    data_str = stripped[5:].strip()
+                    if not data_str:
+                        continue
+                    try:
+                        event = json.loads(data_str)
+                    except json.JSONDecodeError:
+                        continue
+                    if event.get("type") == "error":
+                        raise RuntimeError(event.get("detail") or "AI Gateway stream error")
+                    yield event
+                return
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            last_exc = exc
+            continue
+        except httpx.TimeoutException as exc:
+            raise RuntimeError(f"AI Gateway /chat/stream timed out after {timeout_seconds}s") from exc
+
+    if last_exc:
+        raise last_exc
+    raise RuntimeError("AI Gateway stream failed with no response.")
 
 
 async def gateway_health(timeout: float = 3.0) -> Dict[str, Any]:

@@ -236,7 +236,7 @@ class _FundraiseApplyViewState extends ConsumerState<FundraiseApplyView> {
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.gold,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onLime,
                     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),

@@ -281,6 +281,13 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AgentState>(agentProvider, (prev, next) {
+      final prevLastLen = (prev != null && prev.messages.isNotEmpty) ? prev.messages.last.content.length : 0;
+      final nextLastLen = next.messages.isNotEmpty ? next.messages.last.content.length : 0;
+      if ((prev?.messages.length ?? 0) != next.messages.length || prevLastLen != nextLastLen) {
+        _scrollToBottom();
+      }
+    });
     final state = ref.watch(agentProvider);
     final isMobile = MediaQuery.of(context).size.width < 800;
     final canPop = Navigator.of(context).canPop();
@@ -296,62 +303,129 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                 t.description.toLowerCase().contains(query))
             .toList();
 
+    final bgCol = AppTheme.bg(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
+      backgroundColor: bgCol,
       appBar: AppBar(
-        backgroundColor: AppTheme.darkBg,
+        backgroundColor: bgCol,
         elevation: 0,
         automaticallyImplyLeading: false,
-        leadingWidth: (canPop || isMobile) ? 56 : 0,
+        leadingWidth: (canPop || isMobile) ? 62 : 0,
         leading: canPop
-            ? IconButton(
-                icon: Icon(Icons.arrow_back_ios_new, color: AppTheme.textPrimary, size: 18),
-                onPressed: () => Navigator.of(context).pop(),
+            ? Center(
+                child: GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    margin: const EdgeInsets.only(left: 12),
+                    decoration: BoxDecoration(
+                      color: surfaceCol,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: borderCol),
+                    ),
+                    child: Icon(Icons.chevron_left_rounded, color: titleCol, size: 22),
+                  ),
+                ),
               )
             : (isMobile ? const SizedBox.shrink() : null),
-        titleSpacing: (canPop || isMobile) ? 4 : 20,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: (canPop || isMobile) ? 8 : 20,
+        title: Row(
           children: [
-            Text(
-              'FounderHQ Agent',
-              style: GoogleFonts.outfit(
-                color: AppTheme.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+            Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: AppTheme.limeVolt,
+                shape: BoxShape.circle,
               ),
+              child: const Icon(Icons.smart_toy_rounded, color: AppTheme.onLime, size: 17),
             ),
-            Text(
-              state.isPro
-                  ? 'PRO · ${state.callCredits.toStringAsFixed(0)} CREDITS'
-                  : 'FREE · ${state.usage.turnsUsed}/${state.usage.turnsLimit ?? 15} TURNS',
-              style: GoogleFonts.jetBrainsMono(
-                color: state.isPro ? AppTheme.emerald : AppTheme.textTertiary,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'FounderHQ Agent',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: titleCol,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.emerald,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        state.isPro
+                            ? 'Online · ${state.callCredits.toStringAsFixed(0)} credits'
+                            : 'Online · ${state.usage.turnsUsed}/${state.usage.turnsLimit ?? 15} turns',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: mutedCol,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Chat History',
-            onPressed: () => _showSessionsSheet(context),
-            icon: Icon(Icons.history, color: AppTheme.textSecondary, size: 20),
+          GestureDetector(
+            onTap: () => _showSessionsSheet(context),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: surfaceCol,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderCol),
+              ),
+              child: Icon(Icons.history_rounded, color: bodyCol, size: 18),
+            ),
           ),
-          IconButton(
-            tooltip: 'New Chat',
-            onPressed: () => ref.read(agentProvider.notifier).startNewSession(),
-            icon: Icon(Icons.add_comment_outlined, color: AppTheme.textPrimary, size: 20),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () => ref.read(agentProvider.notifier).startNewSession(),
+            child: Container(
+              width: 38,
+              height: 38,
+              margin: const EdgeInsets.only(right: 12),
+              decoration: BoxDecoration(
+                color: surfaceCol,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderCol),
+              ),
+              child: Icon(Icons.add_rounded, color: titleCol, size: 20),
+            ),
           ),
-          const SizedBox(width: 6),
         ],
       ),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
-            Divider(color: AppTheme.darkBorder, height: 1),
+            Divider(color: borderCol, height: 1),
 
             // Message Thread / Starter State
             Expanded(
@@ -362,11 +436,8 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                       : ListView.builder(
                           controller: _scrollController,
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                          itemCount: state.messages.length + (state.sending ? 1 : 0),
+                          itemCount: state.messages.length,
                           itemBuilder: (context, index) {
-                            if (index == state.messages.length) {
-                              return _buildTypingIndicator();
-                            }
                             return _buildMessageBubble(state.messages[index], state.busyActionId);
                           },
                         ),
@@ -468,12 +539,11 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                 ),
               ),
 
-            // Composer Area
+            // Composer Area matching Screen 2 pill composer + Lime circular send button
             Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               decoration: BoxDecoration(
-                color: AppTheme.darkBg,
-                border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 1)),
+                color: AppTheme.bg(context),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -489,25 +559,25 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                           return GestureDetector(
                             onTap: () => ref.read(agentProvider.notifier).toggleTag(tag),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                               decoration: BoxDecoration(
-                                color: AppTheme.goldSoft,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppTheme.darkBorder),
+                                color: AppTheme.card(context),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: AppTheme.border(context)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
                                     '@$tag',
-                                    style: GoogleFonts.jetBrainsMono(
-                                      color: AppTheme.textPrimary,
-                                      fontSize: 10.5,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      color: AppTheme.accent(context),
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   const SizedBox(width: 5),
-                                  Icon(Icons.close, size: 12, color: AppTheme.textSecondary),
+                                  Icon(Icons.close, size: 12, color: AppTheme.bodyColor(context)),
                                 ],
                               ),
                             ),
@@ -516,24 +586,32 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                       ),
                     ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
                     decoration: BoxDecoration(
-                      color: AppTheme.darkCard,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.darkBorder),
+                      color: AppTheme.card(context),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppTheme.border(context)),
                     ),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        IconButton(
-                          tooltip: 'Attach @tag',
-                          onPressed: () => setState(() => _pickerOpen = !_pickerOpen),
-                          icon: Icon(
-                            Icons.alternate_email,
-                            size: 19,
-                            color: _pickerOpen ? AppTheme.textPrimary : AppTheme.textSecondary,
+                        GestureDetector(
+                          onTap: () => setState(() => _pickerOpen = !_pickerOpen),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: _pickerOpen ? AppTheme.limeVolt : AppTheme.surface(context),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.add_rounded,
+                              size: 20,
+                              color: _pickerOpen ? AppTheme.onLime : AppTheme.titleColor(context),
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: TextField(
                             controller: _inputController,
@@ -541,10 +619,10 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                             onChanged: _handleInputChanged,
                             minLines: 1,
                             maxLines: 4,
-                            style: GoogleFonts.inter(color: AppTheme.textPrimary, fontSize: 13.5),
+                            style: GoogleFonts.plusJakartaSans(color: AppTheme.titleColor(context), fontSize: 13.5),
                             decoration: InputDecoration(
-                              hintText: 'Ask FounderHQ Agent or type @tag...',
-                              hintStyle: GoogleFonts.inter(color: AppTheme.textTertiary, fontSize: 13),
+                              hintText: 'Type message here...',
+                              hintStyle: GoogleFonts.plusJakartaSans(color: AppTheme.mutedColor(context), fontSize: 13.5),
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -552,22 +630,22 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                             onSubmitted: (_) => _send(),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         GestureDetector(
                           onTap: state.sending ? null : () => _send(),
                           child: Container(
-                            width: 38,
-                            height: 38,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              color: state.sending ? AppTheme.darkSurface : AppTheme.gold,
-                              borderRadius: BorderRadius.circular(11),
+                              color: state.sending ? AppTheme.surface(context) : AppTheme.limeVolt,
+                              shape: BoxShape.circle,
                             ),
                             child: state.sending
                                 ? Padding(
-                                    padding: EdgeInsets.all(10),
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.gold),
+                                    padding: const EdgeInsets.all(11),
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.accent(context)),
                                   )
-                                : const Icon(Icons.arrow_upward, size: 18, color: Colors.white),
+                                : const Icon(Icons.send_rounded, size: 17, color: AppTheme.onLime),
                           ),
                         ),
                       ],
@@ -675,36 +753,6 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
     );
   }
 
-  Widget _buildTypingIndicator() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppTheme.darkCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.darkBorder),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.gold),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'Agent thinking & running tools...',
-              style: GoogleFonts.jetBrainsMono(color: AppTheme.textSecondary, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildMessageBubble(AgentMessage msg, String? busyActionId) {
     final isUser = msg.role == 'user';
     return Align(
@@ -779,14 +827,40 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                 ),
               ),
 
-            SelectableText(
-              msg.content,
-              style: GoogleFonts.inter(
-                color: AppTheme.textPrimary,
-                fontSize: 13.5,
-                height: 1.5,
+            if (msg.isStreaming && msg.statusText != null && msg.statusText!.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(bottom: msg.content.isNotEmpty ? 8 : 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 1.8, color: AppTheme.gold),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        msg.statusText!,
+                        style: GoogleFonts.jetBrainsMono(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+
+            if (msg.content.isNotEmpty)
+              SelectableText(
+                msg.isStreaming ? '${msg.content} ▍' : msg.content,
+                style: GoogleFonts.inter(
+                  color: AppTheme.textPrimary,
+                  fontSize: 13.5,
+                  height: 1.5,
+                ),
+              ),
 
             // Pending Actions (Confirm / Cancel)
             ...msg.pendingActions.map((pa) => _buildActionCard(pa, busyActionId)),
@@ -850,13 +924,14 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                     ElevatedButton(
                       onPressed: () => _openRoute(msg.upgradePrompt!.ctaRoute),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.gold,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        backgroundColor: AppTheme.limeVolt,
+                        foregroundColor: AppTheme.onLime,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                       ),
                       child: Text(
                         msg.upgradePrompt!.ctaLabel,
-                        style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w700),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -948,14 +1023,14 @@ class _AgentChatViewState extends ConsumerState<AgentChatView> {
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.gold,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      backgroundColor: AppTheme.limeVolt,
+                      foregroundColor: AppTheme.onLime,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                     ),
                     child: Text(
-                      isBusy ? 'RUNNING...' : 'CONFIRM & RUN',
-                      style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w700),
+                      isBusy ? 'Running...' : 'Confirm & Run',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),

@@ -155,6 +155,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.isDark(context);
     final leaderboardAsync = ref.watch(leagueLeaderboardProvider);
     final walletAsync = ref.watch(leagueWalletProvider);
     final myEntriesAsync = ref.watch(leagueMyEntriesProvider);
@@ -508,7 +509,7 @@ class _LeagueViewState extends ConsumerState<LeagueView> with SingleTickerProvid
           children: [
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: _LT.border)),
+                style: OutlinedButton.styleFrom(foregroundColor: AppTheme.titleColor(context), side: BorderSide(color: _LT.border)),
                 onPressed: busy ? null : () => _saveMyEntry(company, false),
                 child: Text('SAVE DRAFT', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
               ),

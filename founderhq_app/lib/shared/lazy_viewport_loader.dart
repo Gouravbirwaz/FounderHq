@@ -69,15 +69,15 @@ class _LazyViewportLoaderState extends State<LazyViewportLoader> {
     return Container(
       height: widget.placeholderHeight,
       decoration: BoxDecoration(
-        color: AppTheme.darkCard,
+        color: AppTheme.card(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.darkBorder),
+        border: Border.all(color: AppTheme.border(context)),
       ),
       alignment: Alignment.center,
       child: SizedBox(
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.textTertiary),
+        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.mutedColor(context)),
       ),
     );
   }

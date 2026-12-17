@@ -527,9 +527,9 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                             }}
                                             style={{
                                                 padding: "10px 20px",
-                                                borderRadius: "10px",
-                                                backgroundColor: "var(--accent-violet, #FFFFFF)",
-                                                color: "var(--accent-contrast, #FFFFFF)",
+                                                borderRadius: "9999px",
+                                                backgroundColor: "var(--accent-cta, #D5EC5C)",
+                                                color: "var(--accent-contrast, #0C0D0E)",
                                                 border: "none",
                                                 fontWeight: 700,
                                                 fontSize: "12px",
@@ -540,7 +540,7 @@ ${memo.moat_analysis?.map((m: string) => `- ${m}`).join("\n")}
                                                 alignItems: "center",
                                                 gap: "8px",
                                                 cursor: "pointer",
-                                                boxShadow: "0 4px 20px rgba(37, 99, 235, 0.25)"
+                                                boxShadow: "0 4px 20px rgba(213, 236, 92, 0.22)"
                                             }}
                                         >
                                             <span>Generate SAFE Note</span>

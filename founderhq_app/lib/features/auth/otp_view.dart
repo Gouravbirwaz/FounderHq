@@ -184,7 +184,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                           onPressed: _isLoading ? null : _checkAndSubmit,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.gold,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTheme.onLime,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),

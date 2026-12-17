@@ -28,11 +28,11 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
     };
 
     const ROLE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-        founder:  { bg: "var(--accent-soft)", text: "var(--text-primary)", border: "var(--border-default)" },
-        investor: { bg: "rgba(16, 185, 129, 0.12)", text: "#10B981", border: "rgba(16, 185, 129, 0.28)" },
+        founder:  { bg: "var(--accent-soft)", text: "var(--accent-violet)", border: "var(--accent-border)" },
+        investor: { bg: "rgba(74, 222, 128, 0.14)", text: "var(--accent-emerald)", border: "rgba(74, 222, 128, 0.28)" },
         student:  { bg: "var(--accent-soft)", text: "var(--text-secondary)", border: "var(--border-default)" },
-        mentor:   { bg: "rgba(16, 185, 129, 0.12)", text: "#10B981", border: "rgba(16, 185, 129, 0.28)" },
-        vendor:   { bg: "var(--accent-soft)", text: "var(--text-primary)", border: "var(--border-default)" },
+        mentor:   { bg: "rgba(74, 222, 128, 0.14)", text: "var(--accent-emerald)", border: "rgba(74, 222, 128, 0.28)" },
+        vendor:   { bg: "var(--accent-soft)", text: "var(--accent-violet)", border: "var(--accent-border)" },
     };
     const roleStyle = ROLE_COLORS[userRole.toLowerCase()] || ROLE_COLORS.founder;
 
@@ -44,8 +44,8 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
             justifyContent: "space-between",
             gap: 16,
             padding: "0 24px",
-            background: "var(--topbar-bg, #000000)",
-            borderBottom: "1px solid var(--border-color, #1e1e22)",
+            background: "var(--topbar-bg, #0C0D0E)",
+            borderBottom: "1px solid var(--border-color, #26292D)",
             position: "relative",
             zIndex: 30,
         }}>
@@ -60,30 +60,30 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                     style={{
                         background: "var(--card-bg)",
                         border: "1px solid var(--border-default)",
-                        borderRadius: 10,
-                        width: 36,
-                        height: 36,
+                        borderRadius: 9999,
+                        width: 38,
+                        height: 38,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "var(--text-secondary)",
+                        color: "var(--text-primary)",
                         cursor: "pointer"
                     }}
                 >
                     <Menu size={16} />
                 </motion.button>
 
-                {/* Global Search Bar */}
+                {/* Global Search Bar (matches mobile Search capsule) */}
                 <div style={{ flex: 1, position: "relative" }}>
                     <Search
                         size={14}
                         style={{
                             position: "absolute",
-                            left: 14,
+                            left: 16,
                             top: "50%",
                             transform: "translateY(-50%)",
-                            color: focused ? "var(--text-primary)" : "var(--text-tertiary)",
-                            opacity: 0.85,
+                            color: focused ? "var(--accent-violet)" : "var(--text-tertiary)",
+                            opacity: 0.9,
                             pointerEvents: "none",
                             transition: "color 0.2s"
                         }}
@@ -96,8 +96,8 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                         onBlur={() => setFocused(false)}
                         style={{
                             width: "100%",
-                            padding: "9px 76px 9px 38px",
-                            borderRadius: "12px",
+                            padding: "9px 76px 9px 40px",
+                            borderRadius: "9999px",
                             font: "inherit",
                             fontSize: "12.5px",
                             fontWeight: 500,
@@ -120,8 +120,8 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                         gap: 3,
                         pointerEvents: "none",
                         background: "var(--surface-2)",
-                        padding: "2px 6px",
-                        borderRadius: "6px",
+                        padding: "3px 8px",
+                        borderRadius: "9999px",
                         border: "1px solid var(--border-default)"
                     }}>
                         <Command size={10} style={{ color: "var(--text-tertiary)" }} />
@@ -145,8 +145,8 @@ export function TopBar({ onMenuClickAction }: { onMenuClickAction: () => void })
                         display: "flex",
                         alignItems: "center",
                         gap: 10,
-                        padding: "4px 10px 4px 5px",
-                        borderRadius: 14,
+                        padding: "4px 12px 4px 5px",
+                        borderRadius: 9999,
                         background: "var(--card-bg)",
                         border: "1px solid var(--border-default)",
                         textDecoration: "none",

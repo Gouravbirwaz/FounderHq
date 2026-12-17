@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api_client.dart';
@@ -166,6 +167,8 @@ class AgentMessage {
   final List<AgentPendingAction> pendingActions;
   final List<AgentDeepLink> nextSteps;
   final AgentUpgradePrompt? upgradePrompt;
+  final bool isStreaming;
+  final String? statusText;
 
   const AgentMessage({
     required this.id,
@@ -176,6 +179,8 @@ class AgentMessage {
     this.pendingActions = const [],
     this.nextSteps = const [],
     this.upgradePrompt,
+    this.isStreaming = false,
+    this.statusText,
   });
 
   factory AgentMessage.fromJson(Map<String, dynamic> json) {
@@ -202,16 +207,29 @@ class AgentMessage {
     );
   }
 
-  AgentMessage copyWith({List<AgentPendingAction>? pendingActions}) {
+  AgentMessage copyWith({
+    String? id,
+    String? content,
+    List<String>? tags,
+    List<AgentToolUse>? toolUses,
+    List<AgentPendingAction>? pendingActions,
+    List<AgentDeepLink>? nextSteps,
+    AgentUpgradePrompt? upgradePrompt,
+    bool? isStreaming,
+    String? statusText,
+    bool clearStatusText = false,
+  }) {
     return AgentMessage(
-      id: id,
+      id: id ?? this.id,
       role: role,
-      content: content,
-      tags: tags,
-      toolUses: toolUses,
+      content: content ?? this.content,
+      tags: tags ?? this.tags,
+      toolUses: toolUses ?? this.toolUses,
       pendingActions: pendingActions ?? this.pendingActions,
-      nextSteps: nextSteps,
-      upgradePrompt: upgradePrompt,
+      nextSteps: nextSteps ?? this.nextSteps,
+      upgradePrompt: upgradePrompt ?? this.upgradePrompt,
+      isStreaming: isStreaming ?? this.isStreaming,
+      statusText: clearStatusText ? null : (statusText ?? this.statusText),
     );
   }
 }
@@ -455,63 +473,136 @@ class AgentNotifier extends Notifier<AgentState> {
       content: text,
       tags: combinedTags,
     );
+    final streamId = 'a-${DateTime.now().millisecondsSinceEpoch + 1}';
+    final placeholderAssistant = AgentMessage(
+      id: streamId,
+      role: 'assistant',
+      content: '',
+      tags: combinedTags,
+      isStreaming: true,
+      statusText: combinedTags.isNotEmpty ? 'Analyzing workspace tools...' : 'Thinking...',
+    );
 
     final nextHistory = [...state.messages, userMsg];
     state = state.copyWith(
-      messages: nextHistory,
+      messages: [...nextHistory, placeholderAssistant],
       sending: true,
       clearError: true,
     );
 
+    void updateLiveAssistant(AgentMessage Function(AgentMessage m) updater) {
+      state = state.copyWith(
+        messages: state.messages.map((m) => m.id == streamId ? updater(m) : m).toList(),
+      );
+    }
+
     try {
       final client = ref.read(apiClientProvider);
-      final res = await client.dio.post(
-        '/api/v1/agent/chat',
+      final resp = await client.dio.post<ResponseBody>(
+        '/api/v1/agent/chat/stream',
         data: {
           'session_id': state.sessionId,
           'tags': combinedTags,
           'messages': nextHistory.map((m) => {'role': m.role, 'content': m.content}).toList(),
         },
-        options: Options(receiveTimeout: const Duration(seconds: 120)),
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(minutes: 3),
+          headers: const {'Accept': 'text/event-stream'},
+        ),
       );
 
-      final data = Map<String, dynamic>.from(res.data as Map? ?? const {});
-      final activeTags = (data['active_tags'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          combinedTags;
+      final bodyStream = resp.data?.stream;
+      if (bodyStream == null) {
+        throw Exception('Empty agent stream response.');
+      }
 
-      final assistantMsg = AgentMessage(
-        id: 'a-${DateTime.now().millisecondsSinceEpoch}',
-        role: 'assistant',
-        content: (data['reply'] ?? '').toString(),
-        tags: activeTags,
-        toolUses: (data['tool_uses'] as List<dynamic>? ?? const [])
-            .whereType<Map>()
-            .map((e) => AgentToolUse.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        pendingActions: (data['pending_actions'] as List<dynamic>? ?? const [])
-            .whereType<Map>()
-            .map((e) => AgentPendingAction.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        nextSteps: (data['deep_links'] as List<dynamic>? ?? const [])
-            .whereType<Map>()
-            .map((e) => AgentDeepLink.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        upgradePrompt: data['upgrade_prompt'] is Map
-            ? AgentUpgradePrompt.fromJson(Map<String, dynamic>.from(data['upgrade_prompt'] as Map))
-            : null,
-      );
+      var receivedDone = false;
+      final lineStream = bodyStream
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
 
-      state = state.copyWith(
-        sending: false,
-        sessionId: data['session_id']?.toString() ?? state.sessionId,
-        selectedTags: activeTags,
-        usage: data['usage'] is Map
-            ? AgentUsage.fromJson(Map<String, dynamic>.from(data['usage'] as Map))
-            : state.usage,
-        messages: [...nextHistory, assistantMsg],
-      );
+      await for (final rawLine in lineStream) {
+        final line = rawLine.trim();
+        if (line.isEmpty || !line.startsWith('data:')) continue;
+        final payload = line.substring(5).trim();
+        if (payload.isEmpty || payload == '[DONE]') continue;
+
+        Map<String, dynamic> ev;
+        try {
+          final decoded = jsonDecode(payload);
+          if (decoded is! Map) continue;
+          ev = Map<String, dynamic>.from(decoded);
+        } catch (_) {
+          continue;
+        }
+
+        final type = (ev['type'] ?? '').toString();
+        if (type == 'status') {
+          updateLiveAssistant(
+            (m) => m.copyWith(statusText: (ev['message'] ?? 'Working...').toString()),
+          );
+        } else if (type == 'tool_start') {
+          final toolName = (ev['name'] ?? 'tool').toString();
+          updateLiveAssistant(
+            (m) => m.copyWith(statusText: m.statusText ?? 'Running $toolName...'),
+          );
+        } else if (type == 'tool_done') {
+          final tu = AgentToolUse.fromJson(ev);
+          updateLiveAssistant((m) => m.copyWith(toolUses: [...m.toolUses, tu]));
+        } else if (type == 'token') {
+          final delta = (ev['text'] ?? '').toString();
+          if (delta.isEmpty) continue;
+          updateLiveAssistant(
+            (m) => m.copyWith(content: '${m.content}$delta', clearStatusText: true),
+          );
+        } else if (type == 'done') {
+          receivedDone = true;
+          final activeTags = (ev['active_tags'] as List<dynamic>?)
+                  ?.map((e) => e.toString())
+                  .toList() ??
+              combinedTags;
+          updateLiveAssistant(
+            (m) => m.copyWith(
+              content: (ev['reply'] ?? m.content).toString(),
+              tags: activeTags,
+              toolUses: (ev['tool_uses'] as List<dynamic>? ?? const [])
+                  .whereType<Map>()
+                  .map((e) => AgentToolUse.fromJson(Map<String, dynamic>.from(e)))
+                  .toList(),
+              pendingActions: (ev['pending_actions'] as List<dynamic>? ?? const [])
+                  .whereType<Map>()
+                  .map((e) => AgentPendingAction.fromJson(Map<String, dynamic>.from(e)))
+                  .toList(),
+              nextSteps: (ev['deep_links'] as List<dynamic>? ?? const [])
+                  .whereType<Map>()
+                  .map((e) => AgentDeepLink.fromJson(Map<String, dynamic>.from(e)))
+                  .toList(),
+              upgradePrompt: ev['upgrade_prompt'] is Map
+                  ? AgentUpgradePrompt.fromJson(Map<String, dynamic>.from(ev['upgrade_prompt'] as Map))
+                  : null,
+              isStreaming: false,
+              clearStatusText: true,
+            ),
+          );
+          state = state.copyWith(
+            sending: false,
+            sessionId: ev['session_id']?.toString() ?? state.sessionId,
+            selectedTags: activeTags,
+            usage: ev['usage'] is Map
+                ? AgentUsage.fromJson(Map<String, dynamic>.from(ev['usage'] as Map))
+                : state.usage,
+          );
+        } else if (type == 'error') {
+          throw Exception((ev['detail'] ?? 'Agent execution failed.').toString());
+        }
+      }
+
+      if (!receivedDone) {
+        updateLiveAssistant((m) => m.copyWith(isStreaming: false, clearStatusText: true));
+        state = state.copyWith(sending: false);
+      }
 
       // Refresh session list quietly
       client.dio.get('/api/v1/agent/sessions').then((sRes) {
@@ -524,45 +615,50 @@ class AgentNotifier extends Notifier<AgentState> {
         );
       }).catchError((_) {});
     } on DioException catch (e) {
-      final detail = e.response?.data is Map
-          ? (e.response?.data['detail'] ?? e.message)
-          : (e.message ?? 'Agent execution failed.');
-      final msg = detail.toString();
+      String msg = e.message ?? 'Agent execution failed.';
+      final errData = e.response?.data;
+      if (errData is Map) {
+        msg = (errData['detail'] ?? msg).toString();
+      } else if (errData is ResponseBody) {
+        try {
+          final raw = await utf8.decodeStream(errData.stream.cast<List<int>>());
+          final decoded = jsonDecode(raw);
+          if (decoded is Map && decoded['detail'] != null) {
+            msg = decoded['detail'].toString();
+          } else if (raw.trim().isNotEmpty) {
+            msg = raw.trim();
+          }
+        } catch (_) {}
+      }
       final lower = msg.toLowerCase();
-      final errMsg = AgentMessage(
-        id: 'err-${DateTime.now().millisecondsSinceEpoch}',
-        role: 'assistant',
-        content: msg,
-        tags: combinedTags,
-        upgradePrompt: (lower.contains('upgrade') || lower.contains('limit'))
-            ? AgentUpgradePrompt(
-                title: 'Upgrade to FounderHQ Pro',
-                message: msg,
-                ctaRoute: '/billing',
-                ctaLabel: 'View Pro Plans',
-              )
-            : null,
+      updateLiveAssistant(
+        (m) => m.copyWith(
+          id: 'err-${DateTime.now().millisecondsSinceEpoch}',
+          content: m.content.isNotEmpty ? '${m.content}\n\n$msg' : msg,
+          isStreaming: false,
+          clearStatusText: true,
+          upgradePrompt: (lower.contains('upgrade') || lower.contains('limit'))
+              ? AgentUpgradePrompt(
+                  title: 'Upgrade to FounderHQ Pro',
+                  message: msg,
+                  ctaRoute: '/billing',
+                  ctaLabel: 'View Pro Plans',
+                )
+              : null,
+        ),
       );
-      state = state.copyWith(
-        sending: false,
-        messages: [...nextHistory, errMsg],
-        error: msg,
-      );
+      state = state.copyWith(sending: false, error: msg);
     } catch (e) {
-      final msg = e.toString();
-      state = state.copyWith(
-        sending: false,
-        messages: [
-          ...nextHistory,
-          AgentMessage(
-            id: 'err-${DateTime.now().millisecondsSinceEpoch}',
-            role: 'assistant',
-            content: msg,
-            tags: combinedTags,
-          ),
-        ],
-        error: msg,
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      updateLiveAssistant(
+        (m) => m.copyWith(
+          id: 'err-${DateTime.now().millisecondsSinceEpoch}',
+          content: m.content.isNotEmpty ? '${m.content}\n\n$msg' : msg,
+          isStreaming: false,
+          clearStatusText: true,
+        ),
       );
+      state = state.copyWith(sending: false, error: msg);
     }
   }
 

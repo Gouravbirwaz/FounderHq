@@ -10,6 +10,7 @@ import '../../core/providers/campaign_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/deal_room_ws_service.dart';
 import '../../shared/razorpay_checkout_sheet.dart';
+import '../../shared/upi_app_picker_sheet.dart';
 
 class _DT {
   static Color get bg => AppTheme.darkBg;
@@ -223,9 +224,11 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                                     campaignId: _campaignId,
                                     amount: amt,
                                   );
+                              if (ctx.mounted) {
+                                setModalState(() => submitting = false);
+                                Navigator.pop(ctx);
+                              }
                               if (!mounted) return;
-                              setModalState(() => submitting = false);
-                              Navigator.pop(ctx);
                               if (ok) {
                                 _tabController.animateTo(2);
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -240,12 +243,12 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                             },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _DT.gold,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onLime,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: submitting
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : Text('CONFIRM RESERVATION', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: AppTheme.onLime, strokeWidth: 2))
+                          : Text('CONFIRM RESERVATION', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
@@ -371,7 +374,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                           },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _DT.gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onLime,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Text('SUBMIT SETTLEMENT PROOF', style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.bold)),
@@ -563,7 +566,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                       onPressed: () => _showReserveSheet(liveCamp),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _DT.gold,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onLime,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -816,7 +819,7 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                                     );
                                 if (mounted) setState(() => _signingNda = false);
                               },
-                        style: ElevatedButton.styleFrom(backgroundColor: _DT.gold, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                        style: ElevatedButton.styleFrom(backgroundColor: _DT.gold, foregroundColor: AppTheme.onLime, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                         child: Text(_signingNda ? 'SIGNING...' : 'SIGN NDA & UNLOCK', style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
                     ),
@@ -956,6 +959,52 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
     }
   }
 
+  Future<void> _payAllocationWithUpiApp(Map<String, dynamic> alloc) async {
+    final allocId = alloc['id']?.toString() ?? '';
+    final amt = (alloc['amount'] as num?)?.toDouble() ?? 0.0;
+    if (allocId.isEmpty || amt <= 0) return;
+
+    final refId = 'upi_alloc_${DateTime.now().millisecondsSinceEpoch}';
+    final upiRes = await UpiAppLauncher.pay(
+      context,
+      amount: amt,
+      referenceId: refId,
+      transactionNote: 'FounderHQ Allocation ${widget.campaign['title'] ?? ''}'.trim(),
+    );
+    if (!mounted) return;
+    if (!upiRes.succeeded) {
+      if (!upiRes.cancelled && (upiRes.errorMessage ?? '').isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(upiRes.errorMessage!), backgroundColor: _DT.down),
+        );
+      }
+      return;
+    }
+
+    final backendRes = await ref.read(campaignActionProvider.notifier).payAllocationWithUPI(
+          campaignId: _campaignId,
+          allocationId: allocId,
+          referenceId: upiRes.referenceId,
+          txnId: upiRes.txnId,
+          appName: upiRes.appName,
+          upiVerified: upiRes.verifiedSdk,
+        );
+    if (!mounted) return;
+    if (backendRes != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text((backendRes['message'] ?? 'UPI payment submitted.').toString()),
+          backgroundColor: _DT.up,
+        ),
+      );
+    } else {
+      final err = ref.read(campaignActionProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('UPI confirmation failed: ${err ?? "Unknown error"}'), backgroundColor: _DT.down),
+      );
+    }
+  }
+
   Widget _buildAllocationsTab(Map<String, dynamic> camp, String currentUserId, bool isOwner, bool isAdmin) {
     final allocAsync = ref.watch(allocationsProvider(_campaignId));
     return allocAsync.when(
@@ -1036,30 +1085,42 @@ class _CampaignDetailViewState extends ConsumerState<CampaignDetailView> with Si
                           children: [
                             Expanded(
                               child: ElevatedButton(
-                                onPressed: () => _payAllocationWithRazorpay(a),
+                                onPressed: () => _payAllocationWithUpiApp(a),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: _DT.gold,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: AppTheme.limeVolt,
+                                  foregroundColor: AppTheme.onLime,
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                                 ),
-                                child: Text('PAY RAZORPAY', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                child: Text('UPI APP', style: GoogleFonts.plusJakartaSans(fontSize: 10.5, fontWeight: FontWeight.w700)),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _payAllocationWithRazorpay(a),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(color: _DT.gold),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                                ),
+                                child: Text('RAZORPAY', style: GoogleFonts.plusJakartaSans(fontSize: 10, color: _DT.gold, fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () => _showWireSheet(a),
                                 style: OutlinedButton.styleFrom(
-                                  side: BorderSide(color: _DT.gold),
+                                  side: BorderSide(color: _DT.border),
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                                 ),
-                                child: Text('WIRE / UTR', style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: _DT.gold, fontWeight: FontWeight.bold)),
+                                child: Text('WIRE', style: GoogleFonts.plusJakartaSans(fontSize: 10, color: _DT.textMuted, fontWeight: FontWeight.w700)),
                               ),
                             ),
                             if (st == 'soft_commitment') ...[
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 2),
                               IconButton(
                                 icon: Icon(Icons.delete_outline, color: _DT.down, size: 18),
                                 onPressed: () => ref.read(campaignActionProvider.notifier).cancelAllocation(

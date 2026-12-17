@@ -164,7 +164,7 @@ class CommunityView extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         heroTag: 'community_view_fab',
         backgroundColor: AppTheme.gold,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.onLime,
         child: const Icon(Icons.add),
         onPressed: () => _showCreatePostSheet(context, ref),
       ),
@@ -379,7 +379,7 @@ class CommunityView extends ConsumerWidget {
                               },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.gold,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppTheme.onLime,
                           disabledBackgroundColor: AppTheme.textTertiary,
                           disabledForegroundColor: AppTheme.textTertiary,
                           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),

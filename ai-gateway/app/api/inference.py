@@ -178,6 +178,54 @@ async def chat_completion(req: ChatRequest, request: Request) -> Dict[str, Any]:
         _handle_gateway_error(exc)
 
 
+@router.post("/chat/stream")
+async def chat_completion_stream(req: ChatRequest, request: Request):
+    """Stream token-by-token chat completions via Server-Sent Events (SSE)."""
+    messages = [m.model_dump(exclude_none=True) for m in req.messages]
+
+    async def event_stream():
+        try:
+            async for event in ai_gateway_service.stream_chat(
+                messages=messages,
+                task_name=req.task_name,
+                mode="chat",
+                system_instruction=req.system_instruction,
+                model=req.model,
+                provider=req.provider,
+                temperature=req.temperature,
+                max_tokens=req.max_tokens,
+                json_mode=req.json_mode,
+                json_schema=req.json_schema,
+                tools=req.tools,
+                num_ctx=req.num_ctx,
+                timeout_seconds=req.timeout_seconds,
+                use_cache=req.use_cache,
+            ):
+                if await request.is_disconnected():
+                    return
+                yield f"data: {json.dumps(event, default=str)}\n\n"
+        except asyncio.CancelledError:
+            return
+        except QueueFullError as exc:
+            yield f"data: {json.dumps({'type': 'error', 'status_code': 429, 'detail': str(exc)})}\n\n"
+        except QueueTimeoutError as exc:
+            yield f"data: {json.dumps({'type': 'error', 'status_code': 503, 'detail': str(exc)})}\n\n"
+        except ProviderError as exc:
+            yield f"data: {json.dumps({'type': 'error', 'status_code': exc.status_code, 'detail': str(exc)})}\n\n"
+        except Exception as exc:
+            yield f"data: {json.dumps({'type': 'error', 'status_code': 502, 'detail': str(exc)})}\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.post("/tasks")
 async def submit_async_task(req: AsyncTaskRequest) -> Dict[str, Any]:
     """Queue an async AI inference task via RabbitMQ (with background fallback) and return task_id."""

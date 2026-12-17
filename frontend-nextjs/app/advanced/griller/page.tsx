@@ -13,49 +13,51 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-// ─── Design Tokens — Investment Terminal ───────────────────────────────────
+// ─── Design Tokens — Matte Charcoal + Lime Volt (matched to mobile AppTheme) ─
 const T = {
     // Base
-    bg:           "var(--surface-0, #09090B)",
-    surface:      "var(--surface-1, #12141A)",
-    card:         "var(--card-bg, #12141A)",
-    cardHover:    "var(--surface-2, #16181F)",
-    elevated:     "var(--surface-3, #1E222D)",
+    bg:           "var(--surface-0, #0C0D0E)",
+    surface:      "var(--surface-1, #16181A)",
+    card:         "var(--card-bg, #16181A)",
+    cardHover:    "var(--surface-2, #1F2225)",
+    elevated:     "var(--surface-3, #26292D)",
 
     // Accent
-    gold:         "var(--accent-violet, #3B82F6)",
-    goldMuted:    "var(--accent-soft, rgba(59,130,246,0.14))",
-    goldBorder:   "var(--accent-border, rgba(59,130,246,0.34))",
-    goldGlow:     "var(--accent-soft, rgba(59,130,246,0.08))",
+    gold:         "var(--accent-violet, #D5EC5C)",
+    cta:          "var(--accent-cta, #D5EC5C)",
+    contrast:     "var(--accent-contrast, #0C0D0E)",
+    goldMuted:    "var(--accent-soft, rgba(213,236,92,0.14))",
+    goldBorder:   "var(--accent-border, rgba(213,236,92,0.34))",
+    goldGlow:     "var(--accent-soft, rgba(213,236,92,0.08))",
 
     // Status
-    green:        "#10B981",
-    greenMuted:   "rgba(16,185,129,0.08)",
-    greenBorder:  "rgba(16,185,129,0.24)",
-    red:          "#EF4444",
-    redMuted:     "rgba(239,68,68,0.08)",
-    redBorder:    "rgba(239,68,68,0.24)",
+    green:        "#4ADE80",
+    greenMuted:   "rgba(74,222,128,0.08)",
+    greenBorder:  "rgba(74,222,128,0.24)",
+    red:          "#F87171",
+    redMuted:     "rgba(248,113,113,0.08)",
+    redBorder:    "rgba(248,113,113,0.24)",
     amber:        "#F59E0B",
     amberMuted:   "rgba(245,158,11,0.08)",
     amberBorder:  "rgba(245,158,11,0.24)",
 
     // Typography
-    text:         "var(--text-primary, #F4F4F5)",
-    textSecond:   "var(--text-secondary, #A1A1AA)",
-    textDim:      "var(--text-tertiary, #71717A)",
-    textGhost:    "var(--border-hover, #3F4454)",
+    text:         "var(--text-primary, #F4F5F6)",
+    textSecond:   "var(--text-secondary, #A0A5AC)",
+    textDim:      "var(--text-tertiary, #6B7077)",
+    textGhost:    "var(--border-hover, #383C42)",
 
     // Borders
-    border:       "var(--border-subtle, #1F222B)",
-    borderMid:    "var(--border-default, #27272A)",
-    borderStrong: "var(--border-hover, #3F4454)",
+    border:       "var(--border-subtle, #1E2024)",
+    borderMid:    "var(--border-default, #26292D)",
+    borderStrong: "var(--border-hover, #383C42)",
 };
 
 // Judge color identities — each maps to a distinct investment archetype
 const JUDGE_COLORS: Record<string, { accent: string; muted: string; border: string; label: string }> = {
-    vikram: { accent: "#60a5fa", muted: "rgba(96,165,250,0.06)", border: "rgba(96,165,250,0.18)", label: "METRICS" },
-    garry:  { accent: "#34d399", muted: "rgba(52,211,153,0.06)", border: "rgba(52,211,153,0.18)", label: "PRODUCT" },
-    aarav:  { accent: "#fb923c", muted: "rgba(251,146,60,0.06)",  border: "rgba(251,146,60,0.18)", label: "VISION" },
+    vikram: { accent: "#D5EC5C", muted: "rgba(213,236,92,0.08)", border: "rgba(213,236,92,0.24)", label: "METRICS" },
+    garry:  { accent: "#4ADE80", muted: "rgba(74,222,128,0.08)", border: "rgba(74,222,128,0.24)", label: "PRODUCT" },
+    aarav:  { accent: "#fb923c", muted: "rgba(251,146,60,0.08)",  border: "rgba(251,146,60,0.22)", label: "VISION" },
 };
 
 interface TermSheet {
@@ -1304,12 +1306,12 @@ export default function VCPitchGriller() {
                                                     background: isOut
                                                         ? T.red
                                                         : isSpeakingVoice || isActiveTurn
-                                                        ? "var(--accent-primary, #3b82f6)"
+                                                        ? T.cta
                                                         : T.elevated,
                                                     border: `2px solid ${T.card}`,
                                                     display: "flex", alignItems: "center", justifyContent: "center",
-                                                    color: isOut || isSpeakingVoice || isActiveTurn ? "#FFFFFF" : T.textSecond,
-                                                    boxShadow: isSpeakingVoice ? "0 0 14px var(--accent-primary, #3b82f6)" : "none",
+                                                    color: isOut ? "#FFFFFF" : (isSpeakingVoice || isActiveTurn) ? T.contrast : T.textSecond,
+                                                    boxShadow: isSpeakingVoice ? "0 0 14px var(--accent-soft, rgba(213,236,92,0.45))" : "none",
                                                 }}>
                                                     {isOut ? <MicOff size={13} /> : <AudioLines size={14} />}
                                                 </div>
@@ -1709,9 +1711,9 @@ export default function VCPitchGriller() {
                                                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                             <div style={{
                                                                 width: 24, height: 24, borderRadius: "50%",
-                                                                background: isJudge ? T.goldMuted : "var(--accent-primary, #3b82f6)",
+                                                                background: isJudge ? T.goldMuted : T.cta,
                                                                 border: `1px solid ${isJudge ? T.goldBorder : "transparent"}`,
-                                                                color: isJudge ? T.gold : "#FFFFFF",
+                                                                color: isJudge ? T.gold : T.contrast,
                                                                 display: "flex", alignItems: "center", justifyContent: "center",
                                                                 flexShrink: 0,
                                                             }}>
@@ -1728,9 +1730,9 @@ export default function VCPitchGriller() {
 
                                                     <div style={{
                                                         marginLeft: 32,
-                                                        background: isJudge ? T.surface : "var(--accent-soft, rgba(59,130,246,0.12))",
+                                                        background: isJudge ? T.surface : "var(--accent-soft, rgba(213,236,92,0.14))",
                                                         border: `1px solid ${isJudge ? T.borderMid : T.goldBorder}`,
-                                                        borderRadius: 14,
+                                                        borderRadius: 16,
                                                         padding: "10px 13px",
                                                     }}>
                                                         {msg.isVoice && (

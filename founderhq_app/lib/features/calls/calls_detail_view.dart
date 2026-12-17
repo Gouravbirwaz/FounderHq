@@ -275,7 +275,7 @@ class _CallDetailViewState extends ConsumerState<CallDetailView> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.gold,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onLime,
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),

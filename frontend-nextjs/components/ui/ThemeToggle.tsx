@@ -19,7 +19,7 @@ export function ThemeToggle({ showLabel = false }: { showLabel?: boolean }) {
     );
 
     const isDark = resolvedTheme === "dark";
-    const nextLabel = isDark ? "Switch to Executive Slate (Light)" : "Switch to Obsidian (Dark)";
+    const nextLabel = isDark ? "Switch to Alabaster (Light)" : "Switch to Matte Charcoal (Dark)";
 
     return (
         <motion.button
@@ -34,7 +34,7 @@ export function ThemeToggle({ showLabel = false }: { showLabel?: boolean }) {
                 height: 36,
                 width: showLabel ? "auto" : 36,
                 padding: showLabel ? "0 12px" : 0,
-                borderRadius: 10,
+                borderRadius: 9999,
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -65,9 +65,9 @@ export function ThemeToggle({ showLabel = false }: { showLabel?: boolean }) {
                     style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
                 >
                     {isDark ? (
-                        <Sun size={15} color="#3B82F6" />
+                        <Sun size={15} color="#D5EC5C" />
                     ) : (
-                        <Moon size={15} color="#1D4ED8" />
+                        <Moon size={15} color="#557200" />
                     )}
                 </motion.div>
             </AnimatePresence>
@@ -79,7 +79,7 @@ export function ThemeToggle({ showLabel = false }: { showLabel?: boolean }) {
                     letterSpacing: "-0.01em",
                     whiteSpace: "nowrap",
                 }}>
-                    {isDark ? "Slate Light" : "Obsidian"}
+                    {isDark ? "Alabaster" : "Charcoal"}
                 </span>
             )}
         </motion.button>

@@ -86,7 +86,7 @@ export function Navbar() {
             </Link>
             <Link
               href="/register"
-              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-[var(--accent-violet)] rounded-full transition-colors duration-200 hover:bg-[var(--accent-violet)]/90"
+              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-[var(--accent-contrast)] bg-[var(--accent-cta)] rounded-full transition-opacity duration-200 hover:opacity-90"
             >
               Apply
             </Link>
@@ -134,7 +134,7 @@ export function Navbar() {
             <Link
               href="/register"
               onClick={() => setMobileOpen(false)}
-              className="block w-full text-center px-5 py-3 text-base font-semibold text-white bg-[var(--accent-violet)] rounded-full transition-colors duration-200 hover:bg-[var(--accent-violet)]/90"
+              className="block w-full text-center px-5 py-3 text-base font-bold text-[var(--accent-contrast)] bg-[var(--accent-cta)] rounded-full transition-opacity duration-200 hover:opacity-90"
             >
               Apply
             </Link>

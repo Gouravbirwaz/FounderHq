@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 @source "../components";
 @source "../app";
@@ -6,120 +6,128 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    /* ─── Color Mapping for Tailwind v4 ─── */
-    --color-violet-50: #f5f3ff;
-    --color-violet-100: #ede9fe;
-    --color-violet-200: #ddd6fe;
-    --color-violet-300: #c084fc;
-    --color-violet-400: #a855f7;
-    --color-violet-500: #7c3aed;
-    --color-violet-600: #6d28d9;
-    --color-violet-700: #5b21b6;
-    --color-violet-800: #4c1d95;
-    --color-violet-900: #2d1b4e;
+    /* ─── Color Mapping for Tailwind v4 (Matte Charcoal + Lime Volt) ─── */
+    --color-lime-volt: #d5ec5c;
+    --color-lime-bright: #e3f57a;
+    --color-lime-deep: #557200;
+    --color-charcoal-0: #0c0d0e;
+    --color-charcoal-1: #16181a;
+    --color-charcoal-2: #1f2225;
+    --color-charcoal-border: #26292d;
+
+    --color-violet-50: #f9fde6;
+    --color-violet-100: #f1fac2;
+    --color-violet-200: #e5f58a;
+    --color-violet-300: #d5ec5c;
+    --color-violet-400: #cbe63d;
+    --color-violet-500: #a3c414;
+    --color-violet-600: #779900;
+    --color-violet-700: #557200;
+    --color-violet-800: #3d5200;
+    --color-violet-900: #253300;
 
     --color-cyan-50: #ecfeff;
     --color-cyan-100: #cffafe;
     --color-cyan-200: #a5f3fc;
-    --color-cyan-300: #67e8f9;
-    --color-cyan-400: #22d3ee;
-    --color-cyan-500: #06b6d4;
-    --color-cyan-600: #0891b2;
-    --color-cyan-700: #0e7490;
-    --color-cyan-800: #155e75;
-    --color-cyan-900: #164e63;
+    --color-cyan-300: #e3f57a;
+    --color-cyan-400: #d5ec5c;
+    --color-cyan-500: #a3c414;
+    --color-cyan-600: #779900;
+    --color-cyan-700: #557200;
+    --color-cyan-800: #3d5200;
+    --color-cyan-900: #253300;
 
     --color-glass: var(--card-bg);
     --color-glass-border: var(--border-subtle);
 }
 
 :root {
-    /* ── Surface layers (Executive Slate Light — Formal & High-Visibility) ─── */
-    --surface-0: #f8fafc;      /* Slate 50 crisp off-white canvas */
-    --surface-1: #f1f5f9;      /* Slate 100 container */
-    --surface-2: #ffffff;      /* Elevated pure white surface */
-    --surface-3: #e2e8f0;      /* Slate 200 hover states */
+    /* ── Surface layers (Soft Alabaster Light — aligned with Flutter AppTheme) ─── */
+    --surface-0: #f6f7f3;      /* Alabaster canvas */
+    --surface-1: #eceee7;      /* Alabaster surface */
+    --surface-2: #ffffff;      /* Elevated pure white card */
+    --surface-3: #e4e7dc;      /* Hover / subtle pill */
 
     /* ── Theme Overrides ─── */
-    --topbar-bg: #ffffff;
-    --border-color: #cbd5e1;
+    --topbar-bg: #f6f7f3;
+    --border-color: #e0e3d8;
 
-    /* ── Accent palette (Formal Steel Cobalt + Semantic Status) ─────────── */
-    --accent-primary: #1d4ed8;  /* Cobalt 700 — high contrast on slate */
-    --accent-cta: #1d4ed8;      /* Solid CTA background */
-    --accent-contrast: #ffffff; /* Text on solid accent CTA */
-    --accent-violet: #1d4ed8;   /* Compatibility alias mapped to Deep Cobalt */
-    --accent-cyan: #2563eb;     /* Cobalt 600 */
-    --accent-emerald: #059669;  /* Emerald 600 */
+    /* ── Accent palette (Lime Volt CTA + Deep Olive accessible text) ─────────── */
+    --accent-primary: #557200;  /* Deep Olive Lime — crisp AA contrast on light */
+    --accent-cta: #d5ec5c;      /* Signature Lime Volt solid CTA background */
+    --accent-contrast: #0c0d0e; /* Matte Charcoal ink on Lime Volt fills */
+    --accent-violet: #557200;   /* Text/icon accent token for light surfaces */
+    --accent-cyan: #6d9100;     /* Olive bright */
+    --accent-emerald: #15803d;  /* Emerald 700 */
     --accent-amber: #d97706;    /* Amber 600 */
     --accent-rose: #dc2626;     /* Red 600 */
-    --accent-soft: rgba(29, 78, 216, 0.08);
-    --accent-border: rgba(29, 78, 216, 0.28);
+    --accent-soft: rgba(213, 236, 92, 0.22);
+    --accent-border: rgba(85, 114, 0, 0.28);
 
     /* ── Theme Gradients ────────────────── */
-    --gradient-gold: linear-gradient(135deg, #0f172a, #1d4ed8);
-    --gradient-gold-accent: linear-gradient(135deg, #1d4ed8, #2563eb);
+    --gradient-gold: linear-gradient(135deg, #111310, #557200);
+    --gradient-gold-accent: linear-gradient(135deg, #557200, #84a90c);
 
     /* ── Text ─────────────────────────────── */
-    --text-primary: #0f172a;   /* Slate 900 deep ink */
-    --text-secondary: #475569; /* Slate 600 */
-    --text-tertiary: #64748b;  /* Slate 500 */
+    --text-primary: #111310;   /* Charcoal Ink */
+    --text-secondary: #52564e; /* Olive Slate */
+    --text-tertiary: #7b8077;  /* Muted Sage */
 
     /* ── Borders ──────────────────────────── */
-    --border-subtle: #e2e8f0;
-    --border-default: #cbd5e1;
-    --border-hover: #94a3b8;
+    --border-subtle: #e6e8de;
+    --border-default: #e0e3d8;
+    --border-hover: #c5cab8;
 
-    /* ── Radius tokens (Aligned to Flutter AppTheme) ────── */
-    --radius-sm: 10px;
-    --radius-md: 12px;
-    --radius-lg: 14px;
-    --radius-xl: 16px;
-    --radius-2xl: 20px;
+    /* ── Radius tokens (Aligned to Flutter AppTheme 24px cards / capsule pills) ────── */
+    --radius-sm: 12px;
+    --radius-md: 14px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --radius-2xl: 26px;
 
     /* ── Card Styles ────────────────────── */
     --card-bg: #ffffff;
 }
 
 .dark {
-    /* ── Surface layers (Obsidian Command Dark — Radial UI / Telemetry) ─── */
-    --surface-0: #09090b;      /* Matte Obsidian canvas */
-    --surface-1: #12141a;      /* Deep Slate card */
-    --surface-2: #16181f;      /* Elevated surface */
-    --surface-3: #1e222d;      /* Hover / active row */
+    /* ── Surface layers (Matte Charcoal Dark — aligned 1:1 with Flutter AppTheme) ─── */
+    --surface-0: #0c0d0e;      /* Matte Charcoal canvas */
+    --surface-1: #16181a;      /* Charcoal card */
+    --surface-2: #1f2225;      /* Elevated surface */
+    --surface-3: #262a2e;      /* Hover / active row */
 
     /* ── Theme Overrides ─── */
-    --topbar-bg: #09090b;
-    --border-color: #27272a;
+    --topbar-bg: #0c0d0e;
+    --border-color: #26292d;
 
-    /* ── Accent palette (Formal Steel Cobalt + Semantic Status) ─────────── */
-    --accent-primary: #3b82f6;  /* Steel Cobalt — high visibility on dark */
-    --accent-cta: #2563eb;      /* Solid CTA background (WCAG AA w/ white text) */
-    --accent-contrast: #ffffff; /* Text on solid accent CTA */
-    --accent-violet: #3b82f6;   /* Compatibility alias mapped to Steel Cobalt */
-    --accent-cyan: #60a5fa;     /* Cobalt 400 */
-    --accent-emerald: #10b981;  /* AppTheme.emerald */
-    --accent-amber: #f59e0b;    /* Amber 500 */
-    --accent-rose: #ef4444;     /* AppTheme.roseRed */
-    --accent-soft: rgba(59, 130, 246, 0.14);
-    --accent-border: rgba(59, 130, 246, 0.34);
+    /* ── Accent palette (Lime Volt + Semantic Status) ─────────── */
+    --accent-primary: #d5ec5c;  /* Lime Volt */
+    --accent-cta: #d5ec5c;      /* Solid Lime Volt CTA background */
+    --accent-contrast: #0c0d0e; /* Dark Charcoal ink on Lime Volt fills */
+    --accent-violet: #d5ec5c;   /* Accent token mapped to Lime Volt */
+    --accent-cyan: #e3f57a;     /* Lime Volt Bright */
+    --accent-emerald: #4ade80;  /* AppTheme.emerald */
+    --accent-amber: #f59e0b;    /* AppTheme.warnAmber */
+    --accent-rose: #f87171;     /* AppTheme.roseRed */
+    --accent-soft: rgba(213, 236, 92, 0.14);
+    --accent-border: rgba(213, 236, 92, 0.34);
 
     /* ── Theme Gradients ────────────────── */
-    --gradient-gold: linear-gradient(135deg, #f4f4f5, #60a5fa);
-    --gradient-gold-accent: linear-gradient(135deg, #3b82f6, #60a5fa);
+    --gradient-gold: linear-gradient(135deg, #f4f5f6, #d5ec5c);
+    --gradient-gold-accent: linear-gradient(135deg, #d5ec5c, #e3f57a);
 
     /* ── Text ─────────────────────────────── */
-    --text-primary: #f4f4f5;   /* Zinc 100 */
-    --text-secondary: #a1a1aa; /* Zinc 400 */
-    --text-tertiary: #71717a;  /* Zinc 500 */
+    --text-primary: #f4f5f6;
+    --text-secondary: #a0a5ac;
+    --text-tertiary: #6b7077;
 
     /* ── Borders ──────────────────────────── */
-    --border-subtle: #1f222b;
-    --border-default: #27272a;
-    --border-hover: #3f4454;
+    --border-subtle: #1e2024;
+    --border-default: #26292d;
+    --border-hover: #383c42;
 
     /* ── Card Styles ────────────────────── */
-    --card-bg: #12141a;
+    --card-bg: #16181a;
 }
 
 /* ── Monochrome theme overrides ─── */
@@ -137,7 +145,7 @@ html:not(.dark).monochrome {
     --surface-0: #ffffff;
     --surface-1: #f4f4f5;
     --surface-2: #ffffff;
-    --surface-3: #e4e4e7;
+    --surface-3: #e4e7dc;
     --text-primary: #000000;
     --text-secondary: #27272a;
     --text-tertiary: #71717a;
@@ -147,6 +155,8 @@ html:not(.dark).monochrome {
     --card-bg: #ffffff;
     --topbar-bg: rgba(255, 255, 255, 0.9);
     --border-color: rgba(0, 0, 0, 0.08);
+    --accent-cta: #111310;
+    --accent-contrast: #ffffff;
 }
 
 html.dark.monochrome {
@@ -163,10 +173,12 @@ html.dark.monochrome {
     --card-bg: #0c0c0e;
     --topbar-bg: rgba(0, 0, 0, 0.9);
     --border-color: rgba(255, 255, 255, 0.08);
+    --accent-cta: #ffffff;
+    --accent-contrast: #0c0d0e;
 }
 
 body {
-    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     color: var(--text-primary);
     background: var(--surface-0);
     min-height: 100vh;
@@ -305,9 +317,9 @@ body {
     }
 
     .badge-neutral {
-        background: rgba(237, 248, 139, 0.15);
-        color: #7c3aed;
-        border: 1px solid rgba(237, 248, 139, 0.3);
+        background: var(--accent-soft);
+        color: var(--accent-violet);
+        border: 1px solid var(--accent-border);
     }
 
     /* Status pill styling */
@@ -812,7 +824,7 @@ svg {
     left: 0;
     width: 0;
     height: 1.5px;
-    background: #FF6B35;
+    background: var(--accent-violet);
     transition: width 0.25s ease;
 }
 .landing-link:hover::after {

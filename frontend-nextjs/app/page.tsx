@@ -246,12 +246,12 @@ export default function LandingPage() {
                                 Sign In
                             </Link>
                             <Link href="/register" style={{
-                                borderRadius: "6px",
-                                backgroundColor: GOLD,
+                                borderRadius: "9999px",
+                                backgroundColor: "var(--accent-cta, #D5EC5C)",
                                 padding: "8px 18px",
                                 fontSize: "12px",
                                 fontWeight: 700,
-                                color: "var(--accent-contrast, #FFFFFF)",
+                                color: "var(--accent-contrast, #0C0D0E)",
                                 letterSpacing: "0.01em",
                             }}>
                                 Apply Now
@@ -269,9 +269,9 @@ export default function LandingPage() {
                         </div>
 
                         <h1 style={{
-                            fontFamily: "Georgia, 'Times New Roman', serif",
+                            fontFamily: "'Plus Jakarta Sans', 'Outfit', sans-serif",
                             fontSize: "clamp(38px, 6vw, 72px)",
-                            fontWeight: 700,
+                            fontWeight: 800,
                             lineHeight: 1.04,
                             letterSpacing: "-0.03em",
                             color: WHITE,
@@ -298,12 +298,12 @@ export default function LandingPage() {
                                 display: "inline-flex",
                                 alignItems: "center",
                                 gap: "8px",
-                                borderRadius: "6px",
-                                backgroundColor: GOLD,
+                                borderRadius: "9999px",
+                                backgroundColor: "var(--accent-cta, #D5EC5C)",
                                 padding: "12px 24px",
                                 fontSize: "13px",
                                 fontWeight: 700,
-                                color: "var(--accent-contrast, #FFFFFF)",
+                                color: "var(--accent-contrast, #0C0D0E)",
                                 letterSpacing: "0.01em",
                             }}>
                                 Get Started Free <ArrowRight style={{ height: "14px", width: "14px" }} />
@@ -613,15 +613,15 @@ export default function LandingPage() {
                                         alignItems: "center",
                                         justifyContent: "center",
                                         gap: "6px",
-                                        borderRadius: "6px",
+                                        borderRadius: "9999px",
                                         padding: "11px 16px",
                                         fontSize: "12px",
                                         fontWeight: 700,
                                         letterSpacing: "0.01em",
                                         marginTop: "auto",
                                         ...(plan.popular
-                                            ? { backgroundColor: GOLD, color: "var(--accent-contrast, #FFFFFF)" }
-                                            : { backgroundColor: BG_LIFT, color: WHITE, border: `1px solid ${BORDER}`, borderRadius: 12 }),
+                                            ? { backgroundColor: "var(--accent-cta, #D5EC5C)", color: "var(--accent-contrast, #0C0D0E)" }
+                                            : { backgroundColor: BG_LIFT, color: WHITE, border: `1px solid ${BORDER}`, borderRadius: "9999px" }),
                                     }}>
                                         {plan.cta}
                                     </Link>
@@ -729,12 +729,12 @@ export default function LandingPage() {
                                 display: "inline-flex",
                                 alignItems: "center",
                                 gap: "8px",
-                                borderRadius: "6px",
-                                backgroundColor: GOLD,
+                                borderRadius: "9999px",
+                                backgroundColor: "var(--accent-cta, #D5EC5C)",
                                 padding: "13px 26px",
                                 fontSize: "13px",
                                 fontWeight: 700,
-                                color: "var(--accent-contrast, #FFFFFF)",
+                                color: "var(--accent-contrast, #0C0D0E)",
                             }}>
                                 Apply Now <ArrowUpRight style={{ height: "14px", width: "14px" }} />
                             </Link>

@@ -51,21 +51,21 @@ export const LEAGUE_LEGAL_NOTICE =
     "Not an investment. Credits are free, have no money value and cannot be transferred or redeemed.";
 
 const L = {
-    bg: "var(--surface-0, #09090B)",
-    surface: "var(--card-bg, #12141A)",
-    surfaceAlt: "var(--surface-2, #16181F)",
-    border: "var(--border-default, #27272A)",
-    borderMuted: "var(--border-subtle, #1F222B)",
-    gold: "var(--accent-violet, #3B82F6)",
-    amber: "var(--text-secondary, #A1A1AA)",
-    dimGold: "var(--accent-cta, #2563EB)",
-    goldWash: "var(--accent-soft, rgba(59,130,246,0.14))",
-    goldSoft: "var(--accent-soft, rgba(59,130,246,0.08))",
-    text: "var(--text-primary, #F4F4F5)",
-    textMuted: "var(--text-secondary, #A1A1AA)",
-    textDim: "var(--text-tertiary, #71717A)",
-    serif: "Georgia, 'Times New Roman', serif",
-    mono: "'DM Mono', monospace",
+    bg: "var(--surface-0, #0C0D0E)",
+    surface: "var(--card-bg, #16181A)",
+    surfaceAlt: "var(--surface-2, #1F2225)",
+    border: "var(--border-default, #26292D)",
+    borderMuted: "var(--border-subtle, #1E2024)",
+    gold: "var(--accent-violet, #D5EC5C)",
+    amber: "var(--text-secondary, #A0A5AC)",
+    dimGold: "var(--accent-cta, #D5EC5C)",
+    goldWash: "var(--accent-soft, rgba(213,236,92,0.14))",
+    goldSoft: "var(--accent-soft, rgba(213,236,92,0.08))",
+    text: "var(--text-primary, #F4F5F6)",
+    textMuted: "var(--text-secondary, #A0A5AC)",
+    textDim: "var(--text-tertiary, #6B7077)",
+    serif: "'Plus Jakarta Sans', 'Outfit', sans-serif",
+    mono: "'JetBrains Mono', 'DM Mono', monospace",
 };
 
 const DOC_TYPE_LABELS: Record<string, string> = {

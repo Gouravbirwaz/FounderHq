@@ -311,7 +311,7 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                           onPressed: () => _approveApp(appId),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.gold,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTheme.onLime,
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                             minimumSize: Size.zero,
                           ),
@@ -374,7 +374,7 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                       onPressed: () => _schedulePitch(appId),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.gold,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onLime,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
                       child: const Text('Schedule', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
@@ -450,7 +450,7 @@ class _FundraiseAdminViewState extends ConsumerState<FundraiseAdminView> with Si
                             onPressed: () => _goLive(sessionId),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.gold,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.onLime,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               minimumSize: Size.zero,
                             ),

@@ -200,7 +200,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
             onPressed: () => setState(() => _currentStep = 1),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.gold,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onLime,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             child: Row(
@@ -264,7 +264,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.gold,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onLime,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -398,7 +398,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.gold,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onLime,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -481,7 +481,7 @@ class _BottomUpRegisterSheetState extends ConsumerState<BottomUpRegisterSheet> {
                 onPressed: _isLoading ? null : _submitRegistration,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.gold,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onLime,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),

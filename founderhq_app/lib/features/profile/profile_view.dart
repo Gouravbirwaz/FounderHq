@@ -1,15 +1,14 @@
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/api_client.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/company_provider.dart';
 import '../../core/providers/theme_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/glass_card.dart';
-import '../../shared/flippable_card.dart';
 import 'visiting_card.dart';
 
 class ProfileView extends ConsumerStatefulWidget {
@@ -26,7 +25,6 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
 
   File? _localImage;
   bool _isSaving = false;
-  bool _inlineCardFlipped = false;
 
   @override
   void initState() {
@@ -37,9 +35,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   void _populateFields() {
     final user = ref.read(authProvider).user;
     if (user != null) {
-      _nameController.text = user['name'] ?? '';
-      _emailController.text = user['email'] ?? '';
-      _phoneController.text = user['phone_number'] ?? '';
+      _nameController.text = user['name']?.toString() ?? '';
+      _emailController.text = user['email']?.toString() ?? '';
+      _phoneController.text = user['phone_number']?.toString() ?? '';
     }
   }
 
@@ -54,155 +52,217 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
+    if (pickedFile != null && mounted) {
       setState(() {
         _localImage = File(pickedFile.path);
       });
     }
   }
 
-  Future<void> _saveProfile() async {
+  Future<bool> _saveProfile() async {
     setState(() => _isSaving = true);
-    
     final authNotif = ref.read(authProvider.notifier);
-    
+
     if (_localImage != null) {
       final successImg = await authNotif.uploadAvatar(_localImage!.path);
       if (!successImg && mounted) {
-         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to upload image')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to upload image')),
+        );
       }
     }
-    
+
     final successProfile = await authNotif.updateProfile(
       _nameController.text.trim(),
       _emailController.text.trim(),
       _phoneController.text.trim(),
     );
 
-    setState(() => _isSaving = false);
-
     if (mounted) {
+      setState(() => _isSaving = false);
       if (successProfile) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Profile Updated Successfully', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            content: const Text(
+              'Profile Updated Successfully',
+              style: TextStyle(color: AppTheme.onLime, fontWeight: FontWeight.w700),
+            ),
             backgroundColor: AppTheme.accentCta(context),
-          )
+          ),
         );
       } else {
         final error = ref.read(authProvider).error;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? 'Failed to update user')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error ?? 'Failed to update user')),
+        );
       }
     }
+    return successProfile;
   }
 
   ImageProvider _getAvatarImage(Map<String, dynamic>? user) {
     if (_localImage != null) {
       return FileImage(_localImage!);
     }
-    if (user != null && user['avatar_url'] != null) {
+    if (user != null && user['avatar_url'] != null && user['avatar_url'].toString().isNotEmpty) {
       final url = user['avatar_url'].toString();
-      final fullUrl = url.startsWith('http') ? url : '${const String.fromEnvironment('API_URL', defaultValue: 'https://unengaged-slatier-anibal.ngrok-free.dev')}$url';
+      final fullUrl = url.startsWith('http') ? url : '${ApiClient.resolveBaseUrl()}$url';
       return NetworkImage(fullUrl);
     }
-    return const NetworkImage('https://i.imgur.com/8QWv1xN.png'); 
+    return const NetworkImage('https://i.imgur.com/8QWv1xN.png');
   }
 
-  void _showVisitingCardDialog(BuildContext context, Map<String, dynamic> user, {String? companyName}) {
-    bool dialogFlipped = false;
-    final Color brandAccent = AppTheme.accent(context);
+  void _showEditProfileSheet(BuildContext context, Map<String, dynamic>? user) {
+    _populateFields();
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final brandAccent = AppTheme.accent(context);
+    final brandCta = AppTheme.accentCta(context);
 
-    showGeneralDialog(
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Founder Credential',
-      barrierColor: Colors.black.withValues(alpha: 0.78),
-      transitionDuration: const Duration(milliseconds: 350),
-      transitionBuilder: (context, a1, a2, child) {
-        final curve = CurvedAnimation(parent: a1, curve: Curves.easeOutBack);
-        return Transform.scale(
-          scale: curve.value,
-          child: FadeTransition(
-            opacity: a1,
-            child: child,
-          ),
-        );
-      },
-      pageBuilder: (context, anim1, anim2) {
-        return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Material(
-            color: Colors.transparent,
-            child: StatefulBuilder(
-              builder: (context, setDialogState) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+      isScrollControlled: true,
+      backgroundColor: cardCol,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetCtx) {
+        bool sheetSaving = false;
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 22,
+                right: 22,
+                top: 20,
+                bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: borderCol,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
                       children: [
-                        GestureDetector(
-                          onTap: () {
-                            setDialogState(() {
-                              dialogFlipped = !dialogFlipped;
-                            });
-                          },
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: AspectRatio(
-                              aspectRatio: 1.48,
-                              child: FlippableCard(
-                                front: VisitingCardFront(
-                                  user: user,
-                                  avatarImage: _getAvatarImage(user),
-                                  companyName: companyName,
-                                ),
-                                back: VisitingCardBack(
-                                  user: user,
-                                  companyName: companyName,
-                                ),
-                                showBack: dialogFlipped,
-                              ),
+                        Expanded(
+                          child: Text(
+                            'Edit Profile',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: titleCol,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.flip, size: 14, color: brandAccent),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Tap card to flip',
-                              style: TextStyle(
-                                color: AppTheme.textSecondary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.3,
-                              ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            await _pickImage();
+                            if (sheetCtx.mounted) setSheetState(() {});
+                          },
+                          icon: Icon(Icons.photo_camera_outlined, size: 16, color: brandAccent),
+                          label: Text(
+                            'Change Photo',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: brandAccent,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 36),
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.darkSurface,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppTheme.darkBorder),
-                            ),
-                            child: Icon(Icons.close, color: AppTheme.textPrimary, size: 22),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
+                    const SizedBox(height: 14),
+                    _CleanProfileField(
+                      label: 'Full Name',
+                      icon: Icons.person_outline,
+                      controller: _nameController,
+                      brandColor: brandAccent,
+                      fillColor: surfaceCol,
+                      borderColor: borderCol,
+                    ),
+                    const SizedBox(height: 14),
+                    _CleanProfileField(
+                      label: 'Email',
+                      icon: Icons.email_outlined,
+                      controller: _emailController,
+                      brandColor: brandAccent,
+                      fillColor: surfaceCol,
+                      borderColor: borderCol,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 14),
+                    _CleanProfileField(
+                      label: 'Phone',
+                      icon: Icons.phone_outlined,
+                      controller: _phoneController,
+                      brandColor: brandAccent,
+                      fillColor: surfaceCol,
+                      borderColor: borderCol,
+                      keyboardType: TextInputType.phone,
+                    ),
+                    const SizedBox(height: 22),
+                    ElevatedButton(
+                      onPressed: (sheetSaving || _isSaving)
+                          ? null
+                          : () async {
+                              setSheetState(() => sheetSaving = true);
+                              final ok = await _saveProfile();
+                              if (sheetCtx.mounted) {
+                                setSheetState(() => sheetSaving = false);
+                                if (ok) Navigator.of(sheetCtx).pop();
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: brandCta,
+                        foregroundColor: AppTheme.onLime,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: (sheetSaving || _isSaving)
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                color: AppTheme.onLime,
+                                strokeWidth: 2.2,
+                              ),
+                            )
+                          : Text(
+                              'Save Changes',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                    if (_localImage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'New avatar selected — tap Save Changes to upload',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(color: bodyCol, fontSize: 11.5),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -213,15 +273,29 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final user = ref.watch(authProvider).user;
     final companiesAsync = ref.watch(myCompaniesProvider);
     final activeCompany = companiesAsync.value?['active_company'] as Map?;
-    final String? primaryCompanyName = activeCompany?['company_name']?.toString();
+    final primaryCompanyName = activeCompany?['company_name']?.toString();
 
     final themeMode = ref.watch(themeModeProvider);
     final isDarkMode = themeMode == ThemeMode.dark;
-    final Color brandAccent = AppTheme.accent(context);
-    final Color brandCta = AppTheme.accentCta(context);
-    final Color titleCol = AppTheme.titleColor(context);
-    final Color bodyCol = AppTheme.bodyColor(context);
-    final Color borderCol = AppTheme.border(context);
+    final brandAccent = AppTheme.accent(context);
+    final brandCta = AppTheme.accentCta(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+
+    final displayName = (user?['name']?.toString().trim().isNotEmpty == true)
+        ? user!['name'].toString()
+        : 'Founder';
+    final role = (user?['role']?.toString() ?? 'founder').toUpperCase();
+    final email = (user?['email']?.toString().trim().isNotEmpty == true)
+        ? user!['email'].toString()
+        : 'Not added';
+    final phone = (user?['phone_number']?.toString().trim().isNotEmpty == true)
+        ? user!['phone_number'].toString()
+        : 'Not added';
+    final verified = user?['vetting_badge'] == true;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -230,14 +304,21 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         elevation: 0,
         centerTitle: false,
         automaticallyImplyLeading: false,
-        leadingWidth: Navigator.canPop(context) ? 56 : 64,
+        leadingWidth: Navigator.canPop(context) ? 56 : 0,
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: Icon(Icons.arrow_back_ios, color: titleCol, size: 20),
                 onPressed: () => Navigator.of(context).pop(),
               )
-            : const SizedBox.shrink(),
-        title: Text('Profile', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 20, color: titleCol)),
+            : null,
+        title: Text(
+          'Profile',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w800,
+            fontSize: 21,
+            color: titleCol,
+          ),
+        ),
       ),
       body: GlowingBackground(
         child: RefreshIndicator(
@@ -250,292 +331,400 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
           backgroundColor: AppTheme.card(context),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Large Interactive Founder Credential Card
-              if (user != null) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'FOUNDER CARD',
-                      style: GoogleFonts.jetBrainsMono(
-                        color: AppTheme.mutedColor(context),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => _showVisitingCardDialog(context, user, companyName: primaryCompanyName),
-                      child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── Clean Identity Header Card ─────────────────────────────────
+                GlassCard(
+                  padding: 20,
+                  child: Column(
+                    children: [
+                      Row(
                         children: [
-                          Icon(Icons.open_in_full, size: 13, color: brandAccent),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Expand',
-                            style: GoogleFonts.inter(
-                              color: brandAccent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                          GestureDetector(
+                            onTap: () => _showEditProfileSheet(context, user),
+                            child: Stack(
+                              children: [
+                                Container(
+                                  width: 68,
+                                  height: 68,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: brandAccent, width: 2),
+                                    image: DecorationImage(
+                                      image: _getAvatarImage(user),
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: brandCta,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: AppTheme.card(context), width: 2),
+                                    ),
+                                    child: const Icon(
+                                      Icons.camera_alt_rounded,
+                                      color: AppTheme.onLime,
+                                      size: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          color: titleCol,
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.3,
+                                        ),
+                                      ),
+                                    ),
+                                    if (verified) ...[
+                                      const SizedBox(width: 6),
+                                      Icon(Icons.verified, color: brandAccent, size: 17),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  primaryCompanyName?.isNotEmpty == true
+                                      ? primaryCompanyName!
+                                      : email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: bodyCol,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accentSoft(context),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    role,
+                                    style: GoogleFonts.jetBrainsMono(
+                                      color: brandAccent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.9,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                GestureDetector(
-                  onTap: () => setState(() => _inlineCardFlipped = !_inlineCardFlipped),
-                  child: AspectRatio(
-                    aspectRatio: 1.48,
-                    child: FlippableCard(
-                      front: VisitingCardFront(
-                        user: user,
-                        avatarImage: _getAvatarImage(user),
-                        companyName: primaryCompanyName,
+                      const SizedBox(height: 18),
+
+                      // Clean Action Bar: Edit Profile + On-Demand Dynamic Card Generator
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _showEditProfileSheet(context, user),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: titleCol,
+                                backgroundColor: surfaceCol,
+                                side: BorderSide(color: borderCol),
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                shape: const StadiumBorder(),
+                              ),
+                              icon: const Icon(Icons.edit_outlined, size: 16),
+                              label: Text(
+                                'Edit Profile',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (user != null) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => showDynamicCardGenerator(
+                                  context,
+                                  user: user,
+                                  avatarImage: _getAvatarImage(user),
+                                  activeCompany: activeCompany,
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: brandCta,
+                                  foregroundColor: AppTheme.onLime,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(vertical: 13),
+                                  shape: const StadiumBorder(),
+                                ),
+                                icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+                                label: Text(
+                                  'Generate Card',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      back: VisitingCardBack(
-                        user: user,
-                        companyName: primaryCompanyName,
-                      ),
-                      showBack: _inlineCardFlipped,
-                    ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 22),
-              ],
+                const SizedBox(height: 14),
 
-              // Avatar Quick Change Row
-              GlassCard(
-                padding: 14,
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: _pickImage,
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: borderCol, width: 2),
-                              image: DecorationImage(
-                                image: _getAvatarImage(user),
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: brandCta,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.camera_alt, color: AppTheme.textPrimary, size: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?['name']?.toString() ?? 'Founder',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(color: titleCol, fontSize: 16, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Tap photo to update avatar',
-                            style: TextStyle(color: bodyCol, fontSize: 11.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Dual-Theme Appearance Switch
-              GlassCard(
-                padding: 16,
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppTheme.accentSoft(context),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        isDarkMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                        color: brandAccent,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Theme',
-                            style: TextStyle(color: titleCol, fontSize: 14, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isDarkMode ? 'Obsidian Dark' : 'Executive Slate',
-                            style: TextStyle(color: bodyCol, fontSize: 11.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch.adaptive(
-                      value: !isDarkMode,
-                      activeThumbColor: brandCta,
-                      onChanged: (useLight) {
-                        ref.read(themeModeProvider.notifier).setThemeMode(
-                              useLight ? ThemeMode.light : ThemeMode.dark,
-                            );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Form Glass Card
-              GlassCard(
-                padding: 24,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _CustomTextField(
-                      label: 'Full Name',
-                      icon: Icons.person_outline,
-                      controller: _nameController,
-                      brandColor: brandAccent,
-                    ),
-                    const SizedBox(height: 20),
-
-                    _CustomTextField(
-                      label: 'E-Mail',
-                      icon: Icons.email_outlined,
-                      controller: _emailController,
-                      brandColor: brandAccent,
-                    ),
-                    const SizedBox(height: 20),
-
-                    _CustomTextField(
-                      label: 'Phone No',
-                      icon: Icons.phone_outlined,
-                      controller: _phoneController,
-                      brandColor: brandAccent,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 30),
-
-                    // Edit Profile Button
-                    ElevatedButton(
-                      onPressed: _isSaving ? null : _saveProfile,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: brandCta,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
+                // ── Clean Account Details Card ──────────────────────────────────
+                GlassCard(
+                  padding: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ACCOUNT DETAILS',
+                        style: GoogleFonts.jetBrainsMono(
+                          color: mutedCol,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
                         ),
-                        elevation: 0,
                       ),
-                      child: _isSaving 
-                        ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppTheme.textPrimary, strokeWidth: 2))
-                        : const Text('Save Changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 32),
-
-              // Sign Out button
-              Center(
-                child: ElevatedButton(
-                  onPressed: () async {
-                    await ref.read(authProvider.notifier).logout();
-                    if (context.mounted) {
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent.withValues(alpha: 0.15),
-                    foregroundColor: Colors.redAccent,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                      const SizedBox(height: 10),
+                      _DetailRow(
+                        icon: Icons.email_outlined,
+                        label: 'Email',
+                        value: email,
+                        titleCol: titleCol,
+                        bodyCol: bodyCol,
+                      ),
+                      Divider(height: 18, color: borderCol),
+                      _DetailRow(
+                        icon: Icons.phone_outlined,
+                        label: 'Phone',
+                        value: phone,
+                        titleCol: titleCol,
+                        bodyCol: bodyCol,
+                      ),
+                      if (primaryCompanyName?.isNotEmpty == true) ...[
+                        Divider(height: 18, color: borderCol),
+                        _DetailRow(
+                          icon: Icons.business_outlined,
+                          label: 'Active Venture',
+                          value: primaryCompanyName!,
+                          titleCol: titleCol,
+                          bodyCol: bodyCol,
+                        ),
+                      ],
+                    ],
                   ),
-                  child: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+
+                // ── Dual-Theme Appearance Switch ────────────────────────────────
+                GlassCard(
+                  padding: 16,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentSoft(context),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          isDarkMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                          color: brandAccent,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Appearance',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: titleCol,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isDarkMode ? 'Matte Charcoal' : 'Soft Alabaster',
+                              style: GoogleFonts.plusJakartaSans(color: bodyCol, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        value: !isDarkMode,
+                        activeThumbColor: brandCta,
+                        onChanged: (useLight) {
+                          ref.read(themeModeProvider.notifier).setThemeMode(
+                                useLight ? ThemeMode.light : ThemeMode.dark,
+                              );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // ── Sign Out Pill ───────────────────────────────────────────────
+                Center(
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      await ref.read(authProvider.notifier).logout();
+                      if (context.mounted) {
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.roseRed.withValues(alpha: 0.14),
+                      foregroundColor: AppTheme.roseRed,
+                      elevation: 0,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 13),
+                    ),
+                    icon: const Icon(Icons.logout_rounded, size: 16),
+                    label: Text(
+                      'Sign Out',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
 }
 
-class _CustomTextField extends StatelessWidget {
+class _DetailRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color titleCol;
+  final Color bodyCol;
+
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.titleCol,
+    required this.bodyCol,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: bodyCol),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              color: bodyCol,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                color: titleCol,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CleanProfileField extends StatelessWidget {
   final String label;
   final IconData icon;
   final TextEditingController controller;
   final Color brandColor;
+  final Color fillColor;
+  final Color borderColor;
   final TextInputType keyboardType;
 
-  const _CustomTextField({
+  const _CleanProfileField({
     required this.label,
     required this.icon,
     required this.controller,
     required this.brandColor,
+    required this.fillColor,
+    required this.borderColor,
     this.keyboardType = TextInputType.text,
   });
 
   @override
   Widget build(BuildContext context) {
     final textCol = AppTheme.titleColor(context);
-    final borderCol = AppTheme.border(context);
+    final labelCol = AppTheme.bodyColor(context);
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      style: TextStyle(color: textCol, fontSize: 16),
+      style: GoogleFonts.plusJakartaSans(color: textCol, fontSize: 14.5, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: brandColor, fontSize: 14),
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        prefixIcon: Icon(icon, color: brandColor),
+        labelStyle: GoogleFonts.plusJakartaSans(color: labelCol, fontSize: 13),
+        filled: true,
+        fillColor: fillColor,
+        prefixIcon: Icon(icon, color: brandColor, size: 19),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(color: borderCol, width: 1),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: borderColor, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(color: brandColor, width: 2),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: brandColor, width: 1.6),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       ),
     );
   }

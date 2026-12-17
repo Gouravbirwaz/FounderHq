@@ -14,7 +14,7 @@ interface GlassCardProps extends Omit<HTMLMotionProps<"div">, "style"> {
 const BORDER_ACCENTS: Record<string, string> = {
     violet: "var(--accent-border)",
     cyan: "var(--border-hover)",
-    emerald: "rgba(16, 185, 129, 0.35)",
+    emerald: "rgba(74, 222, 128, 0.35)",
     amber: "var(--border-hover)",
     none: "var(--border-default)",
 };

@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dio/dio.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:upi_india/upi_india.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../shared/glass_card.dart';
+import '../../shared/upi_app_picker_sheet.dart';
 
 class RechargeView extends ConsumerStatefulWidget {
   const RechargeView({Key? key}) : super(key: key);
@@ -22,7 +20,6 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
   );
   String _currentStep = "idle"; // "idle" | "processing" | "success"
   double _rechargeAmount = 0.0;
-  final UpiIndia _upiIndia = UpiIndia();
 
   void _selectQuickAmount(String amt) {
     setState(() {
@@ -44,9 +41,27 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
       _currentStep = "processing";
     });
 
-    // Generate reference ID and execute UPI payment via deep link
     final refId = 'upi_pay_${DateTime.now().millisecondsSinceEpoch}';
-    await _executeDirectUpiLink(amt, refId);
+    final upiRes = await UpiAppLauncher.pay(
+      context,
+      amount: amt,
+      referenceId: refId,
+      transactionNote: 'Recharge FounderHQ Vault',
+    );
+    if (!mounted) return;
+
+    if (!upiRes.succeeded) {
+      setState(() => _currentStep = "idle");
+      if (!upiRes.cancelled && (upiRes.errorMessage ?? '').isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(upiRes.errorMessage!)),
+        );
+      }
+      return;
+    }
+
+    final finalRef = (upiRes.txnId?.isNotEmpty == true) ? upiRes.txnId! : upiRes.referenceId;
+    await _postRechargeToBackend(finalRef);
   }
 
   Future<void> _postRechargeToBackend(String refId) async {
@@ -77,66 +92,6 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
         context,
       ).showSnackBar(SnackBar(content: Text(errorMsg)));
     }
-  }
-
-  Future<void> _executeDirectUpiLink(double amt, String refId) async {
-    final receiverId = dotenv.get(
-      'UPI_RECEIVER_ID',
-      fallback: 'founderhq@yesbank',
-    );
-    final receiverName = dotenv.get('UPI_RECEIVER_NAME', fallback: 'FounderHQ');
-
-    // Extract bank name from UPI ID
-    String bankName = 'Bank';
-    if (receiverId.contains('@')) {
-      final bankCode = receiverId.split('@')[1];
-      bankName = _getBankNameFromCode(bankCode);
-    }
-
-    // Include bank name in payee name for display
-    final displayName = '$receiverName - $bankName';
-
-    final upiUri = Uri.parse(
-      "upi://pay?pa=$receiverId&pn=${Uri.encodeComponent(displayName)}&am=${amt.toStringAsFixed(2)}&tr=$refId&cu=INR&tn=Recharge+FounderHQ",
-    );
-
-    try {
-      final launched = await launchUrl(
-        upiUri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!launched) {
-        throw Exception("Could not launch deep link");
-      }
-      await _postRechargeToBackend(refId);
-    } catch (e) {
-      setState(() {
-        _currentStep = "idle";
-      });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("No supported UPI apps found: ${e.toString()}")),
-      );
-    }
-  }
-
-  String _getBankNameFromCode(String code) {
-    final bankMap = {
-      'yesbank': 'Yes Bank',
-      'okhdfcbank': 'HDFC Bank',
-      'ibl': 'ICICI Bank',
-      'utbi': 'Axis Bank',
-      'airtelpaymentsbank': 'Airtel Payments Bank',
-      'aubank': 'AU Bank',
-      'barodampay': 'Bank of Baroda',
-      'federal': 'Federal Bank',
-      'googleplay': 'Google Pay',
-      'oksbi': 'SBI',
-      'okaxis': 'Axis Bank',
-      'okicic': 'ICICI Bank',
-    };
-    return bankMap[code] ??
-        code.replaceAll(RegExp(r'[^a-zA-Z]'), '').toUpperCase();
   }
 
   @override
@@ -276,7 +231,7 @@ class _RechargeViewState extends ConsumerState<RechargeView> {
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.techBlue,
-            foregroundColor: Colors.white,
+            foregroundColor: AppTheme.onLime,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),

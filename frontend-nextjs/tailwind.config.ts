@@ -47,7 +47,7 @@ const config: Config = {
         "glass-border": "var(--border-subtle)",
       },
       fontFamily: {
-        sans: ["Outfit", "Inter", "system-ui", "sans-serif"],
+        sans: ["Plus Jakarta Sans", "Outfit", "Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "DM Mono", "monospace"],
       },
       letterSpacing: {

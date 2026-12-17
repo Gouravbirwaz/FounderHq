@@ -392,9 +392,9 @@ export function SafeGeneratorModal({
                                 disabled={loading}
                                 style={{
                                     padding: "10px 22px",
-                                    borderRadius: "8px",
-                                    backgroundColor: "var(--accent-violet, #FFFFFF)",
-                                    color: "var(--accent-contrast, #FFFFFF)",
+                                    borderRadius: "9999px",
+                                    backgroundColor: "var(--accent-cta, #D5EC5C)",
+                                    color: "var(--accent-contrast, #0C0D0E)",
                                     border: "none",
                                     fontWeight: 700,
                                     fontSize: "12px",

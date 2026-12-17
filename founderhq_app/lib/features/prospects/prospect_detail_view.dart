@@ -586,7 +586,7 @@ class _ProspectDetailViewState extends ConsumerState<ProspectDetailView> {
                       label: Text('CONTACT LEAD', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.gold,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onLime,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),

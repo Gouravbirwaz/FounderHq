@@ -108,7 +108,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
           IconButton(
             onPressed: _syncFeeds,
             icon: _refreshing
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: AppTheme.accent(context), strokeWidth: 2))
                 : Icon(Icons.refresh, color: AppTheme.textSecondary, size: 20),
             tooltip: 'Sync Live Feeds',
           ),
@@ -119,7 +119,7 @@ class _NewsViewState extends ConsumerState<NewsView> {
         backgroundColor: AppTheme.darkCard,
         onRefresh: _syncFeeds,
         child: newsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+          loading: () => Center(child: CircularProgressIndicator(color: AppTheme.accent(context), strokeWidth: 2)),
           error: (err, _) => ListView(
             children: [
               SizedBox(

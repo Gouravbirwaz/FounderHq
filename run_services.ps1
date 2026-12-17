@@ -36,7 +36,7 @@ function Stop-Servers {
 # Set environment variables for cross-service imports and default config
 $env:PYTHONPATH = "$RootDir;$RootDir\backend-python"
 $env:PYTHONIOENCODING = "utf-8"
-$env:MONGO_URL = "mongodb://localhost:27017"
+$env:MONGO_URL = "mongodb://localhost:27017/?directConnection=true"
 $env:DB_NAME = "founderhq"
 $env:JWT_SECRET = "founderhq-super-secret-key-2024"
 $env:AGENTIC_SERVICE_URL = "http://localhost:8004"
@@ -86,8 +86,8 @@ foreach ($service in $services) {
 }
 
 echo "`nAll services are starting in the background. Logs are in each service directory."
-echo "- Frontend Web (App): http://127.0.0.1:3000"
-echo "- Admin Panel: http://127.0.0.1:3001"
+echo "- Frontend Web (App): http://localhost:3000"
+echo "- Admin Panel: http://localhost:3001"
 echo "- Core Backend Server: http://127.0.0.1:8000"
 echo "- Fundraising Service: http://127.0.0.1:8007"
 echo "- Market Service: http://127.0.0.1:8008"

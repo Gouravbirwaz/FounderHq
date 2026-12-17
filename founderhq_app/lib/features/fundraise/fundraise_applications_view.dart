@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:upi_india/upi_india.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:dio/dio.dart';
 import '../../core/providers/fundraise_provider.dart';
-import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/providers/auth_provider.dart';
 import '../../core/providers/campaign_provider.dart';
+import '../../shared/upi_app_picker_sheet.dart';
 import 'fundraise_apply_view.dart';
 import 'fundraise_admin_view.dart';
 import 'fundraise_session_detail_view.dart';
@@ -108,167 +105,32 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
 
   bool _isLoading = false;
 
-  String _getBankNameFromCode(String code) {
-    final bankMap = {
-      'yesbank': 'Yes Bank',
-      'okhdfcbank': 'HDFC Bank',
-      'ibl': 'ICICI Bank',
-      'utbi': 'Axis Bank',
-      'airtelpaymentsbank': 'Airtel Payments Bank',
-      'aubank': 'AU Bank',
-      'barodampay': 'Bank of Baroda',
-      'federal': 'Federal Bank',
-      'googleplay': 'Google Pay',
-      'oksbi': 'SBI',
-      'okaxis': 'Axis Bank',
-      'okicic': 'ICICI Bank',
-    };
-    return bankMap[code] ?? code.replaceAll(RegExp(r'[^a-zA-Z]'), '').toUpperCase();
-  }
-
   void _paySlotFeeWithUPI(String appId, String companyName, double amount) async {
     setState(() => _isLoading = true);
-    
     final refId = 'upi_slot_${DateTime.now().millisecondsSinceEpoch}';
-    final receiverId = dotenv.get('UPI_RECEIVER_ID', fallback: 'founderhq@yesbank');
-    final receiverName = dotenv.get('UPI_RECEIVER_NAME', fallback: 'FounderHQ');
-
-    // Extract bank name from UPI ID
-    String bankName = 'Bank';
-    if (receiverId.contains('@')) {
-      final bankCode = receiverId.split('@')[1];
-      bankName = _getBankNameFromCode(bankCode);
-    }
-    final displayName = '$receiverName - $bankName';
-
     try {
-      final upiIndia = UpiIndia();
-      final apps = await upiIndia.getAllUpiApps(mandatoryTransactionId: false);
-      
-      if (apps.isEmpty) {
-        await _executeDirectUpiLinkFallback(appId, companyName, amount, refId, displayName);
-        return;
-      }
-
-      if (!mounted) return;
-      final selectedApp = await showModalBottomSheet<UpiApp>(
-        context: context,
-        backgroundColor: AppTheme.charcoal,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (context) {
-          return Container(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'SELECT UPI PAYMENT APP',
-                  style: GoogleFonts.inter(
-                    color: AppTheme.textSecondary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 16,
-                  ),
-                  itemCount: apps.length,
-                  itemBuilder: (context, idx) {
-                    final app = apps[idx];
-                    return GestureDetector(
-                      onTap: () => Navigator.pop(context, app),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.memory(
-                            app.icon,
-                            width: 40,
-                            height: 40,
-                            errorBuilder: (c, e, s) => Icon(Icons.payment, color: AppTheme.textPrimary, size: 40),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            app.name,
-                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      );
-
-      if (selectedApp == null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      final UpiResponse response = await upiIndia.startTransaction(
-        app: selectedApp,
-        receiverUpiId: receiverId,
-        receiverName: receiverName,
-        transactionRefId: refId,
-        transactionNote: 'Venture Slot Fee Payment',
+      final upiRes = await UpiAppLauncher.pay(
+        context,
         amount: amount,
+        referenceId: refId,
+        transactionNote: 'Venture Slot Fee Payment',
       );
-
-      if (response.status == UpiPaymentStatus.SUCCESS) {
-        await _confirmPaymentOnBackend(appId, companyName, amount, refId);
-      } else {
-        throw Exception("UPI transaction status is ${response.status}");
-      }
-    } catch (e) {
-      try {
-        await _executeDirectUpiLinkFallback(appId, companyName, amount, refId, displayName);
-      } catch (fallbackError) {
-        String errorMsg = "UPI Transaction failed";
-        if (fallbackError is DioException) {
-          errorMsg = fallbackError.response?.data?['detail'] ?? errorMsg;
-        } else {
-          errorMsg = fallbackError.toString();
+      if (!mounted) return;
+      if (!upiRes.succeeded) {
+        if (!upiRes.cancelled && (upiRes.errorMessage ?? '').isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(upiRes.errorMessage!)),
+          );
         }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMsg)));
-        }
+        return;
       }
+      final finalRef = (upiRes.txnId?.isNotEmpty == true) ? upiRes.txnId! : upiRes.referenceId;
+      await _confirmPaymentOnBackend(appId, companyName, amount, finalRef);
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
-  }
-
-  Future<void> _executeDirectUpiLinkFallback(
-      String appId, String companyName, double amount, String refId, String displayName) async {
-    final receiverId = dotenv.get('UPI_RECEIVER_ID', fallback: 'founderhq@yesbank');
-    final upiUri = Uri.parse(
-      "upi://pay?pa=$receiverId&pn=${Uri.encodeComponent(displayName)}&am=${amount.toStringAsFixed(2)}&tr=$refId&cu=INR&tn=Venture+Slot+Fee+Payment",
-    );
-
-    final launched = await launchUrl(
-      upiUri,
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched) {
-      throw Exception("Could not launch UPI deep link fallback");
-    }
-    await _confirmPaymentOnBackend(appId, companyName, amount, refId);
   }
 
   Future<void> _confirmPaymentOnBackend(
@@ -634,9 +496,10 @@ class _FundraiseApplicationsViewState extends ConsumerState<FundraiseApplication
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                                   ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.greenAccent,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    backgroundColor: AppTheme.limeVolt,
+                                    foregroundColor: AppTheme.onLime,
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                                   ),
                                 ),
                               ],

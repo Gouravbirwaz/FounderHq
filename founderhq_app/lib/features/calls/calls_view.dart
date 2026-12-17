@@ -296,7 +296,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onLime,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -583,7 +583,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
                               label: Text("LAUNCH", style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold)),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppTheme.gold,
-                                foregroundColor: Colors.white,
+                                foregroundColor: AppTheme.onLime,
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),

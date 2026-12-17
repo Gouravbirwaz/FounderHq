@@ -1,8 +1,10 @@
+import json
 import os
 from typing import Any, Dict, List, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -40,6 +42,20 @@ def _agentic_urls() -> List[str]:
     return urls
 
 
+def _build_proxy_headers(
+    credentials: HTTPAuthorizationCredentials,
+    user: User,
+    db: Session,
+) -> Dict[str, str]:
+    pro_flag = is_paid_user(user, db)
+    credits_val = float(getattr(user, "call_credits", 0.0) or 0.0)
+    return {
+        "Authorization": f"Bearer {credentials.credentials}",
+        "X-FounderHQ-Pro": "true" if pro_flag else "false",
+        "X-FounderHQ-Credits": str(credits_val),
+    }
+
+
 async def _proxy(
     method: str,
     path: str,
@@ -48,13 +64,7 @@ async def _proxy(
     db: Session,
     json_body: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    pro_flag = is_paid_user(user, db)
-    credits_val = float(getattr(user, "call_credits", 0.0) or 0.0)
-    headers = {
-        "Authorization": f"Bearer {credentials.credentials}",
-        "X-FounderHQ-Pro": "true" if pro_flag else "false",
-        "X-FounderHQ-Credits": str(credits_val),
-    }
+    headers = _build_proxy_headers(credentials, user, db)
     client = _get_client()
     last_exc: Optional[Exception] = None
     for base in _agentic_urls():
@@ -132,6 +142,69 @@ async def agent_chat(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ):
     return await _proxy("POST", "/chat", credentials, user, db, json_body=body.model_dump())
+
+
+@router.post("/chat/stream")
+async def agent_chat_stream(
+    body: AgentChatBody,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_sql_db),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+):
+    headers = _build_proxy_headers(credentials, user, db)
+    payload = body.model_dump()
+    client = _get_client()
+
+    # Open upstream stream before returning StreamingResponse so 4xx errors (e.g. 402 limit)
+    # surface as proper HTTP status codes cleanly.
+    chosen_stream = None
+    last_exc: Optional[Exception] = None
+    for base in _agentic_urls():
+        url = f"{base}/api/v1/ai/copilot/chat/stream"
+        try:
+            cm = client.stream("POST", url, headers=headers, json=payload, timeout=180.0)
+            resp = await cm.__aenter__()
+            if resp.status_code >= 400:
+                raw_body = (await resp.aread()).decode("utf-8", errors="replace")
+                await cm.__aexit__(None, None, None)
+                try:
+                    detail = json.loads(raw_body).get("detail", raw_body)
+                except Exception:
+                    detail = raw_body
+                raise HTTPException(status_code=resp.status_code, detail=detail)
+            chosen_stream = (cm, resp)
+            break
+        except HTTPException:
+            raise
+        except httpx.RequestError as exc:
+            last_exc = exc
+            continue
+
+    if chosen_stream is None:
+        raise HTTPException(status_code=503, detail=f"Agentic service unavailable: {str(last_exc)}")
+
+    cm, resp = chosen_stream
+
+    async def sse_proxy():
+        try:
+            async for chunk in resp.aiter_bytes():
+                if await request.is_disconnected():
+                    break
+                if chunk:
+                    yield chunk
+        finally:
+            await cm.__aexit__(None, None, None)
+
+    return StreamingResponse(
+        sse_proxy(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 class AgentConfirmBody(BaseModel):

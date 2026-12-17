@@ -22,14 +22,14 @@ class VT {
   static const Color emerald = AppTheme.emerald;
   static const Color danger = AppTheme.roseRed;
 
-  static const BorderRadius cardRadius = BorderRadius.all(Radius.circular(14));
-  static const BorderRadius controlRadius = BorderRadius.all(Radius.circular(12));
-  static const BorderRadius badgeRadius = BorderRadius.all(Radius.circular(8));
+  static const BorderRadius cardRadius = BorderRadius.all(Radius.circular(22));
+  static const BorderRadius controlRadius = BorderRadius.all(Radius.circular(999));
+  static const BorderRadius badgeRadius = BorderRadius.all(Radius.circular(999));
   static const RoundedRectangleBorder sheetShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   );
   static const RoundedRectangleBorder dialogShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(18)),
+    borderRadius: BorderRadius.all(Radius.circular(24)),
   );
 
   static BoxDecoration boxDecoration({
@@ -157,25 +157,25 @@ class VPrimaryButton extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18, vertical: compact ? 10 : 14),
         decoration: BoxDecoration(
-          color: onPressed == null ? VT.surface : AppTheme.textPrimary,
+          color: onPressed == null ? VT.surface : AppTheme.limeVolt,
           borderRadius: VT.controlRadius,
           border: Border.all(
-            color: onPressed == null ? VT.border : AppTheme.textPrimary,
+            color: onPressed == null ? VT.border : AppTheme.limeVolt,
             width: 1,
           ),
         ),
         alignment: Alignment.center,
         child: loading
-            ? SizedBox(
+            ? const SizedBox(
                 width: 15,
                 height: 15,
-                child: CircularProgressIndicator(strokeWidth: 2, color: VT.bg),
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.onLime),
               )
             : Text(
                 label.toUpperCase(),
                 style: VT.mono(
                   compact ? 10 : 11,
-                  color: onPressed == null ? VT.dim : VT.bg,
+                  color: onPressed == null ? VT.dim : AppTheme.onLime,
                   weight: FontWeight.w700,
                 ),
               ),

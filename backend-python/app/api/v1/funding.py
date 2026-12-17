@@ -156,6 +156,13 @@ class WireSubmissionRequest(BaseModel):
     notes: Optional[str] = None
 
 
+class UpiAllocationRequest(BaseModel):
+    reference_id: str
+    txn_id: Optional[str] = None
+    app_name: Optional[str] = None
+    upi_verified: bool = False
+
+
 class NDASignRequest(BaseModel):
     confirm_full_name: str
 
@@ -185,6 +192,28 @@ def _naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
     if dt.tzinfo is not None:
         return dt.replace(tzinfo=None)
     return dt
+
+
+def _spawn_background(coro) -> None:
+    """Fire-and-forget async side effect without blocking critical API responses."""
+    async def _runner():
+        try:
+            await coro
+        except Exception as exc:
+            print(f"[Funding] Background side-effect error: {exc}")
+
+    asyncio.create_task(_runner())
+
+
+async def _sum_active_allocations(campaign_id: str) -> float:
+    """Fast aggregation-only sum of non-cancelled allocation amounts."""
+    collection = RoundAllocation.get_pymongo_collection()
+    pipeline = [
+        {"$match": {"campaign_id": campaign_id, "status": {"$ne": "cancelled"}}},
+        {"$group": {"_id": None, "total": {"$sum": "$amount"}}},
+    ]
+    res = await collection.aggregate(pipeline).to_list(length=1)
+    return float(res[0].get("total", 0.0)) if res else 0.0
 
 
 def _serialize_campaign(
@@ -1458,12 +1487,7 @@ async def reserve_allocation(
                 detail=f"Allocation must be between ₹{min_t:,.0f} and ₹{max_t:,.0f}.",
             )
 
-        active_allocations = await RoundAllocation.find(
-            RoundAllocation.campaign_id == campaign_id,
-            RoundAllocation.status != "cancelled",
-        ).to_list()
-        total_committed = sum(a.amount for a in active_allocations)
-
+        total_committed = await _sum_active_allocations(campaign_id)
         if total_committed + body.amount > campaign.funding_goal:
             remaining = max(0.0, campaign.funding_goal - total_committed)
             raise HTTPException(
@@ -1487,51 +1511,58 @@ async def reserve_allocation(
             locked_until=locked_until,
         )
         await allocation.insert()
-        await _append_audit_log(
-            campaign_id,
-            f"Reserved allocation of ₹{body.amount:,.0f} ({implied_eq:.4f}% indicative)",
-            user,
-        )
-        await _invalidate_funding_cache()
 
-        new_reserved_total = total_committed + body.amount
-        remaining_after = max(0.0, campaign.funding_goal - new_reserved_total)
+    new_reserved_total = total_committed + body.amount
+    remaining_after = max(0.0, campaign.funding_goal - new_reserved_total)
+    round_label = campaign.company_name or campaign.title
 
-        await send_notification(
-            user_id=str(user.id),
-            title=f"Allocation Reserved · {campaign.company_name or campaign.title}",
-            content=f"Reserved ₹{body.amount:,.0f} ({implied_eq:.2f}% indicative). Settle before {locked_until.strftime('%d %b %Y %H:%M UTC')}.",
-            notification_type="pledge",
-            link=f"/funding/{campaign_id}/deal-room",
-        )
-        if campaign.owner_id and campaign.owner_id != str(user.id):
-            await send_notification(
+    async def _post_reserve_effects() -> None:
+        await asyncio.gather(
+            _append_audit_log(
+                campaign_id,
+                f"Reserved allocation of ₹{body.amount:,.0f} ({implied_eq:.4f}% indicative)",
+                user,
+            ),
+            _invalidate_funding_cache(),
+            send_notification(
+                user_id=str(user.id),
+                title=f"Allocation Reserved · {round_label}",
+                content=f"Reserved ₹{body.amount:,.0f} ({implied_eq:.2f}% indicative). Settle before {locked_until.strftime('%d %b %Y %H:%M UTC')}.",
+                notification_type="pledge",
+                link=f"/funding/{campaign_id}/deal-room",
+            ),
+            send_notification(
                 user_id=str(campaign.owner_id),
-                title=f"New Allocation Reserved · {campaign.company_name or campaign.title}",
+                title=f"New Allocation Reserved · {round_label}",
                 content=f"{user.name} reserved ₹{body.amount:,.0f} ({implied_eq:.2f}% indicative). Pool remaining: ₹{remaining_after:,.0f}.",
                 notification_type="pledge",
                 link=f"/funding/{campaign_id}/deal-room",
             )
-
-        await broadcast_deal_room_event(
-            campaign_id,
-            "allocation_reserved",
-            {
-                "allocation_id": str(allocation.id),
-                "amount": body.amount,
-                "implied_equity_pct": implied_eq,
-                "total_reserved": new_reserved_total,
-                "remaining_allocation": remaining_after,
-            },
+            if (campaign.owner_id and campaign.owner_id != str(user.id))
+            else asyncio.sleep(0),
+            broadcast_deal_room_event(
+                campaign_id,
+                "allocation_reserved",
+                {
+                    "allocation_id": str(allocation.id),
+                    "amount": body.amount,
+                    "implied_equity_pct": implied_eq,
+                    "total_reserved": new_reserved_total,
+                    "remaining_allocation": remaining_after,
+                },
+            ),
+            return_exceptions=True,
         )
 
-        alloc_dict = allocation.model_dump()
-        alloc_dict["id"] = str(allocation.id)
-        return {
-            "status": "success",
-            "message": "Allocation reserved. Proceed to fund settlement via Razorpay or Escrow Wire before window close.",
-            "allocation": alloc_dict,
-        }
+    _spawn_background(_post_reserve_effects())
+
+    alloc_dict = allocation.model_dump()
+    alloc_dict["id"] = str(allocation.id)
+    return {
+        "status": "success",
+        "message": "Allocation reserved. Proceed to fund settlement via UPI App, Razorpay, or Escrow Wire before window close.",
+        "allocation": alloc_dict,
+    }
 
 
 @router.delete("/campaigns/{campaign_id}/allocation/{allocation_id}")
@@ -1554,25 +1585,33 @@ async def cancel_allocation(
         allocation.status = "cancelled"
         allocation.updated_at = datetime.utcnow()
         await allocation.save()
-        await _append_audit_log(campaign_id, f"Cancelled allocation reservation of ₹{allocation.amount:,.0f}", user)
-        await _invalidate_funding_cache()
 
+    async def _post_cancel_effects() -> None:
         campaign = await Campaign.get(campaign_id)
+        tasks = [
+            _append_audit_log(campaign_id, f"Cancelled allocation reservation of ₹{allocation.amount:,.0f}", user),
+            _invalidate_funding_cache(),
+            broadcast_deal_room_event(
+                campaign_id,
+                "allocation_cancelled",
+                {"allocation_id": allocation_id, "amount": allocation.amount},
+            ),
+        ]
         if campaign:
-            await _notify_campaign_participants(
-                campaign,
-                title=f"Allocation Slot Freed · {campaign.company_name or campaign.title}",
-                content=f"A ₹{allocation.amount:,.0f} reservation was withdrawn and returned to the round pool.",
-                notification_type="funding_round",
-                include_owner=True,
-                exclude_user_id=str(user.id),
+            tasks.append(
+                _notify_campaign_participants(
+                    campaign,
+                    title=f"Allocation Slot Freed · {campaign.company_name or campaign.title}",
+                    content=f"A ₹{allocation.amount:,.0f} reservation was withdrawn and returned to the round pool.",
+                    notification_type="funding_round",
+                    include_owner=True,
+                    exclude_user_id=str(user.id),
+                )
             )
-        await broadcast_deal_room_event(
-            campaign_id,
-            "allocation_cancelled",
-            {"allocation_id": allocation_id, "amount": allocation.amount},
-        )
-        return {"status": "cancelled"}
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    _spawn_background(_post_cancel_effects())
+    return {"status": "cancelled"}
 
 
 @router.get("/my-allocations")
@@ -1817,6 +1856,129 @@ async def verify_allocation_razorpay(
     await _maybe_notify_threshold_reached(campaign)
 
     return {"status": "completed", "message": "Funds verified and credited to round escrow."}
+
+
+@router.post("/campaigns/{campaign_id}/allocation/{allocation_id}/pay-upi")
+async def pay_allocation_with_upi(
+    campaign_id: str,
+    allocation_id: str,
+    body: UpiAllocationRequest,
+    user: User = Depends(require_roles(["investor", "admin"])),
+):
+    """Settle a reserved allocation using a direct installed phone UPI app."""
+    async with get_campaign_lock(campaign_id):
+        campaign = await Campaign.get(campaign_id)
+        if not campaign:
+            raise HTTPException(status_code=404, detail="Campaign not found.")
+        if campaign.status != "active":
+            raise HTTPException(status_code=400, detail="Round is not active for UPI settlement.")
+        closing_dt = _naive_utc(campaign.closing_date or campaign.deadline)
+        if closing_dt and datetime.utcnow() >= closing_dt:
+            raise HTTPException(status_code=400, detail="Fundraising window has closed.")
+
+        allocation = await RoundAllocation.get(allocation_id)
+        if not allocation or allocation.campaign_id != campaign_id:
+            raise HTTPException(status_code=404, detail="Allocation not found.")
+        if allocation.investor_id != str(user.id):
+            raise HTTPException(status_code=403, detail="Unauthorized.")
+        if allocation.status == "completed":
+            return {"status": "completed", "message": "Allocation already settled."}
+
+        ref_code = (body.txn_id or body.reference_id or "").strip()
+        if len(ref_code) < 6:
+            raise HTTPException(status_code=400, detail="Invalid UPI transaction reference.")
+
+        is_instant = bool(body.upi_verified and body.txn_id)
+        allocation.payment_method = "upi_app"
+        allocation.utr_reference = ref_code
+        allocation.razorpay_payment_id = ref_code
+        allocation.updated_at = datetime.utcnow()
+
+        if is_instant:
+            allocation.status = "completed"
+            allocation.settled_amount = allocation.amount
+            allocation.verified_by = f"upi_sdk:{body.app_name or 'phone_upi'}"
+            allocation.verified_at = datetime.utcnow()
+            await allocation.save()
+
+            campaign.amount_raised += allocation.amount
+            campaign.escrow_balance += allocation.amount
+            campaign.investments.append({
+                "allocation_id": allocation_id,
+                "investor_id": str(user.id),
+                "investor_name": user.name,
+                "amount": allocation.amount,
+                "method": "upi_app",
+                "payment_ref": ref_code,
+                "timestamp": datetime.utcnow().isoformat(),
+            })
+            await campaign.save()
+        else:
+            allocation.status = "funds_pending"
+            await allocation.save()
+
+    async def _post_upi_effects() -> None:
+        round_label = campaign.company_name or campaign.title
+        status_msg = (
+            f"Settled ₹{allocation.amount:,.0f} via UPI ({ref_code})"
+            if is_instant
+            else f"Submitted phone UPI payment ({ref_code}) for ₹{allocation.amount:,.0f} — awaiting reconciliation"
+        )
+        tasks = [
+            _append_audit_log(campaign_id, status_msg, user),
+            _invalidate_funding_cache(),
+            broadcast_deal_room_event(
+                campaign_id,
+                "allocation_settled" if is_instant else "allocation_updated",
+                {
+                    "allocation_id": allocation_id,
+                    "status": allocation.status,
+                    "amount": allocation.amount,
+                    "amount_raised": campaign.amount_raised,
+                    "escrow_balance": campaign.escrow_balance,
+                },
+            ),
+            send_notification(
+                user_id=str(user.id),
+                title=f"UPI {'Settled' if is_instant else 'Submitted'} · {round_label}",
+                content=f"₹{allocation.amount:,.0f} via {body.app_name or 'UPI App'} (Ref: {ref_code}).",
+                notification_type="payment",
+                link=f"/funding/{campaign_id}/deal-room",
+            ),
+        ]
+        if not is_instant:
+            tasks.append(
+                notify_admins(
+                    title=f"UPI Allocation Reconciliation · {round_label}",
+                    content=f"{user.name} paid ₹{allocation.amount:,.0f} via phone UPI (Ref: {ref_code}).",
+                    notification_type="admin",
+                    link=f"/funding/{campaign_id}/deal-room",
+                )
+            )
+        if campaign.owner_id and campaign.owner_id != str(user.id):
+            tasks.append(
+                send_notification(
+                    user_id=str(campaign.owner_id),
+                    title=f"UPI Payment {'Settled' if is_instant else 'Pending'} · {round_label}",
+                    content=f"{user.name} initiated ₹{allocation.amount:,.0f} via UPI App (Ref: {ref_code}).",
+                    notification_type="payment",
+                    link=f"/funding/{campaign_id}/deal-room",
+                )
+            )
+        if is_instant:
+            tasks.append(_maybe_notify_threshold_reached(campaign))
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    _spawn_background(_post_upi_effects())
+    return {
+        "status": allocation.status,
+        "reference": ref_code,
+        "message": (
+            "UPI payment verified and credited to round escrow."
+            if is_instant
+            else "UPI payment recorded and queued for escrow reconciliation."
+        ),
+    }
 
 
 @router.post("/campaigns/{campaign_id}/allocation/{allocation_id}/submit-wire")

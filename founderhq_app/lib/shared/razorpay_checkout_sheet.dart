@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../core/theme/app_theme.dart';
 
@@ -136,7 +137,7 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
       width: 28px;
       height: 28px;
       border: 2px solid #1E1E24;
-      border-top-color: #D4AF37;
+      border-top-color: #D5EC5C;
       border-radius: 50%;
       animation: spin 0.9s linear infinite;
       margin-bottom: 14px;
@@ -145,8 +146,8 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
     .sub { color: #8A8A94; font-size: 13px; margin-top: 6px; }
     .btn {
       margin-top: 18px;
-      background: #D4AF37;
-      color: #000000;
+      background: #D5EC5C;
+      color: #0C0D0E;
       border: none;
       border-radius: 10px;
       padding: 12px 20px;
@@ -209,6 +210,46 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
 ''';
   }
 
+  static const List<String> _externalPaymentSchemes = [
+    'upi',
+    'tez',
+    'gpay',
+    'phonepe',
+    'paytmmp',
+    'paytm',
+    'bhim',
+    'credpay',
+    'amazonpay',
+    'whatsapp',
+    'intent',
+  ];
+
+  Future<bool> _handleExternalUpiUrl(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) return false;
+    final scheme = uri.scheme.toLowerCase();
+    if (!_externalPaymentSchemes.contains(scheme)) return false;
+
+    if (scheme == 'intent') {
+      // Convert Android intent://pay?...#Intent;scheme=upi;... to upi://pay?... when possible
+      final hashIdx = rawUrl.indexOf('#Intent');
+      final basePart = hashIdx > 0 ? rawUrl.substring(0, hashIdx) : rawUrl;
+      final converted = basePart.replaceFirst(RegExp(r'^intent://', caseSensitive: false), 'upi://');
+      final convertedUri = Uri.tryParse(converted);
+      if (convertedUri != null && await launchUrl(convertedUri, mode: LaunchMode.externalApplication)) {
+        return true;
+      }
+      final originalLaunched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      return originalLaunched;
+    }
+
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
   void _initWebView() {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -248,6 +289,19 @@ class _RazorpayCheckoutSheetState extends State<RazorpayCheckoutSheet> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (NavigationRequest req) async {
+            final url = req.url;
+            final lower = url.toLowerCase();
+            if (!lower.startsWith('http://') &&
+                !lower.startsWith('https://') &&
+                !lower.startsWith('about:') &&
+                !lower.startsWith('data:') &&
+                !lower.startsWith('blob:')) {
+              await _handleExternalUpiUrl(url);
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
           onPageFinished: (_) {
             if (mounted) setState(() => _isLoading = false);
           },

@@ -1,11 +1,13 @@
+import asyncio
 import json
 import re
 import time
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import ai_gateway_client
@@ -494,12 +496,58 @@ async def cancel_pending_action(
     return {"action_id": action.action_id, "status": "cancelled"}
 
 
-@router.post("/chat", response_model=CopilotChatResponse)
-async def copilot_chat(
+_TOOL_INTENT_PATTERN = re.compile(
+    r"(@\w+|\b(my|our|workspace|vault|crm|inbox|pipeline|draft|send|dispatch|create|schedule|dial|lookup|find|search|fetch|check|audit|diligence|sentiment|quote|ticker|btc|eth|leads?|vendors?|calls?|sessions?|emails?)\b)",
+    re.IGNORECASE,
+)
+
+
+def _should_enable_tools(last_user_text: str, active_tags: List[str]) -> bool:
+    """Fast-path pure conversational prompts directly to token streaming without tool schemas."""
+    if active_tags:
+        return True
+    return bool(_TOOL_INTENT_PATTERN.search(last_user_text or ""))
+
+
+def _human_tool_status(tool_name: str) -> str:
+    lower = (tool_name or "").lower()
+    if "email" in lower or "mail" in lower:
+        return "Preparing email workflow..."
+    if "lead" in lower or "crm" in lower or "investor" in lower:
+        return "Querying CRM & investor pipeline..."
+    if "market" in lower or "quote" in lower or "stock" in lower or "news" in lower:
+        return "Fetching live market intelligence..."
+    if "vault" in lower or "doc" in lower or "diligence" in lower:
+        return "Reading FounderHQ vault & metrics..."
+    if "call" in lower or "dial" in lower or "twilio" in lower:
+        return "Setting up call action..."
+    if "fundrais" in lower or "round" in lower or "pitch" in lower:
+        return "Checking fundraising & pitch workspace..."
+    pretty = (tool_name or "workspace_tool").replace("_", " ").strip()
+    return f"Running {pretty}..."
+
+
+def _looks_like_potential_tool_prefix(raw_text: str) -> bool:
+    stripped = (raw_text or "").lstrip()
+    if not stripped:
+        return True
+    first = stripped[0]
+    if first in ("{", "<", "`"):
+        # Only hold as potential leaked tool call while short or JSON-shaped
+        if first == "`" and len(stripped) > 8 and not stripped.startswith("```"):
+            return False
+        if len(stripped) < 400:
+            return True
+        if '"name"' in stripped and ('"arguments"' in stripped or '"parameters"' in stripped):
+            return True
+    return False
+
+
+async def _prepare_copilot_turn(
     request: CopilotChatRequest,
     http_request: Request,
-    user: TokenUser = Depends(get_current_user),
-) -> CopilotChatResponse:
+    user: TokenUser,
+) -> Dict[str, Any]:
     if request.messages[-1].role != "user":
         raise HTTPException(status_code=422, detail="The last message must be from the user.")
 
@@ -536,7 +584,6 @@ async def copilot_chat(
     if not tool_declarations:
         raise HTTPException(status_code=503, detail="No active FounderHQ tools are available.")
 
-    # Load or create persistent AgentSession
     session_id = request.session_id or str(uuid.uuid4())
     session_doc: Optional[AgentSession] = None
     try:
@@ -568,29 +615,238 @@ async def copilot_chat(
         }
         for message in request.messages
     ]
-    tool_uses: list[ToolUse] = []
-    pending_actions: List[Dict[str, Any]] = []
     deep_links_map: Dict[str, str] = {}
     for t in active_tags:
         if t in TAG_MAP:
             deep_links_map[TAG_MAP[t]["route"]] = TAG_MAP[t]["title"]
 
-    started_at = time.perf_counter()
     valid_tool_names = {str(t.get("name")) for t in tool_declarations if t.get("name")}
+    return {
+        "token": token,
+        "is_pro": is_pro,
+        "user_role": user_role,
+        "user_name": user_name,
+        "user_company": user_company,
+        "ledger": ledger,
+        "last_user_text": last_user_text,
+        "active_tags": active_tags,
+        "upgrade_prompt": upgrade_prompt,
+        "tool_declarations": tool_declarations,
+        "valid_tool_names": valid_tool_names,
+        "session_id": session_id,
+        "session_doc": session_doc,
+        "messages": messages,
+        "deep_links_map": deep_links_map,
+        "system_instruction": _system_instruction(
+            user_name=user_name,
+            user_role=user_role,
+            user_company=user_company,
+            is_pro=is_pro,
+            active_tags=active_tags,
+        ),
+    }
+
+
+async def _execute_tool_batch(
+    *,
+    function_calls: List[Dict[str, Any]],
+    assistant_text: str,
+    ctx: Dict[str, Any],
+    user: TokenUser,
+    tool_uses: list[ToolUse],
+    pending_actions: List[Dict[str, Any]],
+    on_event: Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
+) -> Optional[Dict[str, Any]]:
+    if len(tool_uses) + len(function_calls) > MAX_TOOL_CALLS:
+        raise RuntimeError("The assistant reached its tool-call limit.")
+
+    messages: List[Dict[str, Any]] = ctx["messages"]
+    messages.append(
+        {
+            "role": "assistant",
+            "content": assistant_text or "",
+            "tool_calls": [
+                {
+                    "function": {
+                        "name": fc.get("name") or "",
+                        "arguments": dict(fc.get("arguments") or {}),
+                    }
+                }
+                for fc in function_calls
+            ],
+        }
+    )
+
+    upgrade_prompt = ctx["upgrade_prompt"]
+    deep_links_map: Dict[str, str] = ctx["deep_links_map"]
+
+    for function_call in function_calls:
+        tool_name = function_call.get("name") or ""
+        arguments = dict(function_call.get("arguments") or {})
+        if on_event:
+            await on_event({"type": "status", "message": _human_tool_status(tool_name)})
+            await on_event({"type": "tool_start", "name": tool_name})
+
+        tool_started_at = time.perf_counter()
+        tool_error = None
+        try:
+            result = await execute_agent_tool(
+                tool_name=tool_name,
+                arguments=arguments,
+                token=ctx["token"],
+                user_id=user.id,
+                user_role=ctx["user_role"],
+                user_name=ctx["user_name"],
+                user_company=ctx["user_company"],
+                is_pro=ctx["is_pro"],
+                session_id=ctx["session_id"],
+                pending_collector=pending_actions,
+            )
+            succeeded = True
+            if isinstance(result, dict):
+                if result.get("route"):
+                    r = str(result["route"])
+                    deep_links_map.setdefault(r, f"Open {r.strip('/').title() or 'Page'}")
+                if result.get("upgrade_required") and not upgrade_prompt:
+                    upgrade_prompt = {
+                        "title": "FounderHQ Pro Feature",
+                        "message": result.get("message") or "Upgrade to FounderHQ Pro to unlock this automated execution.",
+                        "cta_route": "/billing",
+                        "cta_label": "Upgrade to Pro",
+                    }
+        except Exception as error:
+            tool_error = str(error)
+            result = {"error": tool_error}
+            succeeded = False
+
+        await log_agent_execution(
+            event_type="tool_execution",
+            name=tool_name or "unknown_tool",
+            version=ToolService.get_active_version(tool_name)
+            if tool_name in ("sentiment_analysis_tool", "diligence_report_tool")
+            else "2.0.0",
+            inputs={"user_id": user.id, "tags": ctx["active_tags"], "arguments": arguments},
+            output=result,
+            latency_ms=(time.perf_counter() - tool_started_at) * 1000,
+            error=tool_error,
+        )
+        tool_uses.append(ToolUse(name=tool_name, succeeded=succeeded, detail=tool_error))
+        if on_event:
+            await on_event(
+                {
+                    "type": "tool_done",
+                    "name": tool_name,
+                    "succeeded": succeeded,
+                    "detail": tool_error,
+                }
+            )
+        messages.append(
+            {
+                "role": "tool",
+                "tool_name": tool_name,
+                "content": json.dumps(result, default=str),
+            }
+        )
+
+    ctx["upgrade_prompt"] = upgrade_prompt
+    return upgrade_prompt
+
+
+async def _finalize_copilot_turn(
+    *,
+    raw_reply: str,
+    model_name: str,
+    ctx: Dict[str, Any],
+    request: CopilotChatRequest,
+    user: TokenUser,
+    tool_uses: list[ToolUse],
+    pending_actions: List[Dict[str, Any]],
+    started_at: float,
+) -> CopilotChatResponse:
+    valid_tool_names: set[str] = ctx["valid_tool_names"]
+    reply = (raw_reply or "").strip()
+    if not reply or _looks_like_leaked_tool_json(reply, valid_tool_names):
+        reply = _fallback_summary_reply(tool_uses, pending_actions)
+
+    ledger = ctx["ledger"]
+    ledger.turns_used += 1
+    ledger.tool_executions += len(tool_uses)
+    ledger.updated_at = datetime.now(timezone.utc)
+    try:
+        await ledger.save()
+    except Exception:
+        pass
+
+    deep_links = [{"route": r, "label": lbl} for r, lbl in ctx["deep_links_map"].items()]
+    session_doc = ctx["session_doc"]
+    if session_doc is not None:
+        try:
+            session_doc.messages.append(
+                AgentMessageRecord(role="user", content=ctx["last_user_text"], tags=ctx["active_tags"])
+            )
+            session_doc.messages.append(
+                AgentMessageRecord(
+                    role="assistant",
+                    content=reply,
+                    tags=ctx["active_tags"],
+                    tool_uses=[tu.model_dump() for tu in tool_uses],
+                    pending_actions=pending_actions,
+                    next_steps=deep_links,
+                )
+            )
+            session_doc.updated_at = datetime.now(timezone.utc)
+            await session_doc.save()
+        except Exception:
+            pass
+
+    await log_agent_execution(
+        event_type="prompt_execution",
+        name="founderhq_copilot",
+        version=model_name or "ai-gateway",
+        inputs={
+            "user_id": user.id,
+            "tags": ctx["active_tags"],
+            "message_count": len(request.messages),
+            "tool_call_count": len(tool_uses),
+        },
+        output=reply,
+        latency_ms=(time.perf_counter() - started_at) * 1000,
+    )
+    is_pro = ctx["is_pro"]
+    return CopilotChatResponse(
+        session_id=ctx["session_id"],
+        active_tags=ctx["active_tags"],
+        reply=reply,
+        tool_uses=tool_uses,
+        pending_actions=pending_actions,
+        deep_links=deep_links,
+        upgrade_prompt=ctx["upgrade_prompt"],
+        usage={
+            "turns_used": ledger.turns_used,
+            "turns_limit": None if is_pro else FREE_DAILY_TURN_LIMIT,
+            "plan": "pro" if is_pro else "free",
+        },
+    )
+
+
+@router.post("/chat", response_model=CopilotChatResponse)
+async def copilot_chat(
+    request: CopilotChatRequest,
+    http_request: Request,
+    user: TokenUser = Depends(get_current_user),
+) -> CopilotChatResponse:
+    ctx = await _prepare_copilot_turn(request, http_request, user)
+    tool_uses: list[ToolUse] = []
+    pending_actions: List[Dict[str, Any]] = []
+    started_at = time.perf_counter()
 
     try:
         for _ in range(MAX_TOOL_CALLS + 1):
             res = await ai_gateway_client.chat(
-                messages=messages,
+                messages=ctx["messages"],
                 task_name="founderhq_copilot",
-                system_instruction=_system_instruction(
-                    user_name=user_name,
-                    user_role=user_role,
-                    user_company=user_company,
-                    is_pro=is_pro,
-                    active_tags=active_tags,
-                ),
-                tools=tool_declarations,
+                system_instruction=ctx["system_instruction"],
+                tools=ctx["tool_declarations"],
                 temperature=0.5,
                 max_tokens=2048,
                 use_cache=False,
@@ -598,146 +854,31 @@ async def copilot_chat(
 
             function_calls = res.get("tool_calls") or []
             if not function_calls:
-                leaked = _extract_leaked_tool_calls(res.get("text") or "", valid_tool_names)
+                leaked = _extract_leaked_tool_calls(res.get("text") or "", ctx["valid_tool_names"])
                 if leaked and (len(tool_uses) + len(leaked) <= MAX_TOOL_CALLS):
                     function_calls = leaked
                     res["text"] = ""
 
             if not function_calls:
-                reply = (res.get("text") or "").strip()
-                if not reply or _looks_like_leaked_tool_json(reply, valid_tool_names):
-                    reply = _fallback_summary_reply(tool_uses, pending_actions)
-
-                ledger.turns_used += 1
-                ledger.tool_executions += len(tool_uses)
-                ledger.updated_at = datetime.now(timezone.utc)
-                try:
-                    await ledger.save()
-                except Exception:
-                    pass
-
-                deep_links = [{"route": r, "label": lbl} for r, lbl in deep_links_map.items()]
-                if session_doc is not None:
-                    try:
-                        session_doc.messages.append(
-                            AgentMessageRecord(role="user", content=last_user_text, tags=active_tags)
-                        )
-                        session_doc.messages.append(
-                            AgentMessageRecord(
-                                role="assistant",
-                                content=reply,
-                                tags=active_tags,
-                                tool_uses=[tu.model_dump() for tu in tool_uses],
-                                pending_actions=pending_actions,
-                                next_steps=deep_links,
-                            )
-                        )
-                        session_doc.updated_at = datetime.now(timezone.utc)
-                        await session_doc.save()
-                    except Exception:
-                        pass
-
-                await log_agent_execution(
-                    event_type="prompt_execution",
-                    name="founderhq_copilot",
-                    version=str(res.get("model") or "ai-gateway"),
-                    inputs={
-                        "user_id": user.id,
-                        "tags": active_tags,
-                        "message_count": len(request.messages),
-                        "tool_call_count": len(tool_uses),
-                    },
-                    output=reply,
-                    latency_ms=(time.perf_counter() - started_at) * 1000,
-                )
-                return CopilotChatResponse(
-                    session_id=session_id,
-                    active_tags=active_tags,
-                    reply=reply,
+                return await _finalize_copilot_turn(
+                    raw_reply=res.get("text") or "",
+                    model_name=str(res.get("model") or "ai-gateway"),
+                    ctx=ctx,
+                    request=request,
+                    user=user,
                     tool_uses=tool_uses,
                     pending_actions=pending_actions,
-                    deep_links=deep_links,
-                    upgrade_prompt=upgrade_prompt,
-                    usage={
-                        "turns_used": ledger.turns_used,
-                        "turns_limit": None if is_pro else FREE_DAILY_TURN_LIMIT,
-                        "plan": "pro" if is_pro else "free",
-                    },
+                    started_at=started_at,
                 )
 
-            if len(tool_uses) + len(function_calls) > MAX_TOOL_CALLS:
-                raise RuntimeError("The assistant reached its tool-call limit.")
-
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": res.get("text") or "",
-                    "tool_calls": [
-                        {
-                            "function": {
-                                "name": fc.get("name") or "",
-                                "arguments": dict(fc.get("arguments") or {}),
-                            }
-                        }
-                        for fc in function_calls
-                    ],
-                }
+            await _execute_tool_batch(
+                function_calls=function_calls,
+                assistant_text=res.get("text") or "",
+                ctx=ctx,
+                user=user,
+                tool_uses=tool_uses,
+                pending_actions=pending_actions,
             )
-
-            for function_call in function_calls:
-                tool_name = function_call.get("name") or ""
-                arguments = dict(function_call.get("arguments") or {})
-                tool_started_at = time.perf_counter()
-                tool_error = None
-                try:
-                    result = await execute_agent_tool(
-                        tool_name=tool_name,
-                        arguments=arguments,
-                        token=token,
-                        user_id=user.id,
-                        user_role=user_role,
-                        user_name=user_name,
-                        user_company=user_company,
-                        is_pro=is_pro,
-                        session_id=session_id,
-                        pending_collector=pending_actions,
-                    )
-                    succeeded = True
-                    if isinstance(result, dict):
-                        if result.get("route"):
-                            r = str(result["route"])
-                            deep_links_map.setdefault(r, f"Open {r.strip('/').title() or 'Page'}")
-                        if result.get("upgrade_required") and not upgrade_prompt:
-                            upgrade_prompt = {
-                                "title": "FounderHQ Pro Feature",
-                                "message": result.get("message") or "Upgrade to FounderHQ Pro to unlock this automated execution.",
-                                "cta_route": "/billing",
-                                "cta_label": "Upgrade to Pro",
-                            }
-                except Exception as error:
-                    tool_error = str(error)
-                    result = {"error": tool_error}
-                    succeeded = False
-
-                await log_agent_execution(
-                    event_type="tool_execution",
-                    name=tool_name or "unknown_tool",
-                    version=ToolService.get_active_version(tool_name)
-                    if tool_name in ("sentiment_analysis_tool", "diligence_report_tool")
-                    else "2.0.0",
-                    inputs={"user_id": user.id, "tags": active_tags, "arguments": arguments},
-                    output=result,
-                    latency_ms=(time.perf_counter() - tool_started_at) * 1000,
-                    error=tool_error,
-                )
-                tool_uses.append(ToolUse(name=tool_name, succeeded=succeeded, detail=tool_error))
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_name": tool_name,
-                        "content": json.dumps(result, default=str),
-                    }
-                )
 
         raise RuntimeError("The assistant did not finish within the allowed tool-call limit.")
     except HTTPException:
@@ -749,7 +890,7 @@ async def copilot_chat(
             version="ai-gateway",
             inputs={
                 "user_id": user.id,
-                "tags": active_tags,
+                "tags": ctx["active_tags"],
                 "message_count": len(request.messages),
                 "tool_call_count": len(tool_uses),
             },
@@ -761,3 +902,156 @@ async def copilot_chat(
             status_code=502,
             detail="The AI assistant could not complete this request. Please try again.",
         ) from error
+
+
+@router.post("/chat/stream")
+async def copilot_chat_stream(
+    request: CopilotChatRequest,
+    http_request: Request,
+    user: TokenUser = Depends(get_current_user),
+):
+    """Stream Copilot tokens live via SSE, emitting status/tool events only when dynamic tools run."""
+    ctx = await _prepare_copilot_turn(request, http_request, user)
+    tools_enabled = _should_enable_tools(ctx["last_user_text"], ctx["active_tags"])
+    tool_uses: list[ToolUse] = []
+    pending_actions: List[Dict[str, Any]] = []
+    started_at = time.perf_counter()
+
+    def _sse(payload: Dict[str, Any]) -> str:
+        return f"data: {json.dumps(payload, default=str)}\n\n"
+
+    async def event_stream():
+        try:
+            turn_tools = ctx["tool_declarations"] if tools_enabled else None
+            for turn_idx in range(MAX_TOOL_CALLS + 1):
+                if await http_request.is_disconnected():
+                    return
+
+                if tools_enabled and turn_idx == 0:
+                    yield _sse({"type": "status", "message": "Analyzing workspace tools..."})
+
+                buffered_parts: List[str] = []
+                streamed_prose = False
+                done_event: Optional[Dict[str, Any]] = None
+
+                async for ev in ai_gateway_client.stream_chat(
+                    messages=ctx["messages"],
+                    task_name="founderhq_copilot",
+                    system_instruction=ctx["system_instruction"],
+                    tools=turn_tools,
+                    temperature=0.5,
+                    max_tokens=2048,
+                    use_cache=False,
+                ):
+                    if await http_request.is_disconnected():
+                        return
+                    ev_type = ev.get("type")
+                    if ev_type == "token":
+                        delta = ev.get("text") or ""
+                        if not delta:
+                            continue
+                        if not tools_enabled or streamed_prose:
+                            yield _sse({"type": "token", "text": delta})
+                        else:
+                            buffered_parts.append(delta)
+                            combined = "".join(buffered_parts)
+                            if not _looks_like_potential_tool_prefix(combined):
+                                streamed_prose = True
+                                yield _sse({"type": "token", "text": combined})
+                                buffered_parts.clear()
+                    elif ev_type == "done":
+                        done_event = ev
+                        break
+
+                if done_event is None:
+                    raise RuntimeError("AI Gateway stream ended unexpectedly.")
+
+                raw_text = (done_event.get("text") or "") or "".join(buffered_parts)
+                function_calls = done_event.get("tool_calls") or []
+                if not function_calls and turn_tools:
+                    leaked = _extract_leaked_tool_calls(raw_text, ctx["valid_tool_names"])
+                    if leaked and (len(tool_uses) + len(leaked) <= MAX_TOOL_CALLS):
+                        function_calls = leaked
+                        raw_text = ""
+
+                if not function_calls:
+                    final_resp = await _finalize_copilot_turn(
+                        raw_reply=raw_text,
+                        model_name=str(done_event.get("model") or "ai-gateway"),
+                        ctx=ctx,
+                        request=request,
+                        user=user,
+                        tool_uses=tool_uses,
+                        pending_actions=pending_actions,
+                        started_at=started_at,
+                    )
+                    # Flush any short-buffered prose prefix (or fallback summary if empty/leaked)
+                    if not streamed_prose:
+                        text_to_send = final_resp.reply
+                        if text_to_send:
+                            yield _sse({"type": "token", "text": text_to_send})
+                    yield _sse({"type": "done", **final_resp.model_dump()})
+                    return
+
+                ev_queue: asyncio.Queue[Optional[Dict[str, Any]]] = asyncio.Queue()
+
+                async def _emit_live(ev: Dict[str, Any]) -> None:
+                    await ev_queue.put(ev)
+
+                async def _run_batch_task() -> None:
+                    try:
+                        await _execute_tool_batch(
+                            function_calls=function_calls,
+                            assistant_text=raw_text,
+                            ctx=ctx,
+                            user=user,
+                            tool_uses=tool_uses,
+                            pending_actions=pending_actions,
+                            on_event=_emit_live,
+                        )
+                    finally:
+                        await ev_queue.put(None)
+
+                batch_task = asyncio.create_task(_run_batch_task())
+                while True:
+                    ev = await ev_queue.get()
+                    if ev is None:
+                        break
+                    yield _sse(ev)
+                await batch_task
+                yield _sse({"type": "status", "message": "Synthesizing response..."})
+
+            raise RuntimeError("The assistant did not finish within the allowed tool-call limit.")
+        except asyncio.CancelledError:
+            return
+        except Exception as error:
+            await log_agent_execution(
+                event_type="prompt_execution",
+                name="founderhq_copilot",
+                version="ai-gateway",
+                inputs={
+                    "user_id": user.id,
+                    "tags": ctx["active_tags"],
+                    "message_count": len(request.messages),
+                    "tool_call_count": len(tool_uses),
+                },
+                output=None,
+                latency_ms=(time.perf_counter() - started_at) * 1000,
+                error=str(error),
+            )
+            yield _sse(
+                {
+                    "type": "error",
+                    "detail": "The AI assistant could not complete this request. Please try again.",
+                }
+            )
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

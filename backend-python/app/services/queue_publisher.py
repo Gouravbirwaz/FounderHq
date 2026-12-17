@@ -4,6 +4,14 @@ import pika
 
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 
+def _open_pika_connection():
+    parameters = pika.URLParameters(RABBITMQ_URL)
+    parameters.socket_timeout = 2.0
+    parameters.blocked_connection_timeout = 2.0
+    parameters.connection_attempts = 1
+    return pika.BlockingConnection(parameters)
+
+
 def publish_event(event_type: str, user_id: str, recipient: str, template_id: str, payload: dict):
     """
     Publishes a notification event to the RabbitMQ exchange.
@@ -16,8 +24,7 @@ def publish_event(event_type: str, user_id: str, recipient: str, template_id: st
         payload: Dictionary containing template placeholders or custom body/subject
     """
     try:
-        parameters = pika.URLParameters(RABBITMQ_URL)
-        connection = pika.BlockingConnection(parameters)
+        connection = _open_pika_connection()
         channel = connection.channel()
 
         channel.exchange_declare(

@@ -304,13 +304,13 @@ export default function BillingPage() {
                                                         cursor: isCurrent || plan.id === "free" ? "default" : "pointer",
                                                         transition: "all 0.15s",
                                                         opacity: processing ? 0.5 : 1,
-                                                        ...(isCurrent
-                                                            ? { background: "transparent", border: borderLine, borderRadius: 12, color: T.textDim }
+                                                            ...(isCurrent
+                                                            ? { background: "transparent", border: borderLine, borderRadius: 9999, color: T.textDim }
                                                             : plan.id === "free"
-                                                            ? { background: "transparent", border: borderLine, borderRadius: 12, color: T.textDim }
+                                                            ? { background: "transparent", border: borderLine, borderRadius: 9999, color: T.textDim }
                                                             : plan.popular
-                                                            ? { background: T.gold, border: `1px solid ${T.gold}`, borderRadius: 12, color: "#000" }
-                                                            : { background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 12, color: T.goldDim }),
+                                                            ? { background: "var(--accent-cta, #D5EC5C)", border: "1px solid var(--accent-cta, #D5EC5C)", borderRadius: 9999, color: "var(--accent-contrast, #0C0D0E)" }
+                                                            : { background: "transparent", border: `1px solid ${T.goldBorder}`, borderRadius: 9999, color: T.goldDim }),
                                                     }}
                                                     onMouseEnter={e => {
                                                         if (!isCurrent && plan.id !== "free") {

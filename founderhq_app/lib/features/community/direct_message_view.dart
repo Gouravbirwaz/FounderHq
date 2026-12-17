@@ -157,76 +157,160 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.darkBg,
-      appBar: AppBar(
-        title: Text(widget.receiverName, style: TextStyle(color: AppTheme.textPrimary, fontSize: 16)),
-        centerTitle: false,
-      ),
-      body: _isLoading 
-        ? Center(child: CircularProgressIndicator(color: AppTheme.gold))
-        : Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              reverse: true, // Show latest at bottom
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[_messages.length - 1 - index];
-                final isMe = msg['senderId'] == ref.read(authProvider).user?['id'];
+    final bgCol = AppTheme.bg(context);
+    final cardCol = AppTheme.card(context);
+    final surfaceCol = AppTheme.surface(context);
+    final borderCol = AppTheme.border(context);
+    final titleCol = AppTheme.titleColor(context);
+    final bodyCol = AppTheme.bodyColor(context);
+    final mutedCol = AppTheme.mutedColor(context);
 
-                return Align(
-                  alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isMe ? AppTheme.gold : AppTheme.darkSurface,
-                      borderRadius: BorderRadius.circular(20).copyWith(
-                        bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
-                        bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
-                      ),
-                      border: isMe ? null : Border.all(color: AppTheme.darkBorder, width: 1),
-                    ),
-                    child: Text(
-                      msg['text'] ?? '',
-                      style: TextStyle(color: isMe ? Colors.white : AppTheme.textPrimary),
-                    ),
-                  ),
-                );
-              },
+    return Scaffold(
+      backgroundColor: bgCol,
+      appBar: AppBar(
+        backgroundColor: bgCol,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        leadingWidth: 62,
+        leading: Center(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: 40,
+              height: 40,
+              margin: const EdgeInsets.only(left: 12),
+              decoration: BoxDecoration(
+                color: surfaceCol,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderCol),
+              ),
+              child: Icon(Icons.chevron_left_rounded, color: titleCol, size: 22),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.only(left: 16, right: 8, top: 8, bottom: 24),
-            decoration: BoxDecoration(
-              color: AppTheme.darkCard,
-              border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 1)),
+        ),
+        titleSpacing: 8,
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: AppTheme.limeVolt,
+              child: Text(
+                widget.receiverName.isNotEmpty ? widget.receiverName[0].toUpperCase() : '?',
+                style: const TextStyle(color: AppTheme.onLime, fontWeight: FontWeight.w700, fontSize: 14),
+              ),
             ),
-            child: Row(
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.receiverName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: titleCol, fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(color: AppTheme.emerald, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 5),
+                      Text('Online', style: TextStyle(color: mutedCol, fontSize: 11)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: _isLoading
+          ? Center(child: CircularProgressIndicator(color: AppTheme.accent(context)))
+          : Column(
               children: [
+                Divider(color: borderCol, height: 1),
                 Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    maxLines: null,
-                    style: TextStyle(color: AppTheme.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Type a message...',
-                      hintStyle: TextStyle(color: AppTheme.textTertiary),
-                      border: InputBorder.none,
-                    ),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    reverse: true,
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final msg = _messages[_messages.length - 1 - index];
+                      final isMe = msg['senderId'] == ref.read(authProvider).user?['id'];
+
+                      return Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 5),
+                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: isMe ? AppTheme.limeVolt : cardCol,
+                            borderRadius: BorderRadius.circular(20).copyWith(
+                              bottomRight: isMe ? const Radius.circular(6) : const Radius.circular(20),
+                              bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(6),
+                            ),
+                            border: isMe ? null : Border.all(color: borderCol, width: 1),
+                          ),
+                          child: Text(
+                            msg['text'] ?? '',
+                            style: TextStyle(
+                              color: isMe ? AppTheme.onLime : titleCol,
+                              fontSize: 13.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.send, color: AppTheme.textPrimary),
-                  onPressed: _sendMessage,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 5, 6, 5),
+                    decoration: BoxDecoration(
+                      color: cardCol,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: borderCol),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _controller,
+                            maxLines: null,
+                            style: TextStyle(color: titleCol, fontSize: 13.5),
+                            decoration: InputDecoration(
+                              hintText: 'Type message here...',
+                              hintStyle: TextStyle(color: bodyCol, fontSize: 13.5),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: _sendMessage,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: const BoxDecoration(
+                              color: AppTheme.limeVolt,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.send_rounded, color: AppTheme.onLime, size: 17),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
