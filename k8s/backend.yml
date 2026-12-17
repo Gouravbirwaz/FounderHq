@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: backend-container
-          image: gourav1310/founderhq_backend:ab836902533c4d1ecc0fce0e40704a56d6091a1e
+          image: gourav1310/founderhq_backend:b129116d9648fde8e23b84af19bbcd192d48c6e9
           ports:
             - containerPort: 8000
           env:

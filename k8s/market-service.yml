@@ -22,7 +22,7 @@ spec:
           command: ['sh', '-c', 'until nc -z mongodb 27017; do echo waiting for mongodb; sleep 2; done']
       containers:
         - name: market-service-container
-          image: gourav1310/founderhq_market_service:latest
+          image: gourav1310/founderhq_market_service:b129116d9648fde8e23b84af19bbcd192d48c6e9
           ports:
             - containerPort: 8008
           env:

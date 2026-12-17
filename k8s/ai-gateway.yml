@@ -27,7 +27,7 @@ spec:
           command: ['sh', '-c', 'until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done']
       containers:
         - name: ai-gateway-container
-          image: gourav1310/founderhq_ai_gateway:latest
+          image: gourav1310/founderhq_ai_gateway:b129116d9648fde8e23b84af19bbcd192d48c6e9
           imagePullPolicy: Always
           ports:
             - containerPort: 8006
