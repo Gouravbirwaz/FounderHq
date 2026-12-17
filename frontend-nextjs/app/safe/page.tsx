@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { SafeAgreementView, SafeAgreementData } from "@/components/safe/SafeAgreementView";
@@ -33,7 +33,7 @@ const T = {
     mono:         APP_THEME.mono,
 };
 
-export default function SafeDeskPage() {
+function SafeDeskContent() {
     const searchParams = useSearchParams();
     const initialCompany = searchParams.get("company") || "";
     const initialCap = searchParams.get("cap") ? Number(searchParams.get("cap")) : 5000000;
@@ -546,5 +546,13 @@ export default function SafeDeskPage() {
                 )}
             </AnimatePresence>
         </DashboardLayout>
+    );
+}
+
+export default function SafeDeskPage() {
+    return (
+        <Suspense fallback={<div style={{ minHeight: "100vh", backgroundColor: T.surface }} />}>
+            <SafeDeskContent />
+        </Suspense>
     );
 }
