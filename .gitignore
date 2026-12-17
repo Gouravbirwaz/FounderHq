@@ -16,6 +16,7 @@ k8s/*secret*.yml
 *serviceAccount*.json
 *service-account*.json
 firebase-adminsdk*.json
+firebase-service-key.json
 *.pem
 *.key
 *.p12
@@ -126,3 +127,4 @@ ollama_data/
 *.sqlite
 *.sqlite3
 *.enc
+firebase.json
