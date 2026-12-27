@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: agentic-service-container
-          image: gourav1310/founderhq_agentic_service:b129116d9648fde8e23b84af19bbcd192d48c6e9
+          image: gourav1310/founderhq_agentic_service:fa0573c1c95a161e90f6048cfbf3fcaef1fd085d
           ports:
             - containerPort: 8004
           env:
