@@ -1,1177 +1,475 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:fl_chart/fl_chart.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/api_client.dart';
 import '../../core/providers/market_provider.dart';
 import '../../core/theme/app_theme.dart';
-import 'trade_success_view.dart';
+import 'tradingview_widgets.dart';
 
 class StockDetailView extends ConsumerStatefulWidget {
   final Map<String, dynamic> stock;
 
-  const StockDetailView({Key? key, required this.stock}) : super(key: key);
+  const StockDetailView({super.key, required this.stock});
 
   @override
   ConsumerState<StockDetailView> createState() => _StockDetailViewState();
 }
 
-class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTickerProviderStateMixin {
-  String _activeTimeline = '1D';
-  String _activeIndicator = 'MA'; // MA, EMA, BOLL, None
-  late TabController _tabController;
-  final math.Random _random = math.Random();
-
-  // Reactive terminal palette synced to AppTheme
-  Color get binanceBg => AppTheme.darkBg;
-  Color get binancePanel => AppTheme.darkCard;
-  Color get binanceCard => AppTheme.darkSurface;
-  Color get binanceGreen => AppTheme.emerald;
-  Color get binanceRed => AppTheme.roseRed;
-  Color get binanceTextPrimary => AppTheme.textPrimary;
-  Color get binanceTextSecondary => AppTheme.textSecondary;
-  Color get binanceBorder => AppTheme.darkBorder;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 5, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
+class _StockDetailViewState extends ConsumerState<StockDetailView> {
+  String _timeframe = '3M';
+  String _chartStyle = 'candles';
+  bool _showVolume = true;
+  bool _showSma = true;
+  bool _showEma = false;
+  bool _showLevels = false;
+  int _activeTab = 0; // 0: Overview, 1: History, 2: AI Signal, 3: News
+  String _newsFilter = 'all';
+  bool _isFav = false;
 
   void _showCreateAlertDialog(BuildContext context, String ticker, double currentPrice) {
-    double threshold = currentPrice;
+    final controller = TextEditingController(text: currentPrice.toStringAsFixed(2));
+    String direction = 'above';
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: binanceBg,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: AppTheme.darkCard,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: binanceBorder),
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: AppTheme.darkBorder),
           ),
-          title: Text(
-            'Create Price Alert',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: binanceTextPrimary),
-          ),
+          title: Text('Price Alert · $ticker',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Notify when $ticker crosses:',
-                style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                style: GoogleFonts.inter(color: binanceTextPrimary),
-                decoration: InputDecoration(
-                  labelText: 'Threshold Price (INR)',
-                  labelStyle: GoogleFonts.inter(color: binanceTextSecondary),
-                  prefixText: '₹ ',
-                  prefixStyle: GoogleFonts.inter(color: binanceTextPrimary),
-                  enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: binanceBorder)),
-                  focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: binanceGreen)),
-                ),
-                keyboardType: TextInputType.number,
-                controller: TextEditingController(text: currentPrice.toStringAsFixed(2)),
-                onChanged: (val) => threshold = double.tryParse(val) ?? currentPrice,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Cancel', style: GoogleFonts.inter(color: binanceTextSecondary)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: binanceGreen,
-                    content: Text(
-                      'Price alert created for $ticker at ₹${threshold.toStringAsFixed(2)}!',
-                      style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
+              Row(
+                children: ['above', 'below'].map((d) {
+                  final active = direction == d;
+                  final col = d == 'above' ? tvUpColor : tvDownColor;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: d == 'above' ? 6 : 0, left: d == 'below' ? 6 : 0),
+                      child: InkWell(
+                        onTap: () => setLocal(() => direction = d),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: active ? col.withOpacity(0.18) : AppTheme.darkSurface,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: active ? col : AppTheme.darkBorder),
+                          ),
+                          child: Center(
+                            child: Text(
+                              d.toUpperCase(),
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: active ? col : AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                );
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: binanceGreen,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  );
+                }).toList(),
               ),
-              child: Text(
-                'Set Alert',
-                style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _handleTrade(BuildContext context, String type, String ticker, double price) {
-    int shares = 1;
-    final portfolioAsync = ref.read(userHoldingsProvider);
-    final portfolio = portfolioAsync.value;
-    final holding = portfolio?.holdings[ticker.toUpperCase()];
-    final availableShares = holding?.shares ?? 0;
-    final cash = portfolio?.cashBalance ?? 0.0;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: binanceBg,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: binanceBorder),
-          ),
-          title: Text(
-            '$type shares of $ticker',
-            style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: binanceTextPrimary),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Current Market Price: ₹${price.toStringAsFixed(2)}',
-                style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              if (type == 'BUY')
-                Text(
-                  'Available Cash: ₹${cash.toStringAsFixed(2)}',
-                  style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 11),
-                )
-              else
-                Text(
-                  'Available Shares: $availableShares',
-                  style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 11),
-                ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextField(
-                style: GoogleFonts.inter(color: binanceTextPrimary),
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 15),
                 decoration: InputDecoration(
-                  labelText: 'Number of Shares',
-                  labelStyle: GoogleFonts.inter(color: binanceTextSecondary),
-                  enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: binanceBorder)),
-                  focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: type == 'BUY' ? binanceGreen : binanceRed)),
+                  labelText: 'Target Price (USD)',
+                  labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                  prefixText: r'$ ',
+                  prefixStyle: TextStyle(color: AppTheme.textPrimary),
+                  enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppTheme.darkBorder)),
+                  focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppTheme.gold)),
                 ),
-                keyboardType: TextInputType.number,
-                controller: TextEditingController(text: '1'),
-                onChanged: (val) => shares = int.tryParse(val) ?? 1,
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text('Cancel', style: GoogleFonts.inter(color: binanceTextSecondary)),
+              child: Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
             ),
             ElevatedButton(
-              onPressed: () {
-                if (type == 'BUY') {
-                  final cost = shares * price;
-                  if (cash < cost) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        backgroundColor: Colors.redAccent,
-                        content: Text('Insufficient cash to execute buy order!'),
-                      ),
-                    );
-                    return;
-                  }
-                } else {
-                  if (availableShares < shares) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        backgroundColor: Colors.redAccent,
-                        content: Text('Insufficient shares to execute sell order!'),
-                      ),
-                    );
-                    return;
-                  }
-                }
-
-                // Dismiss dialog first using dialogContext
+              onPressed: () async {
+                final val = double.tryParse(controller.text.trim());
+                if (val == null || val <= 0) return;
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(dialogContext);
-
-                ref.read(tradeActionProvider.notifier).executeTrade(
-                  ticker: ticker,
-                  shares: type == 'BUY' ? shares : -shares,
-                  price: price,
-                ).then((res) {
-                  if (res != null) {
-                    final double cashVal = (res['cash_balance'] ?? 0.0).toDouble();
-                    final double realizedPnlVal = (res['realized_pnl'] ?? 0.0).toDouble();
-                    if (mounted) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TradeSuccessView(
-                            ticker: ticker,
-                            shares: shares,
-                            price: price,
-                            type: type,
-                            cash: cashVal,
-                            realizedPnl: realizedPnlVal,
-                          ),
-                        ),
-                      );
-                    }
-                  } else {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          backgroundColor: Colors.redAccent,
-                          content: Text('Transaction failed! Server error.'),
-                        ),
-                      );
-                    }
-                  }
-                });
+                try {
+                  final client = ref.read(apiClientProvider);
+                  await client.dio.post('/api/v1/market/alerts', data: {
+                    'ticker': ticker,
+                    'threshold': val,
+                    'direction': direction,
+                  });
+                  ref.invalidate(marketAlertsProvider);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      backgroundColor: tvUpColor,
+                      content: Text('Alert saved: $ticker $direction \$${val.toStringAsFixed(2)}'),
+                    ),
+                  );
+                } catch (_) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      backgroundColor: tvDownColor,
+                      content: const Text('Sign in required to save persistent price alerts.'),
+                    ),
+                  );
+                }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: type == 'BUY' ? binanceGreen : binanceRed,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                backgroundColor: AppTheme.limeVolt,
+                foregroundColor: AppTheme.onLime,
               ),
-              child: Text(
-                type,
-                style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
+              child: const Text('Set Alert', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
-        );
-      },
-    );
-  }
-
-  void _showAnalysisModal(BuildContext context, String ticker) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: binancePanel,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.4,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (context, scrollController) {
-            return Consumer(
-              builder: (context, ref, child) {
-                final analysisAsync = ref.watch(stockAnalysisProvider(ticker));
-                return analysisAsync.when(
-                  loading: () => Center(
-                    child: CircularProgressIndicator(color: AppTheme.gold),
-                  ),
-                  error: (err, stack) => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Text(
-                        'Failed to load analysis: $err',
-                        style: GoogleFonts.inter(color: binanceRed),
-                      ),
-                    ),
-                  ),
-                  data: (data) {
-                    final analysis = data['analysis'] as Map<String, dynamic>?;
-                    if (analysis == null) {
-                      return Center(
-                        child: Text(
-                          'No analysis report available.',
-                          style: GoogleFonts.inter(color: binanceTextSecondary),
-                        ),
-                      );
-                    }
-
-                    final strategicRole = analysis['strategic_role'] ?? '';
-                    final condition = analysis['condition'] ?? '';
-                    final founderNeed = analysis['founder_need'] ?? '';
-                    final liquidity = analysis['liquidity_rating'] ?? '';
-                    final risk = analysis['risk_profile'] ?? '';
-                    final advice = analysis['capital_allocation_advice'] ?? '';
-                    final competitorIndex = (analysis['competitor_index'] ?? 0) as int;
-
-                    return ListView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.all(24),
-                      children: [
-                        const SizedBox(height: 8),
-                        Center(
-                          child: Container(
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: binanceBorder,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            const Icon(Icons.analytics, color: Colors.white, size: 24),
-                            const SizedBox(width: 10),
-                            Text(
-                              'Founder Strategic Analysis',
-                              style: GoogleFonts.outfit(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        
-                        _buildSectionHeader('STRATEGIC ROLE'),
-                        const SizedBox(height: 6),
-                        Text(
-                          strategicRole,
-                          style: GoogleFonts.inter(color: binanceTextPrimary, fontSize: 13, height: 1.5),
-                        ),
-                        const SizedBox(height: 20),
-
-                        _buildSectionHeader('ASSET CONDITION'),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppTheme.darkSurface,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                condition.toUpperCase(),
-                                style: GoogleFonts.inter(
-                                  color: AppTheme.textPrimary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        _buildSectionHeader("FOUNDER'S CORE PURPOSE"),
-                        const SizedBox(height: 6),
-                        Text(
-                          founderNeed,
-                          style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 12, height: 1.5),
-                        ),
-                        const SizedBox(height: 20),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildSectionHeader('LIQUIDITY'),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    liquidity,
-                                    style: GoogleFonts.inter(color: binanceTextPrimary, fontSize: 13, fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildSectionHeader('RISK PROFILE'),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    risk,
-                                    style: GoogleFonts.inter(color: binanceTextPrimary, fontSize: 13, fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        _buildSectionHeader('CAPITAL ALLOCATION ADVICE'),
-                        const SizedBox(height: 6),
-                        Text(
-                          '"$advice"',
-                          style: GoogleFonts.inter(
-                            color: binanceTextSecondary,
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildSectionHeader('DOMAIN DOMINANCE'),
-                            Text(
-                              '$competitorIndex/100',
-                              style: GoogleFonts.inter(
-                                color: AppTheme.textPrimary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(
-                            value: competitorIndex / 100.0,
-                            backgroundColor: binanceBorder,
-                            color: AppTheme.textPrimary,
-                            minHeight: 4,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: GoogleFonts.inter(
-        color: binanceTextSecondary,
-        fontSize: 10,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.0,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final ticker = (widget.stock['ticker'] ?? 'AAPL').toString();
     final liveSnapshot = ref.watch(marketLiveSnapshotProvider);
-    final ticker = widget.stock['ticker'] ?? 'Unknown';
-
     Map<String, dynamic> currentStock = widget.stock;
     List<Map<String, dynamic>> allStocks = [];
     if (liveSnapshot.hasValue) {
       allStocks = List<Map<String, dynamic>>.from(liveSnapshot.value?['stocks'] ?? []);
       final found = allStocks.where((s) => s['ticker'] == ticker).toList();
-      if (found.isNotEmpty) {
-        currentStock = found.first;
-      }
+      if (found.isNotEmpty) currentStock = found.first;
     }
 
-    final name = currentStock['name'] ?? ticker;
-    final price = (currentStock['price'] ?? 0.0).toDouble();
-    final absChange = (currentStock['change'] ?? 0.0).toDouble();
-    final pctChange = (currentStock['change_pct'] ?? 0.0).toDouble();
+    final overviewAsync = ref.watch(stockOverviewProvider((ticker, '1Y')));
+    final historyAsync = ref.watch(stockHistoryCandlesProvider((ticker, _timeframe)));
+
+    final overview = overviewAsync.value;
+    final info = Map<String, dynamic>.from(overview?['info'] as Map? ?? {});
+    final aiRec = Map<String, dynamic>.from(overview?['ai_recommendation'] as Map? ?? {});
+    final newsList = List<Map<String, dynamic>>.from(
+      (overview?['news'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+    );
+
+    final historyPayload = historyAsync.value ?? (overview?['history'] as Map<String, dynamic>?);
+    final candles = List<Map<String, dynamic>>.from(
+      (historyPayload?['candles'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+    );
+    final historyStats = Map<String, dynamic>.from(historyPayload?['stats'] as Map? ?? {});
+    final dataSource = (historyPayload?['source'] ?? 'synthesized_anchored').toString();
+
+    final category = (currentStock['category'] ?? overview?['category'] ?? 'stocks').toString();
+    final displayName = (overview?['name'] ?? currentStock['name'] ?? ticker).toString();
+    final exchange = (overview?['exchange'] ?? category.toUpperCase()).toString();
+    final price = (currentStock['price'] ?? overview?['price'] ?? 0).toDouble();
+    final absChange = (currentStock['change'] ?? overview?['change'] ?? 0).toDouble();
+    final pctChange = (currentStock['change_pct'] ?? overview?['change_pct'] ?? 0).toDouble();
     final isUp = pctChange >= 0;
-    Color trendColor = isUp ? binanceGreen : binanceRed;
-    final sign = isUp ? '+' : '';
-
-    final historyMap = ref.watch(stockHistoryProvider);
-    final history = historyMap[ticker] ?? [price];
-    List<double> finalHistory = history;
-    if (finalHistory.length < 2) {
-      finalHistory = [price * 0.99, price];
-    }
-
-    // Build timeline price min/max constraints
-    final minPrice = finalHistory.reduce((a, b) => a < b ? a : b);
-    final maxPrice = finalHistory.reduce((a, b) => a > b ? a : b);
-    final priceRange = maxPrice - minPrice > 0 ? maxPrice - minPrice : 1.0;
-
-    // Simulated stats for Binance header panel
-    final high24h = price * (1 + 0.012);
-    final low24h = price * (1 - 0.015);
-    final vol24h = (price * 12345.67) % 50000000 + 2000000;
-    final turnover24h = vol24h * price * 0.72;
-
-    // Simulated Order Book Lists
-    final List<Map<String, dynamic>> asks = List.generate(5, (idx) {
-      final askPrice = price * (1 + 0.0003 * (5 - idx));
-      final size = 100.0 + _random.nextDouble() * 900.0;
-      return {'price': askPrice, 'size': size};
-    });
-    final List<Map<String, dynamic>> bids = List.generate(5, (idx) {
-      final bidPrice = price * (1 - 0.0003 * (idx + 1));
-      final size = 100.0 + _random.nextDouble() * 900.0;
-      return {'price': bidPrice, 'size': size};
-    });
-
-    final totalBidSize = bids.fold<double>(0, (sum, item) => sum + (item['size'] as double));
-    final totalAskSize = asks.fold<double>(0, (sum, item) => sum + (item['size'] as double));
-    final buyPressure = (totalBidSize / (totalBidSize + totalAskSize)) * 100.0;
+    final trendCol = isUp ? tvUpColor : tvDownColor;
+    final rating = (aiRec['rating'] ?? '—').toString();
 
     return Scaffold(
-      backgroundColor: binanceBg,
+      backgroundColor: AppTheme.darkBg,
       appBar: AppBar(
-        backgroundColor: binancePanel,
+        backgroundColor: AppTheme.darkCard,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: binanceTextPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios, color: AppTheme.textPrimary, size: 19),
           onPressed: () => Navigator.pop(context),
         ),
         title: allStocks.isEmpty
-            ? Text(
-                ticker,
-                style: GoogleFonts.outfit(color: binanceTextPrimary, fontWeight: FontWeight.bold, fontSize: 16),
-              )
-            : SizedBox(
-                width: 120,
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    isDense: true,
-                    isExpanded: true,
-                    value: ticker,
-                    dropdownColor: binancePanel,
-                    icon: Icon(Icons.arrow_drop_down, color: binanceTextSecondary, size: 22),
-                    style: GoogleFonts.outfit(color: binanceTextPrimary, fontWeight: FontWeight.bold, fontSize: 16),
-                    onChanged: (newTicker) {
-                      if (newTicker != null) {
-                        final selectedStock = allStocks.firstWhere((s) => s['ticker'] == newTicker);
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => StockDetailView(stock: selectedStock),
-                          ),
-                        );
-                      }
-                    },
-                    items: allStocks.map<DropdownMenuItem<String>>((stock) {
-                      return DropdownMenuItem<String>(
-                        value: stock['ticker'] as String,
-                        child: Text(
-                          stock['ticker'] as String,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }).toList(),
-                  ),
+            ? Text(ticker, style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 16))
+            : DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isDense: true,
+                  value: allStocks.any((s) => s['ticker'] == ticker) ? ticker : null,
+                  hint: Text(ticker, style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w800)),
+                  dropdownColor: AppTheme.darkCard,
+                  icon: Icon(Icons.arrow_drop_down, color: AppTheme.textSecondary),
+                  style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w800, fontSize: 15),
+                  onChanged: (next) {
+                    if (next == null || next == ticker) return;
+                    final s = allStocks.firstWhere((e) => e['ticker'] == next);
+                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => StockDetailView(stock: s)));
+                  },
+                  items: allStocks
+                      .map((s) => DropdownMenuItem<String>(
+                            value: s['ticker'].toString(),
+                            child: Text(s['name']?.toString() ?? s['ticker'].toString()),
+                          ))
+                      .toList(),
                 ),
               ),
         actions: [
           IconButton(
-            icon: Icon(Icons.bolt, color: binanceTextSecondary, size: 22),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('AI Price Prediction: Bulllish Outlook (+2.4%)')),
-              );
-            },
+            icon: Icon(_isFav ? Icons.star : Icons.star_border,
+                color: _isFav ? AppTheme.limeVolt : AppTheme.textSecondary, size: 22),
+            onPressed: () => setState(() => _isFav = !_isFav),
           ),
           IconButton(
-            icon: Icon(Icons.star_border, color: binanceTextSecondary, size: 22),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Saved $ticker to watchlist')),
-              );
-            },
-          ),
-          IconButton(
-            icon: Icon(Icons.notifications_none, color: binanceTextSecondary, size: 22),
+            icon: Icon(Icons.notifications_outlined, color: AppTheme.textSecondary, size: 22),
             onPressed: () => _showCreateAlertDialog(context, ticker, price),
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
+      body: RefreshIndicator(
+        color: AppTheme.limeVolt,
+        backgroundColor: AppTheme.darkCard,
+        onRefresh: () async {
+          ref.invalidate(stockOverviewProvider((ticker, '1Y')));
+          ref.invalidate(stockHistoryCandlesProvider((ticker, _timeframe)));
+        },
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Ticker Main Info + 24h Stats Panel
-                    Container(
-                      color: binancePanel,
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Left Side: Live Price
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 11, fontWeight: FontWeight.w500),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '₹${price.toStringAsFixed(2)}',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.w900,
-                                  color: trendColor,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Text(
-                                    '$sign${absChange.toStringAsFixed(2)}',
-                                    style: GoogleFonts.inter(color: trendColor, fontWeight: FontWeight.bold, fontSize: 12),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '$sign${pctChange.toStringAsFixed(2)}%',
-                                    style: GoogleFonts.inter(color: trendColor, fontWeight: FontWeight.bold, fontSize: 12),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          // Right Side: 24h Stats
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              _buildMiniStat('24h High', '₹${high24h.toStringAsFixed(2)}'),
-                              const SizedBox(height: 4),
-                              _buildMiniStat('24h Low', '₹${low24h.toStringAsFixed(2)}'),
-                              const SizedBox(height: 4),
-                              _buildMiniStat('24h Vol(Shares)', vol24h > 1000000 ? '${(vol24h / 1000000).toStringAsFixed(2)}M' : vol24h.toStringAsFixed(0)),
-                              const SizedBox(height: 4),
-                              _buildMiniStat('24h Turnover', '₹${(turnover24h / 10000000).toStringAsFixed(2)} Cr'),
-                            ],
-                          ),
-                        ],
+            // ── Header Ribbon ──
+            Container(
+              color: AppTheme.darkCard,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          displayName,
+                          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w800),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-
-                    // Binance style Tab Navigation (Price, Info, Trading Data, Square, Trade-X)
-                    Container(
-                      color: binancePanel,
-                      child: TabBar(
-                        controller: _tabController,
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.start,
-                        indicatorColor: binanceGreen,
-                        labelColor: binanceTextPrimary,
-                        unselectedLabelColor: binanceTextSecondary,
-                        labelStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold),
-                        unselectedLabelStyle: GoogleFonts.inter(fontSize: 12),
-                        tabs: const [
-                          Tab(text: 'Price'),
-                          Tab(text: 'Info'),
-                          Tab(text: 'Data'),
-                          Tab(text: 'Square'),
-                          Tab(text: 'Trade-X'),
-                        ],
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppTheme.darkSurface,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppTheme.darkBorder),
+                        ),
+                        child: Text(
+                          '$exchange : ${ticker.contains(':') ? ticker.split(':').last : ticker}',
+                          style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: AppTheme.textSecondary, fontWeight: FontWeight.w700),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    // Timeline Selector (15m, 1h, 4h, 1D, More) + Technical Indicator toggles
-                    Container(
-                      color: binancePanel,
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: ['15m', '1h', '4h', '1D', 'More'].map((label) {
-                              final isSelected = _activeTimeline == label;
-                              return GestureDetector(
-                                onTap: () => setState(() => _activeTimeline = label),
-                                child: Container(
-                                  margin: const EdgeInsets.only(right: 12),
-                                  child: Text(
-                                    label,
-                                    style: GoogleFonts.inter(
-                                      color: isSelected ? binanceGreen : binanceTextSecondary,
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                          Container(width: 1, height: 16, color: binanceBorder),
-                          Row(
-                            children: ['MA', 'EMA', 'BOLL'].map((indicator) {
-                              final isSelected = _activeIndicator == indicator;
-                              return GestureDetector(
-                                onTap: () => setState(() {
-                                  _activeIndicator = isSelected ? 'None' : indicator;
-                                }),
-                                child: Container(
-                                  margin: const EdgeInsets.only(left: 12),
-                                  child: Text(
-                                    indicator,
-                                    style: GoogleFonts.inter(
-                                      color: isSelected ? binanceGreen : binanceTextSecondary,
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '\$${fmtSpot(price, category)}',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
-                    ),
-
-                    // Double-stacked Grid Charts Panel (Price line chart + Volume bars)
-                    Container(
-                      color: binancePanel,
-                      height: 250,
-                      padding: const EdgeInsets.only(top: 16.0),
-                      child: Stack(
-                        children: [
-                          // Synchronized double chart layout
-                          Column(
-                            children: [
-                              // 1. Line Chart (Price)
-                              Expanded(
-                                flex: 3,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: LineChart(
-                                    LineChartData(
-                                      gridData: FlGridData(
-                                        show: true,
-                                        drawVerticalLine: true,
-                                        drawHorizontalLine: true,
-                                        getDrawingHorizontalLine: (_) => FlLine(color: binanceBorder.withOpacity(0.4), strokeWidth: 0.5),
-                                        getDrawingVerticalLine: (_) => FlLine(color: binanceBorder.withOpacity(0.4), strokeWidth: 0.5),
-                                      ),
-                                      titlesData: const FlTitlesData(show: false),
-                                      borderData: FlBorderData(show: false),
-                                      minX: 0,
-                                      maxX: finalHistory.length.toDouble() - 1,
-                                      minY: minPrice - (priceRange * 0.05),
-                                      maxY: maxPrice + (priceRange * 0.05),
-                                      extraLinesData: ExtraLinesData(
-                                        horizontalLines: [
-                                          HorizontalLine(
-                                            y: price,
-                                            color: trendColor.withOpacity(0.5),
-                                            strokeWidth: 1,
-                                            dashArray: [4, 4],
-                                            label: HorizontalLineLabel(
-                                              show: true,
-                                              alignment: Alignment.topRight,
-                                              style: GoogleFonts.inter(
-                                                color: trendColor,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
-                                                backgroundColor: binancePanel,
-                                              ),
-                                              labelResolver: (line) => ' ₹${price.toStringAsFixed(2)}',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      lineBarsData: [
-                                        LineChartBarData(
-                                          spots: finalHistory
-                                              .asMap()
-                                              .entries
-                                              .map((e) => FlSpot(e.key.toDouble(), e.value))
-                                              .toList(),
-                                          isCurved: true,
-                                          color: trendColor,
-                                          barWidth: 2,
-                                          dotData: const FlDotData(show: false),
-                                          belowBarData: BarAreaData(
-                                            show: true,
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                trendColor.withOpacity(0.18),
-                                                trendColor.withOpacity(0.00),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        // Indicator Line MA overlay
-                                        if (_activeIndicator == 'MA')
-                                          LineChartBarData(
-                                            spots: finalHistory.asMap().entries.map((e) {
-                                              int idx = e.key;
-                                              double ma = 0.0;
-                                              int count = 0;
-                                              for (int k = math.max(0, idx - 4); k <= idx; k++) {
-                                                ma += finalHistory[k];
-                                                count++;
-                                              }
-                                              return FlSpot(idx.toDouble(), ma / count);
-                                            }).toList(),
-                                            isCurved: true,
-                                            color: Colors.amberAccent,
-                                            barWidth: 1,
-                                            dotData: const FlDotData(show: false),
-                                          ),
-                                        // Indicator Line EMA overlay
-                                        if (_activeIndicator == 'EMA')
-                                          LineChartBarData(
-                                            spots: finalHistory.asMap().entries.map((e) {
-                                              int idx = e.key;
-                                              double ema = finalHistory[0];
-                                              double k = 2 / (5 + 1);
-                                              for (int j = 1; j <= idx; j++) {
-                                                ema = finalHistory[j] * k + ema * (1 - k);
-                                              }
-                                              return FlSpot(idx.toDouble(), ema);
-                                            }).toList(),
-                                            isCurved: true,
-                                            color: Colors.purpleAccent,
-                                            barWidth: 1,
-                                            dotData: const FlDotData(show: false),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              // 2. Volume Bar Chart
-                              SizedBox(
-                                height: 50,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: BarChart(
-                                    BarChartData(
-                                      gridData: const FlGridData(show: false),
-                                      titlesData: const FlTitlesData(show: false),
-                                      borderData: FlBorderData(show: false),
-                                      barGroups: finalHistory.asMap().entries.map((e) {
-                                        final idx = e.key;
-                                        final val = e.value;
-                                        final isUpBar = idx == 0 ? isUp : val >= finalHistory[idx - 1];
-                                        final volValue = (val * 12.3) % 200 + 40;
-                                        return BarChartGroupData(
-                                          x: idx,
-                                          barRods: [
-                                            BarChartRodData(
-                                              toY: volValue,
-                                              color: isUpBar ? binanceGreen.withOpacity(0.6) : binanceRed.withOpacity(0.6),
-                                              width: 3,
-                                              borderRadius: BorderRadius.circular(1),
-                                            ),
-                                          ],
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          // Float tag on indicator
-                          if (_activeIndicator != 'None')
-                            Positioned(
-                              top: 8,
-                              left: 16,
-                              child: Text(
-                                '${_activeIndicator}(5): ${price.toStringAsFixed(2)}',
-                                style: GoogleFonts.inter(
-                                  color: _activeIndicator == 'MA' ? Colors.amberAccent : Colors.purpleAccent,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                      const SizedBox(width: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Icon(isUp ? Icons.trending_up : Icons.trending_down, size: 15, color: trendCol),
+                            const SizedBox(width: 3),
+                            Text(
+                              '${isUp ? '+' : ''}${absChange.toStringAsFixed(2)} (${isUp ? '+' : ''}${pctChange.toStringAsFixed(2)}%)',
+                              style: GoogleFonts.jetBrainsMono(fontSize: 11.5, fontWeight: FontWeight.w700, color: trendCol),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (rating != '—') ...[
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: () => setState(() => _activeTab = 2),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: (rating.contains('BUY') ? tvUpColor : rating.contains('SELL') ? tvDownColor : const Color(0xFF94A3B8))
+                              .withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome,
+                              size: 12,
+                              color: rating.contains('BUY') ? tvUpColor : rating.contains('SELL') ? tvDownColor : AppTheme.textSecondary,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'AI SIGNAL: $rating  ·  ${aiRec['confidence'] ?? 0}% CONF',
+                              style: GoogleFonts.jetBrainsMono(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: rating.contains('BUY') ? tvUpColor : rating.contains('SELL') ? tvDownColor : AppTheme.textSecondary,
                               ),
                             ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-
-                    // Return Percentages Box
-                    Container(
-                      color: binancePanel,
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildReturnColumn('1 Month', '+4.61%', binanceGreen),
-                          _buildReturnColumn('3 Month', '+12.43%', binanceGreen),
-                          _buildReturnColumn('1 Year', '+28.91%', binanceGreen),
-                          _buildReturnColumn('All Time', '+184.20%', binanceGreen),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Order Book (Bids/Asks) + Volume Pressure Bar
-                    Container(
-                      color: binancePanel,
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Header title
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Order Book',
-                                style: GoogleFonts.outfit(color: binanceTextPrimary, fontWeight: FontWeight.bold, fontSize: 14),
-                              ),
-                              Text(
-                                'Depth: 5 levels',
-                                style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 11),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Bids and Asks columns side by side
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 1. BUY Bids Column (Green)
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8.0),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Bid Price(INR)', style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 10)),
-                                          Text('Amount', style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 10)),
-                                        ],
-                                      ),
-                                    ),
-                                    ...List.generate(bids.length, (index) {
-                                      final bid = bids[index];
-                                      final bidPriceVal = bid['price'] as double;
-                                      final bidSizeVal = bid['size'] as double;
-                                      final depthPct = (bidSizeVal / 1000.0).clamp(0.1, 0.9);
-
-                                      return Stack(
-                                        alignment: Alignment.centerLeft,
-                                        children: [
-                                          // Depth shading background (right aligned color fill effect)
-                                          Align(
-                                            alignment: Alignment.centerRight,
-                                            child: FractionallySizedBox(
-                                              widthFactor: depthPct,
-                                              child: Container(
-                                                height: 22,
-                                                color: binanceGreen.withOpacity(0.08),
-                                              ),
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
-                                            child: Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Text(
-                                                  bidPriceVal.toStringAsFixed(2),
-                                                  style: GoogleFonts.inter(color: binanceGreen, fontWeight: FontWeight.bold, fontSize: 11),
-                                                ),
-                                                Text(
-                                                  bidSizeVal.toStringAsFixed(0),
-                                                  style: GoogleFonts.inter(color: binanceTextPrimary, fontSize: 11),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              // 2. SELL Asks Column (Red)
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8.0),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Ask Price(INR)', style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 10)),
-                                          Text('Amount', style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 10)),
-                                        ],
-                                      ),
-                                    ),
-                                    ...List.generate(asks.length, (index) {
-                                      final ask = asks[index];
-                                      final askPriceVal = ask['price'] as double;
-                                      final askSizeVal = ask['size'] as double;
-                                      final depthPct = (askSizeVal / 1000.0).clamp(0.1, 0.9);
-
-                                      return Stack(
-                                        alignment: Alignment.centerLeft,
-                                        children: [
-                                          // Depth shading background
-                                          Align(
-                                            alignment: Alignment.centerRight,
-                                            child: FractionallySizedBox(
-                                              widthFactor: depthPct,
-                                              child: Container(
-                                                height: 22,
-                                                color: binanceRed.withOpacity(0.08),
-                                              ),
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
-                                            child: Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Text(
-                                                  askPriceVal.toStringAsFixed(2),
-                                                  style: GoogleFonts.inter(color: binanceRed, fontWeight: FontWeight.bold, fontSize: 11),
-                                                ),
-                                                Text(
-                                                  askSizeVal.toStringAsFixed(0),
-                                                  style: GoogleFonts.inter(color: binanceTextPrimary, fontSize: 11),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Volume Pressure Ratio Bar
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Buy ${buyPressure.toStringAsFixed(1)}%',
-                                    style: GoogleFonts.inter(color: binanceGreen, fontSize: 10, fontWeight: FontWeight.bold),
-                                  ),
-                                  Text(
-                                    'Sell ${(100.0 - buyPressure).toStringAsFixed(1)}%',
-                                    style: GoogleFonts.inter(color: binanceRed, fontSize: 10, fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(2),
-                                child: Container(
-                                  height: 4,
-                                  color: binanceRed,
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        flex: buyPressure.round(),
-                                        child: Container(color: binanceGreen),
-                                      ),
-                                      Expanded(
-                                        flex: (100.0 - buyPressure).round(),
-                                        child: Container(color: Colors.transparent),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
                   ],
-                ),
+                ],
               ),
+            ),
+            const SizedBox(height: 6),
+
+            // ── TradingView Chart Container ──
+            Container(
+              color: AppTheme.darkCard,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Timeframes row
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      children: ['1D', '1W', '1M', '3M', '6M', '1Y', 'ALL'].map((tf) {
+                        final active = _timeframe == tf;
+                        return GestureDetector(
+                          onTap: () => setState(() => _timeframe = tf),
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: active ? AppTheme.goldSoft : Colors.transparent,
+                              borderRadius: BorderRadius.circular(7),
+                              border: active ? Border.all(color: AppTheme.gold.withOpacity(0.5)) : null,
+                            ),
+                            child: Text(
+                              tf,
+                              style: GoogleFonts.jetBrainsMono(
+                                fontSize: 11,
+                                fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                                color: active ? AppTheme.gold : AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  // Chart styles & indicator toggles
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                    child: Row(
+                      children: [
+                        ...['candles', 'area', 'line'].map((st) {
+                          final active = _chartStyle == st;
+                          return _miniChip(st.toUpperCase(), active, () => setState(() => _chartStyle = st));
+                        }),
+                        Container(width: 1, height: 16, color: AppTheme.darkBorder, margin: const EdgeInsets.symmetric(horizontal: 8)),
+                        _miniChip('VOL', _showVolume, () => setState(() => _showVolume = !_showVolume), dot: tvUpColor),
+                        _miniChip('SMA', _showSma, () => setState(() => _showSma = !_showSma), dot: tvSmaColor),
+                        _miniChip('EMA', _showEma, () => setState(() => _showEma = !_showEma), dot: tvEmaColor),
+                        _miniChip('S/R', _showLevels, () => setState(() => _showLevels = !_showLevels), dot: AppTheme.warnAmber),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, thickness: 0.6),
+                  if (historyAsync.isLoading && candles.isEmpty)
+                    SizedBox(
+                      height: 270,
+                      child: Center(child: CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2)),
+                    )
+                  else
+                    TradingViewCandleChart(
+                      candles: candles,
+                      chartStyle: _chartStyle,
+                      showVolume: _showVolume,
+                      showSma: _showSma,
+                      showEma: _showEma,
+                      showLevels: _showLevels,
+                      pivotLevels: aiRec['levels'] as Map<String, dynamic>?,
+                      livePrice: price,
+                      category: category,
+                      dataSource: dataSource,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // ── 4-Tab Bar: Overview | History | AI Signal | News ──
+            Container(
+              color: AppTheme.darkCard,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  _sectionTab(0, 'Overview'),
+                  _sectionTab(1, 'History'),
+                  _sectionTab(2, 'AI Signal'),
+                  _sectionTab(3, 'News (${newsList.length})'),
+                ],
+              ),
+            ),
+
+            // ── Active Tab Body ──
+            Container(
+              color: AppTheme.darkCard,
+              padding: const EdgeInsets.all(16),
+              child: overviewAsync.isLoading && overview == null
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(child: CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2)),
+                    )
+                  : _activeTab == 0
+                      ? _buildOverviewTab(displayName, info, price)
+                      : _activeTab == 1
+                          ? _buildHistoryTab(candles, historyStats)
+                          : _activeTab == 2
+                              ? _buildAiSignalTab(aiRec, price)
+                              : _buildNewsTab(newsList, displayName),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+    );
+  }
+
+  Widget _miniChip(String label, bool active, VoidCallback onTap, {Color? dot}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: binancePanel,
-          border: Border(top: BorderSide(color: binanceBorder)),
+          color: active ? AppTheme.darkSurface : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: active ? AppTheme.gold.withOpacity(0.45) : AppTheme.darkBorder),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // More utility icons
-            IconButton(
-              icon: Icon(Icons.tune, color: binanceTextSecondary, size: 20),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Technical Chart Settings Opened')),
-                );
-              },
-            ),
-            const SizedBox(width: 14),
-            IconButton(
-              icon: Icon(Icons.share, color: binanceTextSecondary, size: 20),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Share snapshot generated!')),
-                );
-              },
-            ),
-            const SizedBox(width: 20),
-            // Founder Strategic Analysis premium button
-            Expanded(
-              child: Container(
-                height: 40,
-                child: ElevatedButton(
-                  onPressed: () => _showAnalysisModal(context, ticker),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.gold,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                    padding: EdgeInsets.zero,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.analytics, size: 16, color: Colors.white),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Founder Strategic Analysis',
-                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ),
+            if (dot != null) ...[
+              Container(width: 6, height: 6, decoration: BoxDecoration(color: dot, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                color: active ? AppTheme.textPrimary : AppTheme.textTertiary,
               ),
             ),
           ],
@@ -1180,36 +478,578 @@ class _StockDetailViewState extends ConsumerState<StockDetailView> with SingleTi
     );
   }
 
-  Widget _buildMiniStat(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _sectionTab(int index, String label) {
+    final active = _activeTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _activeTab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: active ? AppTheme.gold : Colors.transparent,
+                width: 2.2,
+              ),
+            ),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 11.5,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                color: active ? AppTheme.gold : AppTheme.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── TAB 1: Overview & All Stock Info ──
+  Widget _buildOverviewTab(String name, Map<String, dynamic> info, double price) {
+    final high52 = (info['high_52w'] as num? ?? price * 1.15).toDouble();
+    final low52 = (info['low_52w'] as num? ?? price * 0.85).toDouble();
+    final pos52 = ((price - low52) / (high52 - low52 == 0 ? 1 : high52 - low52)).clamp(0.0, 1.0);
+    final perf = Map<String, dynamic>.from(info['performance'] as Map? ?? {});
+
+    final metrics = [
+      ('Market Cap', fmtMoney(info['market_cap'] as num?)),
+      ('P/E Ratio', info['pe_ratio'] != null ? '${(info['pe_ratio'] as num).toStringAsFixed(2)}' : '—'),
+      ('Fwd P/E', info['forward_pe'] != null ? '${(info['forward_pe'] as num).toStringAsFixed(2)}' : '—'),
+      ('EPS (TTM)', info['eps'] != null ? '\$${(info['eps'] as num).toStringAsFixed(2)}' : '—'),
+      ('Revenue', fmtMoney(info['revenue'] as num?)),
+      ('Net Income', fmtMoney(info['net_income'] as num?)),
+      ('Margin', info['profit_margin'] != null ? '${(info['profit_margin'] as num).toStringAsFixed(1)}%' : '—'),
+      ('ROE', info['roe'] != null ? '${(info['roe'] as num).toStringAsFixed(1)}%' : '—'),
+      ('Beta', info['beta'] != null ? '${(info['beta'] as num).toStringAsFixed(2)}' : '—'),
+      ('Dividend', '${((info['dividend_yield'] as num?) ?? 0).toStringAsFixed(2)}%'),
+      ('Avg Volume', fmtMoney(info['avg_volume'] as num?, prefix: '')),
+      ('Debt/Eq', info['debt_to_equity'] != null ? '${(info['debt_to_equity'] as num).toStringAsFixed(2)}' : '—'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          label,
-          style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 10),
+          '${info['sector'] ?? ''} · ${info['industry'] ?? ''}',
+          style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.gold),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(height: 6),
         Text(
-          value,
-          style: GoogleFonts.inter(color: binanceTextPrimary, fontSize: 10, fontWeight: FontWeight.w600),
+          (info['description'] ?? '$name tracked live on FounderHQ Terminal.').toString(),
+          style: GoogleFonts.inter(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            _metaChip('HQ', info['hq']?.toString()),
+            _metaChip('CEO', info['ceo']?.toString()),
+            _metaChip('Founded', info['founded']?.toString()),
+            _metaChip('Employees', info['employees']?.toString()),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // 52W Range
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppTheme.darkSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.darkBorder),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('52W Low \$${low52.toStringAsFixed(2)}', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: AppTheme.textSecondary)),
+                  Text('52W Range', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: AppTheme.gold)),
+                  Text('52W High \$${high52.toStringAsFixed(2)}', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: AppTheme.textSecondary)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: pos52,
+                  minHeight: 6,
+                  backgroundColor: AppTheme.darkBorder,
+                  color: tvUpColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Performance strip
+        Row(
+          children: ['1D', '1W', '1M', '3M', '6M', '1Y'].map((k) {
+            final v = (perf[k] as num? ?? 0).toDouble();
+            final up = v >= 0;
+            final c = up ? tvUpColor : tvDownColor;
+            return Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: c.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: c.withOpacity(0.3)),
+                ),
+                child: Column(
+                  children: [
+                    Text(k, style: GoogleFonts.inter(fontSize: 9.5, color: AppTheme.textTertiary, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text('${up ? '+' : ''}${v.toStringAsFixed(1)}%',
+                        style: GoogleFonts.jetBrainsMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: c)),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+
+        // Key Fundamentals Grid
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: metrics.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.8,
+          ),
+          itemBuilder: (_, i) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.darkSurface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.darkBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(metrics[i].$1, style: GoogleFonts.inter(fontSize: 9.5, color: AppTheme.textTertiary)),
+                const SizedBox(height: 2),
+                Text(metrics[i].$2,
+                    style: GoogleFonts.jetBrainsMono(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildReturnColumn(String label, String val, Color col) {
+  Widget _metaChip(String label, String? val) => Text(
+        '$label: ${val ?? '—'}',
+        style: GoogleFonts.inter(fontSize: 11, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
+      );
+
+  // ── TAB 2: Previous Historical OHLCV Data ──
+  Widget _buildHistoryTab(List<Map<String, dynamic>> candles, Map<String, dynamic> stats) {
+    final ret = (stats['period_return_pct'] as num? ?? 0).toDouble();
+    final rows = candles.reversed.take(40).toList();
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.inter(color: binanceTextSecondary, fontSize: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 3,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 1.8,
+          children: [
+            _statTile('$_timeframe Return', '${ret >= 0 ? '+' : ''}${ret.toStringAsFixed(2)}%', ret >= 0 ? tvUpColor : tvDownColor),
+            _statTile('$_timeframe High', '\$${(stats['period_high'] as num? ?? 0).toStringAsFixed(2)}', AppTheme.textPrimary),
+            _statTile('$_timeframe Low', '\$${(stats['period_low'] as num? ?? 0).toStringAsFixed(2)}', AppTheme.textPrimary),
+            _statTile('Volatility', '${(stats['volatility_pct'] as num? ?? 0).toStringAsFixed(2)}%', AppTheme.warnAmber),
+            _statTile('Best Bar', '+${(stats['best_bar_pct'] as num? ?? 0).toStringAsFixed(2)}%', tvUpColor),
+            _statTile('Worst Bar', '${(stats['worst_bar_pct'] as num? ?? 0).toStringAsFixed(2)}%', tvDownColor),
+          ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          val,
-          style: GoogleFonts.inter(color: col, fontSize: 12, fontWeight: FontWeight.bold),
+        const SizedBox(height: 14),
+        Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppTheme.darkBorder),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.darkSurface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(flex: 3, child: Text('DATE', style: _thStyle)),
+                    Expanded(flex: 2, child: Text('OPEN', style: _thStyle, textAlign: TextAlign.right)),
+                    Expanded(flex: 2, child: Text('HIGH', style: _thStyle, textAlign: TextAlign.right)),
+                    Expanded(flex: 2, child: Text('LOW', style: _thStyle, textAlign: TextAlign.right)),
+                    Expanded(flex: 2, child: Text('CLOSE', style: _thStyle, textAlign: TextAlign.right)),
+                  ],
+                ),
+              ),
+              ...rows.map((r) {
+                final o = (r['open'] as num? ?? 0).toDouble();
+                final h = (r['high'] as num? ?? 0).toDouble();
+                final l = (r['low'] as num? ?? 0).toDouble();
+                final c = (r['close'] as num? ?? 0).toDouble();
+                final up = c >= o;
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 0.6))),
+                  child: Row(
+                    children: [
+                      Expanded(flex: 3, child: Text((r['date'] ?? '').toString(), style: GoogleFonts.jetBrainsMono(fontSize: 9.5, color: AppTheme.textSecondary))),
+                      Expanded(flex: 2, child: Text(o.toStringAsFixed(2), style: _tdStyle(AppTheme.textSecondary), textAlign: TextAlign.right)),
+                      Expanded(flex: 2, child: Text(h.toStringAsFixed(2), style: _tdStyle(tvUpColor), textAlign: TextAlign.right)),
+                      Expanded(flex: 2, child: Text(l.toStringAsFixed(2), style: _tdStyle(tvDownColor), textAlign: TextAlign.right)),
+                      Expanded(flex: 2, child: Text(c.toStringAsFixed(2), style: _tdStyle(up ? tvUpColor : tvDownColor, bold: true), textAlign: TextAlign.right)),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
+      ],
+    );
+  }
+
+  TextStyle get _thStyle => GoogleFonts.jetBrainsMono(fontSize: 9, fontWeight: FontWeight.w700, color: AppTheme.textTertiary);
+  TextStyle _tdStyle(Color c, {bool bold = false}) =>
+      GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: c);
+
+  Widget _statTile(String label, String val, Color col) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppTheme.darkSurface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.darkBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(label, style: GoogleFonts.inter(fontSize: 9, color: AppTheme.textTertiary)),
+            const SizedBox(height: 2),
+            Text(val, style: GoogleFonts.jetBrainsMono(fontSize: 12, fontWeight: FontWeight.w700, color: col)),
+          ],
+        ),
+      );
+
+  // ── TAB 3: AI Recommendation & Technical Gauges ──
+  Widget _buildAiSignalTab(Map<String, dynamic> aiRec, double price) {
+    if (aiRec.isEmpty) {
+      return Center(child: Text('No AI signal available yet.', style: TextStyle(color: AppTheme.textSecondary)));
+    }
+    final counts = Map<String, dynamic>.from(aiRec['counts'] as Map? ?? {});
+    final sumC = Map<String, dynamic>.from(counts['summary'] as Map? ?? {});
+    final oscC = Map<String, dynamic>.from(counts['oscillators'] as Map? ?? {});
+    final maC = Map<String, dynamic>.from(counts['moving_averages'] as Map? ?? {});
+    final levels = Map<String, dynamic>.from(aiRec['levels'] as Map? ?? {});
+    final bull = List<String>.from((aiRec['bull_case'] as List? ?? []).map((e) => e.toString()));
+    final bear = List<String>.from((aiRec['bear_case'] as List? ?? []).map((e) => e.toString()));
+    final oscRows = List<Map<String, dynamic>>.from((aiRec['oscillators'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)));
+    final maRows = List<Map<String, dynamic>>.from((aiRec['moving_averages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AiSpeedometerGauge(
+          title: 'Summary (AI Consensus)',
+          buy: (sumC['buy'] as num? ?? 0).toInt(),
+          neutral: (sumC['neutral'] as num? ?? 0).toInt(),
+          sell: (sumC['sell'] as num? ?? 0).toInt(),
+          large: true,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: AiSpeedometerGauge(
+                title: 'Oscillators',
+                buy: (oscC['buy'] as num? ?? 0).toInt(),
+                neutral: (oscC['neutral'] as num? ?? 0).toInt(),
+                sell: (oscC['sell'] as num? ?? 0).toInt(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AiSpeedometerGauge(
+                title: 'Moving Averages',
+                buy: (maC['buy'] as num? ?? 0).toInt(),
+                neutral: (maC['neutral'] as num? ?? 0).toInt(),
+                sell: (maC['sell'] as num? ?? 0).toInt(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          (aiRec['summary_text'] ?? '').toString(),
+          style: GoogleFonts.inter(fontSize: 12, color: AppTheme.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 12),
+        // Target prices card
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppTheme.darkSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.darkBorder),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _targetCol('Target Low', aiRec['target_low'], tvDownColor),
+              _targetCol('Target Avg', aiRec['target_avg'], AppTheme.textPrimary),
+              _targetCol('Target High', aiRec['target_high'], tvUpColor),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Pivot S/R strip
+        Row(
+          children: [
+            Expanded(child: _pivotBox('S2', levels['s2'], tvUpColor)),
+            Expanded(child: _pivotBox('S1', levels['s1'], const Color(0xFF22C55E))),
+            Expanded(child: _pivotBox('PIVOT', levels['pivot'], AppTheme.warnAmber)),
+            Expanded(child: _pivotBox('R1', levels['r1'], const Color(0xFFF97316))),
+            Expanded(child: _pivotBox('R2', levels['r2'], tvDownColor)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (bull.isNotEmpty) _thesisBox('AI Bull Case', bull, tvUpColor),
+        if (bear.isNotEmpty) ...[const SizedBox(height: 10), _thesisBox('Key Risks / Bear Case', bear, tvDownColor)],
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppTheme.goldSoft,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.gold.withOpacity(0.35)),
+          ),
+          child: Text(
+            'Treasury Note: ${aiRec['treasury_note'] ?? ''}',
+            style: GoogleFonts.inter(fontSize: 11.5, color: AppTheme.textPrimary, height: 1.45),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _indicatorTable('Oscillators', oscRows),
+        const SizedBox(height: 12),
+        _indicatorTable('Moving Averages', maRows),
+      ],
+    );
+  }
+
+  Widget _targetCol(String label, dynamic val, Color c) => Column(
+        children: [
+          Text(label, style: GoogleFonts.inter(fontSize: 9.5, color: AppTheme.textTertiary)),
+          const SizedBox(height: 3),
+          Text('\$${(val as num? ?? 0).toStringAsFixed(2)}',
+              style: GoogleFonts.jetBrainsMono(fontSize: 13, fontWeight: FontWeight.w800, color: c)),
+        ],
+      );
+
+  Widget _pivotBox(String label, dynamic val, Color c) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: AppTheme.darkSurface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.darkBorder),
+        ),
+        child: Column(
+          children: [
+            Text(label, style: GoogleFonts.jetBrainsMono(fontSize: 8.5, color: AppTheme.textTertiary)),
+            const SizedBox(height: 2),
+            Text('\$${(val as num? ?? 0).toStringAsFixed(0)}',
+                style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: c)),
+          ],
+        ),
+      );
+
+  Widget _thesisBox(String title, List<String> bullets, Color col) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: col.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: col.withOpacity(0.32)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title.toUpperCase(), style: GoogleFonts.inter(fontSize: 10.5, fontWeight: FontWeight.w800, color: col)),
+            const SizedBox(height: 6),
+            ...bullets.map((b) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('• $b', style: GoogleFonts.inter(fontSize: 11.5, color: AppTheme.textPrimary, height: 1.4)),
+                )),
+          ],
+        ),
+      );
+
+  Widget _indicatorTable(String title, List<Map<String, dynamic>> rows) => Container(
+        decoration: BoxDecoration(
+          color: AppTheme.darkSurface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.darkBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Text(title, style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+            ),
+            ...rows.map((r) {
+              final act = (r['action'] ?? 'NEUTRAL').toString();
+              final col = act == 'BUY' ? tvUpColor : act == 'SELL' ? tvDownColor : AppTheme.textSecondary;
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: AppTheme.darkBorder, width: 0.6))),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: Text(r['name'].toString(), style: GoogleFonts.inter(fontSize: 11, color: AppTheme.textPrimary))),
+                    Text('${r['value']}', style: GoogleFonts.jetBrainsMono(fontSize: 11, color: AppTheme.textSecondary)),
+                    const SizedBox(width: 14),
+                    SizedBox(
+                      width: 58,
+                      child: Text(act, textAlign: TextAlign.right, style: GoogleFonts.jetBrainsMono(fontSize: 10.5, fontWeight: FontWeight.w800, color: col)),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      );
+
+  // ── TAB 4: Company News ──
+  Widget _buildNewsTab(List<Map<String, dynamic>> newsList, String companyName) {
+    final filtered = _newsFilter == 'all'
+        ? newsList
+        : newsList.where((n) => (n['sentiment'] ?? 'neutral').toString() == _newsFilter).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: ['all', 'bullish', 'neutral', 'bearish'].map((f) {
+              final active = _newsFilter == f;
+              return GestureDetector(
+                onTap: () => setState(() => _newsFilter = f),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: active ? AppTheme.goldSoft : AppTheme.darkSurface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: active ? AppTheme.gold.withOpacity(0.5) : AppTheme.darkBorder),
+                  ),
+                  child: Text(
+                    f.toUpperCase(),
+                    style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: active ? AppTheme.gold : AppTheme.textSecondary),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (filtered.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text('No $_newsFilter headlines for $companyName.', style: TextStyle(color: AppTheme.textTertiary, fontSize: 12)),
+            ),
+          )
+        else
+          ...filtered.map((n) {
+            final sent = (n['sentiment'] ?? 'neutral').toString();
+            final sentCol = sent == 'bullish' ? tvUpColor : sent == 'bearish' ? tvDownColor : const Color(0xFF94A3B8);
+            final url = (n['url'] ?? '').toString();
+            return GestureDetector(
+              onTap: () async {
+                if (url.startsWith('http')) {
+                  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                }
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: AppTheme.darkSurface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.darkBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${n['source'] ?? 'Wire'}  ·  ${n['tag'] ?? 'Market'}',
+                            style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: sentCol.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(sent.toUpperCase(),
+                              style: GoogleFonts.jetBrainsMono(fontSize: 8.5, fontWeight: FontWeight.w800, color: sentCol)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      (n['title'] ?? '').toString(),
+                      style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.3),
+                    ),
+                    if ((n['summary'] ?? '').toString().isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        n['summary'].toString(),
+                        style: GoogleFonts.inter(fontSize: 11.5, color: AppTheme.textSecondary, height: 1.4),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
       ],
     );
   }

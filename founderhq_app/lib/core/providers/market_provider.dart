@@ -180,8 +180,39 @@ final tradeActionProvider = NotifierProvider<TradeActionNotifier, AsyncValue<voi
 
 final stockAnalysisProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, symbol) async {
   final client = ref.watch(apiClientProvider);
-  final response = await client.dio.get('/api/v1/market/stocks/$symbol/analysis');
-  return response.data as Map<String, dynamic>;
+  final encoded = Uri.encodeComponent(symbol);
+  final response = await client.dio.get('/api/v1/market/stocks/$encoded/analysis');
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
+final stockOverviewProvider = FutureProvider.family<Map<String, dynamic>, (String, String)>((ref, args) async {
+  final (symbol, timeframe) = args;
+  final client = ref.watch(apiClientProvider);
+  final encoded = Uri.encodeComponent(symbol);
+  final response = await client.dio.get(
+    '/api/v1/market/stocks/$encoded/overview',
+    queryParameters: {'timeframe': timeframe},
+  );
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
+final stockHistoryCandlesProvider = FutureProvider.family<Map<String, dynamic>, (String, String)>((ref, args) async {
+  final (symbol, timeframe) = args;
+  final client = ref.watch(apiClientProvider);
+  final encoded = Uri.encodeComponent(symbol);
+  final response = await client.dio.get(
+    '/api/v1/market/stocks/$encoded/history',
+    queryParameters: {'timeframe': timeframe},
+  );
+  return Map<String, dynamic>.from(response.data as Map);
+});
+
+final marketAlertsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.dio.get('/api/v1/market/alerts');
+  return List<Map<String, dynamic>>.from(
+    (response.data as List).map((e) => Map<String, dynamic>.from(e as Map)),
+  );
 });
 
 final newsArticleDetailProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, id) async {

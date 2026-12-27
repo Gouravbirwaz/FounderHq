@@ -13,23 +13,6 @@ spec:
       labels:
         app: founderhq-fundraise-ws
     spec:
-      initContainers:
-        - name: wait-for-mongodb
-          image: busybox:latest
-          command:
-            [
-              "sh",
-              "-c",
-              "until nc -z mongodb 27017; do echo waiting for mongodb; sleep 2; done;",
-            ]
-        - name: wait-for-backend
-          image: busybox:latest
-          command:
-            [
-              "sh",
-              "-c",
-              "until nc -z backend-service 8000; do echo waiting for backend-service; sleep 2; done;",
-            ]
       containers:
         - name: fundraise-ws-container
           image: gourav1310/founderhq_fundraise_ws:ab836902533c4d1ecc0fce0e40704a56d6091a1e

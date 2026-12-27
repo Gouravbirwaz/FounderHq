@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -17,7 +18,12 @@ spec:
       containers:
         - name: mongodb
           image: mongo:6
-          args: ["--replSet", "rs0", "--bind_ip_all"]
+          args:
+            - "--replSet"
+            - "rs0"
+            - "--bind_ip_all"
+            - "--keyFile"
+            - "/etc/mongodb-keyfile/keyfile"
           ports:
             - containerPort: 27017
           env:
@@ -34,6 +40,17 @@ spec:
           volumeMounts:
             - name: mongodb-data
               mountPath: /data/db
+            - name: mongodb-keyfile
+              mountPath: /etc/mongodb-keyfile
+              readOnly: true
+
+      volumes:
+        - name: mongodb-keyfile-secret
+          secret:
+            secretName: mongodb-keyfile
+        - name: mongodb-keyfile
+          emptyDir: {}
+
   volumeClaimTemplates:
     - metadata:
         name: mongodb-data
@@ -43,6 +60,7 @@ spec:
         resources:
           requests:
             storage: 5Gi
+
 
 ---
 apiVersion: v1

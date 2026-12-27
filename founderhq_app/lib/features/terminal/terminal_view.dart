@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/providers/market_provider.dart';
 import 'stock_detail_view.dart';
+import 'tradingview_widgets.dart';
 import '../../shared/glass_card.dart';
 
 class TerminalView extends ConsumerStatefulWidget {
@@ -73,15 +74,85 @@ class _TerminalViewState extends ConsumerState<TerminalView> {
         leading: MediaQuery.of(context).size.width < 800 ? const SizedBox.shrink() : null,
         titleSpacing: MediaQuery.of(context).size.width < 800 ? 4 : 20,
         centerTitle: false,
-        title: Text(
-          'Markets Terminal',
-          style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 21),
+        title: Row(
+          children: [
+            Text(
+              'Supercharts Terminal',
+              style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 19),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: tvUpColor.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'LIVE',
+                style: GoogleFonts.jetBrainsMono(color: tvUpColor, fontSize: 9, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
         ),
       ),
       body: GlowingBackground(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // TradingView-style Quick Ticker Strip
+            SizedBox(
+              height: 36,
+              child: Builder(builder: (context) {
+                final stripStocks = liveMarketAsync.hasValue
+                    ? List<Map<String, dynamic>>.from(liveMarketAsync.value?['stocks'] ?? [])
+                    : initialStocksAsync.hasValue
+                        ? List<Map<String, dynamic>>.from(initialStocksAsync.value ?? [])
+                        : <Map<String, dynamic>>[];
+                if (stripStocks.isEmpty) return const SizedBox.shrink();
+                return ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: stripStocks.length.clamp(0, 12),
+                  itemBuilder: (context, idx) {
+                    final s = stripStocks[idx];
+                    final up = (s['change_pct'] as num? ?? 0) >= 0;
+                    final col = up ? tvUpColor : tvDownColor;
+                    final pr = (s['price'] as num? ?? 0).toDouble();
+                    return GestureDetector(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StockDetailView(stock: s))),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.darkCard,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppTheme.darkBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              (s['name'] ?? s['ticker']).toString(),
+                              style: GoogleFonts.inter(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              fmtSpot(pr, s['category']?.toString()),
+                              style: GoogleFonts.jetBrainsMono(fontSize: 10, color: AppTheme.textSecondary),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${up ? '+' : ''}${(s['change_pct'] as num? ?? 0).toStringAsFixed(2)}%',
+                              style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: col),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }),
+            ),
+            const SizedBox(height: 6),
             // Search Bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),

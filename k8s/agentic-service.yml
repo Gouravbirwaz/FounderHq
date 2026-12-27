@@ -13,23 +13,6 @@ spec:
       labels:
         app: founderhq-agentic-service
     spec:
-      initContainers:
-        - name: wait-for-mongodb
-          image: busybox:latest
-          command:
-            [
-              "sh",
-              "-c",
-              "until nc -z mongodb 27017; do echo waiting for mongodb; sleep 2; done;",
-            ]
-        - name: wait-for-rabbitmq
-          image: busybox:latest
-          command:
-            [
-              "sh",
-              "-c",
-              "until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done;",
-            ]
       containers:
         - name: agentic-service-container
           image: gourav1310/founderhq_agentic_service:ab836902533c4d1ecc0fce0e40704a56d6091a1e

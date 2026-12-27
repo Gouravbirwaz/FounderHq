@@ -13,23 +13,6 @@ spec:
       labels:
         app: founderhq-core-service
     spec:
-      initContainers:
-        - name: wait-for-postgres
-          image: busybox:latest
-          command:
-            [
-              "sh",
-              "-c",
-              "until nc -z postgres 5432; do echo waiting for postgres; sleep 2; done;",
-            ]
-        - name: wait-for-rabbitmq
-          image: busybox:latest
-          command:
-            [
-              "sh",
-              "-c",
-              "until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done;",
-            ]
       containers:
         - name: core-service-container
           image: gourav1310/founderhq_core_service:ab836902533c4d1ecc0fce0e40704a56d6091a1e

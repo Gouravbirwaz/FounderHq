@@ -613,3 +613,89 @@ async def get_stock_analysis(ticker: str, user: User = Depends(get_current_user)
     await cache_service.set(cache_key, result, ttl_seconds=1800)
     return result
 
+
+@router.get("/stocks/{ticker}/overview")
+async def get_stock_overview(ticker: str, timeframe: str = "1M"):
+    """Full TradingView-style stock bundle: info/fundamentals, OHLCV history, AI recommendation, and company news."""
+    from urllib.parse import unquote
+    from app.services.market_intel_service import get_stock_overview_bundle
+
+    decoded = unquote(ticker).upper().strip()
+    cache_key = f"market:stocks:overview:v1:{decoded}:{timeframe.upper()}"
+    cached = await cache_service.get(cache_key)
+    if cached is not None:
+        from app.services.market_service import get_price
+        live = get_price(decoded)
+        if live is not None:
+            cached["price"] = live
+        return cached
+
+    try:
+        articles = await get_cached_news()
+    except Exception:
+        articles = []
+
+    bundle = await get_stock_overview_bundle(decoded, timeframe=timeframe, cached_articles=articles)
+    if not bundle:
+        raise HTTPException(status_code=404, detail="Ticker not found in supported assets")
+
+    await cache_service.set(cache_key, bundle, ttl_seconds=300)
+    return bundle
+
+
+@router.get("/stocks/{ticker}/history")
+async def get_stock_history(ticker: str, timeframe: str = "1M"):
+    """Historical OHLCV candles and period statistics for the requested timeframe."""
+    from urllib.parse import unquote
+    from app.services.market_intel_service import get_stock_history_payload
+
+    decoded = unquote(ticker).upper().strip()
+    cache_key = f"market:stocks:history:v1:{decoded}:{timeframe.upper()}"
+    cached = await cache_service.get(cache_key)
+    if cached is not None:
+        return cached
+
+    payload = await get_stock_history_payload(decoded, timeframe=timeframe)
+    if not payload:
+        raise HTTPException(status_code=404, detail="Ticker not found in supported assets")
+
+    await cache_service.set(cache_key, payload, ttl_seconds=180)
+    return payload
+
+
+@router.get("/stocks/{ticker}/ai-recommendation")
+async def get_stock_ai_recommendation(ticker: str):
+    """AI technical consensus, Buy/Neutral/Sell gauges, target prices, and bull/bear thesis."""
+    from urllib.parse import unquote
+    from app.services.market_intel_service import get_stock_overview_bundle
+
+    decoded = unquote(ticker).upper().strip()
+    bundle = await get_stock_overview_bundle(decoded, timeframe="1Y", cached_articles=[])
+    if not bundle:
+        raise HTTPException(status_code=404, detail="Ticker not found in supported assets")
+    return {
+        "ticker": bundle["ticker"],
+        "name": bundle["name"],
+        "price": bundle["price"],
+        "ai_recommendation": bundle["ai_recommendation"],
+    }
+
+
+@router.get("/stocks/{ticker}/news")
+async def get_stock_news(ticker: str):
+    """Company- and ticker-related news catalysts with sentiment tags."""
+    from urllib.parse import unquote
+    from app.services.market_intel_service import _resolve_asset, _get_default_profile, fetch_company_news
+
+    decoded = unquote(ticker).upper().strip()
+    asset = _resolve_asset(decoded)
+    if not asset:
+        raise HTTPException(status_code=404, detail="Ticker not found in supported assets")
+    profile = asset["profile"] or _get_default_profile(asset["ticker"], asset["display_name"], asset["category"])
+    try:
+        articles = await get_cached_news()
+    except Exception:
+        articles = []
+    news_items = await fetch_company_news(asset["ticker"], profile, articles)
+    return {"ticker": asset["ticker"], "name": profile.get("name", asset["display_name"]), "items": news_items}
+
